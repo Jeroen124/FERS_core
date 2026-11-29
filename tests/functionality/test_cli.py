@@ -416,6 +416,42 @@ def test_validate_names_keys_the_engine_would_ignore(beam_file, tmp_path, capsys
     assert code == cli.EXIT_OK and "unknown" not in out
 
 
+def test_check_refuses_a_key_the_engine_would_ignore(tmp_path, capsys):
+    document = check_beam(6.0, "IPE300", material="S235", udl=10000.0).to_dict()
+    document["analysis"]["options"]["ordre"] = "NONLINEAR"
+    path = tmp_path / "typo.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    code, _, err = _run(capsys, ["check", str(path)])
+    assert code == cli.EXIT_INPUT and "$.analysis.options.ordre" in err
+    code, out, _ = _run(capsys, ["check", str(path), "--json"])
+    assert code == cli.EXIT_INPUT and json.loads(out)["ignored_keys"] == ["$.analysis.options.ordre"]
+
+
+def test_keys_cloud_models_carry_are_not_reported_as_ignored(tmp_path, capsys):
+    document = check_beam(6.0, "IPE300", material="S235", udl=10000.0).to_dict()
+    for node in document["model"]["nodes"]:
+        node["classification"] = ""
+    document["settings"]["unit_settings"].update(weightUnit="kg", temperatureUnit="C")
+    path = tmp_path / "cloud.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    code, out, _ = _run(capsys, ["validate", str(path), "--strict", "--json"])
+    assert code == cli.EXIT_OK and json.loads(out)["unknown_keys"] == []
+    code, _, _ = _run(capsys, ["check", str(path)])
+    assert code == cli.EXIT_OK
+
+
+def test_the_engine_s_ignored_fields_warning_means_do_not_use():
+    summary = {
+        "errors": 0,
+        "error_codes": [],
+        "not_converged": 0,
+        "solve_failures": 0,
+        "load_case_failures": 0,
+    }
+    assert cli._untrustworthy({**summary, "warning_codes": ["ignored_input_fields"]})
+    assert not cli._untrustworthy({**summary, "warning_codes": []})
+
+
 def test_schema_and_sections_list_start_from_an_index(capsys):
     code, out, _ = _run(capsys, ["schema"])
     assert code == cli.EXIT_OK and out.startswith("FERS ") and "`fers schema <name>`" in out
