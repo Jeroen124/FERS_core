@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.38
+
+### Engine 0.2.112: a tension-only member at its switching point is held engaged
+
+`fers_calculations` is pinned to 0.2.112, up from 0.2.111. The schema is
+unchanged; `fers_core.types` is stamped 0.2.112.
+
+- On drive-in racks under vertical load, rear strips sat right at the
+  tension-only switch: released, the rack swayed into them; engaged, they were
+  a few newtons short. A second-order solve cycled until the step failed, and
+  the past-critical check then refused the combination at 60–97 % of the load,
+  or the step halved for 907 s. Those racks now converge in about 2 s.
+- A member the solve has itself switched back on now stays engaged while its
+  wrong-sign force is within `EA·1e-6` (0.2 MPa in steel). Such a result carries
+  the warning `unilateral_held_engaged`, naming the members and the largest
+  force. Members the solve never re-engaged keep the old test.
+- A frozen last step still gets no past-critical check, so one rack that is
+  really past critical now ends `converged: false` with `active_set_frozen`
+  instead of "buckles at 98.5 %". Both refuse the load.
+
 ## 0.2.37
 
 ### Engine 0.2.111: a quad's stresses in one frame, and a meshed surface returns its mesh
