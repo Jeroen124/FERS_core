@@ -923,3 +923,10 @@ def test_new_objects_after_loading_never_reuse_a_loaded_id():
     }
     clashes = {cls.__name__: fresh[cls] for cls in fresh if fresh[cls] in taken[cls]}
     assert not clashes, f"new objects took ids the loaded model already uses: {clashes}"
+
+
+def test_axial_slack_is_left_to_the_engine_unless_set():
+    assert "axial_slack" not in AnalysisOptions().to_dict()
+    assert AnalysisOptions(axial_slack=250.0).to_dict()["axial_slack"] == 250.0
+    written = AnalysisOptions().to_dict()
+    assert "axial_slack" not in AnalysisOptions.from_dict(written).to_dict()
