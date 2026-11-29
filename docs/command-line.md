@@ -30,9 +30,9 @@ megabytes costs this process nothing.
 |---|---|
 | 0 | done; for `check`, every check passes |
 | 1 | the engine refused or failed the solve |
-| 2 | bad input: a missing file, invalid JSON, a model that fails the schema (with `validate --strict`, also a key the schema does not know) |
+| 2 | bad input: a missing file, invalid JSON, a model that fails the schema (for `check`, and `validate --strict`, also a key the schema does not know) |
 | 3 | licence: no key where one is needed, a rejected key, a licence timeout |
-| 4 | solved, but **do not use the numbers**: a result set has errors (a mechanism is `singular_model`), did not converge, or failures were recorded. The output says why. |
+| 4 | solved, but **do not use the numbers**: a result set has errors (a mechanism is `singular_model`), did not converge, or failures were recorded, or the engine ignored an input field it does not know (`ignored_input_fields`). The output says why. |
 | 5 | `check`: nothing decided: a check is Indeterminate, left combinations unsolved, or the model has no checks |
 | 6 | `check`: a check fails (utilization above 1) |
 

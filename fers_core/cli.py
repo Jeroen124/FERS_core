@@ -10,12 +10,13 @@ Exit codes::
     0  done; for ``check``, every check passes
     1  the engine refused or failed the solve
     2  bad input: a missing file, invalid JSON, a model that fails the schema
-       (with ``validate --strict``, also a key the schema does not know)
+       (for ``check``, and ``validate --strict``, also a key the schema does not know)
     3  licence: no key where one is needed, a rejected key, a licence timeout
     4  solved, but do not use the numbers: a result set has errors (a
        mechanism is ``singular_model``), did not converge, or the results
        record ``solve_failures`` or ``load_case_failures``, or self-weight
-       reaches none of the load combinations (``self_weight_not_in_combinations``)
+       reaches none of the load combinations (``self_weight_not_in_combinations``),
+       or the engine ignored input fields it does not know (``ignored_input_fields``)
     5  ``check``: nothing decided: a check is Indeterminate, left combinations
        unsolved, or the model has no checks
     6  ``check``: a check fails (utilization above 1)
@@ -66,7 +67,25 @@ _SUMMARY_MAX_BYTES = 64 * 1024 * 1024
 
 # Warnings whose results leave out part of what was asked for: a solve that
 # carries one exits 4, as one with errors does.
-_UNTRUSTWORTHY_WARNINGS = {"self_weight_not_in_combinations"}
+_UNTRUSTWORTHY_WARNINGS = {"self_weight_not_in_combinations", "ignored_input_fields"}
+
+# Keys FERS Cloud and earlier FERS versions write that the engine reads nowhere: not
+# reported as ignored. The engine skips the same list when it warns about ignored
+# fields (`fers_calculations`, src/functions/ignored_fields.rs); keep the two equal.
+_KNOWN_EXTRA_KEYS = frozenset(
+    {
+        "$.model.nodes[].classification",
+        "$.settings.unit_settings.weightUnit",
+        "$.settings.unit_settings.temperatureUnit",
+        "$.settings.general_info.description",
+        "$.settings.id",
+        "$.analysis.options.id",
+        "$.analysis.options.solver",
+        "$.analysis.load_cases[].rotation_imperfections",
+        "$.analysis.load_cases[].translation_imperfections",
+        "$.resultsbundle",
+    }
+)
 
 _EXAMPLE_FILE = re.compile(r"^\d{3}_.*\.py$")
 
@@ -325,6 +344,40 @@ def cmd_solve(args: argparse.Namespace) -> int:
     return summary["exit_code"]
 
 
+def _validate_against_schema(raw: dict[str, Any]) -> tuple[dict[str, Any], Any, list[dict[str, Any]]]:
+    """The document as validated, the parsed schema model and the older enum spellings it read.
+
+    Raises pydantic's ``ValidationError`` when the document does not match the schema.
+    """
+    import copy
+
+    from pydantic import ValidationError
+
+    from fers_core.settings.engine_aliases import canonicalise_enum_spellings
+    from fers_core.types.pydantic_models import FERS as InputSchema
+
+    document = copy.deepcopy({**raw, "results": None})
+    older: list[dict[str, Any]] = []
+    try:
+        parsed = InputSchema.model_validate(document)
+    except ValidationError as first:
+        older = canonicalise_enum_spellings(document, first.errors())
+        if not older:
+            raise
+        parsed = InputSchema.model_validate(document)
+    return document, parsed, older
+
+
+def _ignored_keys(document: dict[str, Any], parsed: Any) -> list[str]:
+    """Paths of the keys in `document` the engine ignores, less the ones callers are known to write."""
+    known = parsed.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    return [
+        path
+        for path in _unknown_keys(document, known)
+        if path != "$.results" and re.sub(r"\[\d+\]", "[]", path) not in _KNOWN_EXTRA_KEYS
+    ]
+
+
 def _unknown_keys(raw: Any, known: Any, path: str = "$") -> list[str]:
     """JSON paths of the keys in `raw` that validation dropped from `known`."""
     found: list[str] = []
@@ -357,13 +410,9 @@ def cmd_validate(args: argparse.Namespace) -> int:
     the engine at solve time. A model whose self-weight reaches none of its load
     combinations is refused, as ``run_analysis`` refuses it.
     """
-    import copy
-
     from pydantic import ValidationError
 
-    from fers_core.settings.engine_aliases import canonicalise_enum_spellings
     from fers_core.settings.self_weight import self_weight_outside_combinations
-    from fers_core.types.pydantic_models import FERS as InputSchema
 
     path = Path(args.model)
     try:
@@ -372,16 +421,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         return _fail(EXIT_INPUT, str(exc), args.json)
     if not isinstance(raw, dict):
         return _fail(EXIT_INPUT, f"{path} holds a JSON {type(raw).__name__}, not a model object", args.json)
-    document = copy.deepcopy({**raw, "results": None})
-    older: list[dict[str, Any]] = []
     try:
-        try:
-            parsed = InputSchema.model_validate(document)
-        except ValidationError as first:
-            older = canonicalise_enum_spellings(document, first.errors())
-            if not older:
-                raise
-            parsed = InputSchema.model_validate(document)
+        document, parsed, older = _validate_against_schema(raw)
     except ValidationError as exc:
         problems = [f"{_error_path(e['loc'])}: {e['msg']}" for e in exc.errors()]
         if args.json:
@@ -394,8 +435,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
     self_weight_problem = self_weight_outside_combinations(raw)
     if self_weight_problem:
         return _fail(EXIT_INPUT, f"{path}: {self_weight_problem}", args.json)
-    known = parsed.model_dump(mode="json", by_alias=True, exclude_unset=True)
-    unknown = [p for p in _unknown_keys(document, known) if p != "$.results"]
+    unknown = _ignored_keys(document, parsed)
     model = raw.get("model") or {}
     analysis = raw.get("analysis") or {}
     counts = {
@@ -437,6 +477,25 @@ def cmd_validate(args: argparse.Namespace) -> int:
             line = line.replace("valid:", "invalid:", 1)
     _emit(args.json, payload, line)
     return code
+
+
+def _keys_the_engine_would_ignore(path: Path) -> list[str]:
+    """`_ignored_keys` of a model file; empty when it does not match the schema.
+
+    ``check`` reads the file into SDK objects, which drop an unknown key before the
+    engine could warn about it, so the file is scanned here. A file the schema
+    rejects is left to the SDK reader, which has accepted such files all along.
+    """
+    from pydantic import ValidationError
+
+    try:
+        raw = json.loads(_read_model_text(path))
+        if not isinstance(raw, dict):
+            return []
+        document, parsed, _ = _validate_against_schema(raw)
+    except (OSError, ValueError, ValidationError):
+        return []
+    return _ignored_keys(document, parsed)
 
 
 def _first_sentence(text: Optional[str]) -> str:
@@ -671,6 +730,20 @@ def cmd_check(args: argparse.Namespace) -> int:
     path = Path(args.model)
     if not path.is_file():
         return _fail(EXIT_INPUT, f"no such file: {path}", args.json)
+    ignored = _keys_the_engine_would_ignore(path)
+    if ignored:
+        shown = ", ".join(ignored[:10]) + (f" and {len(ignored) - 10} more" if len(ignored) > 10 else "")
+        message = (
+            f"{path} has {_count(len(ignored), 'key')} the engine does not know, so a misspelt "
+            f"field would take its default and the check would judge another model: {shown}. "
+            "Fix or remove them; `fers schema` gives the field names."
+        )
+        if args.json:
+            payload = {"ok": False, "exit_code": EXIT_INPUT, "error": message, "ignored_keys": ignored}
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"error: {message}", file=sys.stderr)
+        return EXIT_INPUT
     try:
         model = FERS.from_json(str(path))
     except Exception as exc:

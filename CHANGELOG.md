@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.36
+
+### `fers check` refuses a key the engine would ignore; engine 0.2.110 names them
+
+A misspelled field took its default with no word: `"ordre": "NONLINEAR"` in
+`analysis.options` gave a first-order check, exit 0. `fers check` reads the file
+into SDK objects, which dropped the key before the engine could see it.
+
+- `fers check` now refuses such a file before solving: exit 2, naming each path
+  (`$.analysis.options.ordre`), and `ignored_keys` in `--json`.
+- `fers_calculations` is pinned to 0.2.110, up from 0.2.109. Its result sets carry
+  `ignored_input_fields` for every key it ignored, and `fers solve` reads that as
+  "do not use the numbers" (exit 4).
+- Ten keys FERS Cloud and earlier FERS versions write, which the engine reads
+  nowhere (node `classification`, `weightUnit`, `temperatureUnit`, …), are not
+  reported, by `fers validate` either. The engine skips the same ten.
+
 ## 0.2.35
 
 ### Engine 0.2.109: a second-order solve settles its k(M) connectors, or says it did not
