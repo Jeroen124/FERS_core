@@ -80,6 +80,11 @@ class ResultsBundle:
     # into each load case's or combination's member_results, displacement_nodes
     # and reaction_nodes. None when nothing was requested.
     selections: Optional[List[Dict[str, Any]]] = None
+    # The mesh the engine made of `model.plate_surfaces` (engine >= 0.2.111), as a
+    # plain dict: {"nodes": {id: {"X", "Y", "Z"}}, "elements": [PlateElement]}, in
+    # the model's units. The plate_results of a meshed surface name these elements
+    # and nodes, which are in no input. None when no surface was meshed.
+    plate_mesh: Optional[Dict[str, Any]] = None
 
     # Factory from the generated Pydantic ResultsBundle
     @classmethod
@@ -127,6 +132,9 @@ class ResultsBundle:
         instance.engine_version = getattr(pyd_bundle, "engine_version", None)
         instance.seismic = _to_plain(getattr(pyd_bundle, "seismic", None))
         instance.buckling_runs = _to_plain(getattr(pyd_bundle, "buckling_runs", None))
+        # JSON mode: plain strings for the element enums, as from_raw_dict reads them.
+        mesh = getattr(pyd_bundle, "plate_mesh", None)
+        instance.plate_mesh = mesh.model_dump(mode="json") if mesh is not None else None
         return instance
 
     # Optional factory from already-parsed dicts (e.g., raw JSON). Not validated:
@@ -153,6 +161,7 @@ class ResultsBundle:
         instance.engine_version = raw.get("engine_version")
         instance.seismic = raw.get("seismic")
         instance.buckling_runs = raw.get("buckling_runs")
+        instance.plate_mesh = raw.get("plate_mesh")
         if raw.get("selections") is not None:
             instance.apply_selections([normalize_selection(s) for s in raw["selections"]])
         return instance
@@ -175,4 +184,6 @@ class ResultsBundle:
         # Only when present, so a result without requests writes what it always did.
         if self.selections is not None:
             data["selections"] = [selection_to_dict(s) for s in self.selections]
+        if self.plate_mesh is not None:
+            data["plate_mesh"] = jsonable(self.plate_mesh)
         return data

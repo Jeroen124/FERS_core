@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.37
+
+### Engine 0.2.111: a quad's stresses in one frame, and a meshed surface returns its mesh
+
+`fers_calculations` is pinned to 0.2.111, up from 0.2.110.
+
+- A quad plate element without `local_x_direction` reported its resultants
+  across two frames: pure tension of 1,000 N/m read nx 750, ny 250, nxy -250, and
+  its von Mises stress was 21 % low. It now reports them in one frame, the quad's
+  first edge. A plate von Mises check on such a quad moves with it. Triangles,
+  and quads with a local x, are unchanged.
+- `results.plate_mesh` holds the mesh the engine made of `plate_surfaces`: the
+  generated elements and every node they use, in the model's units. A meshed
+  surface's `plate_results` name those elements and nodes, which are in no
+  input. None when no surface was meshed.
+
 ## 0.2.36
 
 ### `fers check` refuses a key the engine would ignore; engine 0.2.110 names them
