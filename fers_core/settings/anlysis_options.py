@@ -88,7 +88,9 @@ class AnalysisOptions:
         dimensionality: Optional[Dimensionality] = Dimensionality.THREE_DIMENSIONAL,
         order: Optional[AnalysisOrder] = AnalysisOrder.NONLINEAR,
         rigid_strategy: Optional[RigidStrategy] = RigidStrategy.RIGID_MEMBER,
-        axial_slack: Optional[float] = 500,
+        # None leaves it to the engine (1e-3 N), so a file solves the same through `fers check` and
+        # `fers solve`. The old 500 N cut geometric stiffness off members under 250 N: α_cr came out high.
+        axial_slack: Optional[float] = None,
         include_shear_deformation: Optional[bool] = True,
         include_warping: Optional[bool] = True,
         include_shear_center_coupling: Optional[bool] = True,
@@ -154,7 +156,6 @@ class AnalysisOptions:
             "dimensionality": _wire(self.dimensionality),
             "order": _wire(self.order),
             "rigid_strategy": _wire(self.rigid_strategy),
-            "axial_slack": self.axial_slack,
             "include_shear_deformation": self.include_shear_deformation,
             "include_warping": self.include_warping,
             "include_shear_center_coupling": self.include_shear_center_coupling,
@@ -162,6 +163,8 @@ class AnalysisOptions:
         # Second-order / P-delta controls are only emitted when explicitly set so
         # the solver falls back to its own defaults (each Rust field is
         # `#[serde(default)]` and would reject an explicit null).
+        if self.axial_slack is not None:
+            data["axial_slack"] = self.axial_slack
         if self.nonlinear_method is not None:
             data["nonlinear_method"] = _wire(self.nonlinear_method)
         if self.pdelta_formulation is not None:
@@ -269,7 +272,7 @@ class AnalysisOptions:
             dimensionality=dimensionality,
             order=order,
             rigid_strategy=rigid_strategy,
-            axial_slack=data.get("axial_slack", 500),
+            axial_slack=data.get("axial_slack"),
             include_shear_deformation=data.get("include_shear_deformation", True),
             include_warping=data.get("include_warping", True),
             include_shear_center_coupling=data.get("include_shear_center_coupling", True),

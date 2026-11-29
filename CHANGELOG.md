@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.39
+
+### `axial_slack` is left to the engine unless you set it
+
+`AnalysisOptions` wrote `axial_slack: 500` (N) into every model that did not set
+it, while the engine's own default is 1e-3. A file without the field therefore
+solved with one value through `fers check` and another through `fers solve`.
+
+The value is the force below which a member gets no geometric stiffness, and the
+switching band of tension- and compression-only members. At 500 N, α_cr came out
+high: on the Simple Shed template 31.09 against 30.90 (mode 1), and 6–11 % on
+modes 2 and 3 of the shed and the solar rail. First-order results of the SDK's
+examples are unchanged or move under 0.1 %.
+
+`axial_slack` is now written only when set. A model that sets it, or a saved file
+that carries it, keeps its value.
+
 ## 0.2.38
 
 ### Engine 0.2.112: a tension-only member at its switching point is held engaged
