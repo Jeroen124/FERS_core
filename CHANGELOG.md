@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.40
+
+### Engine 0.2.113: second-order load steps read connectors at the moment and the pretension they carry
+
+`fers_calculations` is pinned to 0.2.113, up from 0.2.112. The schema is
+unchanged; `fers_core.types` is stamped 0.2.113.
+
+- A Nonlinear solve that steps its load read a connector on a span-loaded
+  member at the whole load's fixed-end forces, so a `Failure` connector could
+  break at the first step under a load it holds. A portal's 25 kN·m
+  connectors now hold 19,602 N·m, as a constant spring of their stiffness does.
+- A moment–rotation connector now gets past its knee onto a near-flat segment.
+  A diagram flat at 25 kN·m gives 25,000 N·m, where the solve failed, or came
+  back at 62,269 N·m with `converged: true`. Free play reads its gap.
+- Each load step carries all of a tie's pretension. A connector that the
+  pretension alone breaks held in Nonlinear once the load relieved it; it now
+  breaks there too, as in Linear.
+- A Nonlinear model on `rigid_strategy: LinearMpc` with rigid links and no
+  connectors came back `converged: false` with `corotational_not_used`: the
+  corotational correction never converged there. It now gives the answer of
+  the same model without the rigid links. On support stiffness curves such a
+  model panicked; it solves now.
+
 ## 0.2.39
 
 ### `axial_slack` is left to the engine unless you set it
