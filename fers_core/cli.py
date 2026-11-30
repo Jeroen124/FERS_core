@@ -1042,7 +1042,9 @@ def build_parser() -> argparse.ArgumentParser:
     sections_list.add_argument("--contains", help="keep names containing this text")
     sections_list.add_argument("--all", action="store_true", help="every section name")
     _add_json(sections_list)
-    sections_get = sections_commands.add_parser("get", help="one section's properties in SI units")
+    sections_get = sections_commands.add_parser(
+        "get", aliases=["show"], help="one section's properties in SI units"
+    )
     sections_get.add_argument(
         "name", help='designation, e.g. IPE200, "RHS 200x100x8", "UB 457x191x67", W10X22'
     )
