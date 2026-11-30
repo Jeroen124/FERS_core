@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.41
+
+### Engine 0.2.114: a support curve driven by its own spring reads its reaction
+
+`fers_calculations` is pinned to 0.2.114, up from 0.2.113. The schema is
+unchanged; `fers_core.types` is stamped 0.2.114.
+
+- A support stiffness curve that reads its own spring's reaction, such as a
+  base rotational spring whose stiffness follows the base moment (`Mz`), sat
+  at its first point whatever the load, with no warning. It now reads the
+  spring's reaction. A 3 m column pushed 10 kN at its top on such a curve
+  moved 39.43 mm, at the curve's initial stiffness; now 75.43 mm, the closed
+  form. A 6 m portal's base moment goes from 6,818.16 to 6,343.74 N·m in
+  Linear and from 6,914.12 to 6,429.39 N·m in Nonlinear.
+- A `P_DELTA` or hinged solve could stop at a support stiffness that had just
+  changed, and report `converged: true` 0.27 % off. The last load step now
+  waits for the support curves to settle, as it does for connectors. If it
+  runs out of iterations first, it returns its last state with
+  `converged: false` and the warning `support_secant_not_settled`.
+- A curve on a fixed support's reaction, such as a base plate's stiffness on
+  the column's axial force, reads as before. Such models move by 4e-5 at most.
+
 ## 0.2.40
 
 ### Engine 0.2.113: second-order load steps read connectors at the moment and the pretension they carry
