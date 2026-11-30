@@ -2,10 +2,28 @@
 
 ## 0.2.41
 
-### Engine 0.2.114: a support curve driven by its own spring reads its reaction
+`fers_calculations` is pinned to 0.2.115, up from 0.2.113, so this release carries
+engines 0.2.114 and 0.2.115. The schema is unchanged; `fers_core.types` is stamped
+0.2.115.
 
-`fers_calculations` is pinned to 0.2.114, up from 0.2.113. The schema is
-unchanged; `fers_core.types` is stamped 0.2.114.
+### Engine 0.2.115: a past-critical verdict engages the slack members a buckling mode stretches
+
+- A second-order step that fails past the critical load stops with "the load is
+  past the elastic critical load" (since 0.2.107). On drive-in racks under a load
+  with no sideways component, the rear tension-only strips sit slack at about 0 N,
+  and the check read the rack without them: it refused combinations at 50–97 % of
+  the load that a sway settles by taking up a strip. The check now engages the
+  slack members the buckling mode stretches, on the side that adds less stiffness,
+  and reads the critical load again. The verdict stands only when the mode
+  stretches nothing more, and the message says how many members it engaged.
+- A guy that a push already holds taut is no reason to engage the slack one on the
+  far side, so a guyed column pushed past its critical load is refused as before.
+- When a load step failed and the schedule refined, the next attempt started in
+  the tension-only set the failed one ended in. One rack that took 14 s on engine
+  0.2.110 failed after 22 minutes on 0.2.112 and 0.2.114. It now converges in
+  23 s, at the same result. The engine's 941-model corpus is unchanged.
+
+### Engine 0.2.114: a support curve driven by its own spring reads its reaction
 
 - A support stiffness curve that reads its own spring's reaction, such as a
   base rotational spring whose stiffness follows the base moment (`Mz`), sat
