@@ -553,3 +553,12 @@ def test_console_script_is_on_the_path():
         pytest.skip("the package is not installed with its entry point in this environment")
     completed = subprocess.run([script, "version"], capture_output=True, text=True, encoding="utf-8")
     assert completed.returncode == 0 and completed.stdout.startswith("FERS ")
+
+
+def test_sections_show_is_get_and_reads_the_cloud_grade_spelling(capsys):
+    code, out, _ = _run(capsys, ["sections", "get", "IPE300", "--material", "S355", "--json"])
+    assert code == cli.EXIT_OK
+    for args in (["sections", "show", "IPE300", "--json"], ["sections", "get", "IPE300", "--json"]):
+        args += ["--material", "steel_S355"]
+        code, shown, _ = _run(capsys, args)
+        assert code == cli.EXIT_OK and json.loads(shown) == json.loads(out)
