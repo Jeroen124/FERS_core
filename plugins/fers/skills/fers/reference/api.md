@@ -9,7 +9,7 @@ computed; a test runs them all. SI units throughout: m, N, Pa.
 from fers_core import check_beam
 
 # IPE200 in S235, simply supported over 6 m, 10 kN/m characteristic.
-# check_beam adds a ULS combination of 1.35 x the load and an EC3 member check.
+# check_beam adds a ULS combination of 1.5 x the load and an EC3 member check.
 model = check_beam(6.0, "IPE200", udl=10_000.0)
 model.settings.analysis_options.include_member_deflected_shape = True
 model.run_analysis()

@@ -19,7 +19,7 @@ pip install FERS
 from fers_core import check_beam
 
 # IPE200 in S235, simply supported over 6 m, 10 kN/m. SI units: m, N, Pa.
-# check_beam adds an EN 1993-1-1 member check on a ULS combination of 1.35 x the load.
+# check_beam adds an EN 1993-1-1 member check on a ULS combination of 1.5 x the load.
 model = check_beam(6.0, "IPE200", udl=10_000.0)
 model.settings.analysis_options.include_member_deflected_shape = True
 model.run_analysis()

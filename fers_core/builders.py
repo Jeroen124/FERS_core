@@ -46,7 +46,7 @@ _SUPPORTS = ("simply_supported", "cantilever", "fixed")
 def _resolve_material(material: Union[str, Material]) -> Material:
     if isinstance(material, Material):
         return material
-    grade = str(material).upper()
+    grade = str(material).upper().removeprefix("STEEL_")
     if grade not in _STEEL_GRADES:
         raise ValueError(
             f"Unknown steel grade '{material}'. Known: {', '.join(_STEEL_GRADES)}. Or pass a Material object."
@@ -158,7 +158,10 @@ def check_beam(
     udl: Optional[float] = None,
     point_load: Optional[float] = None,
     point_position: Optional[float] = None,
-    uls_factor: float = 1.35,
+    load_kN_per_m: Optional[float] = None,
+    point_load_kN: Optional[float] = None,
+    restrained: bool = False,
+    uls_factor: float = 1.5,
     check_id: str = "ec3",
     check_name: str = "EN 1993-1-1 member check",
 ) -> FERS:
@@ -175,13 +178,21 @@ def check_beam(
         section: A :class:`Section` or a European section name (e.g. ``"IPE300"``).
             Named sections carry the elastic/plastic moduli and warping constant
             the EC3 check needs.
-        material: A :class:`Material` or a steel grade (``"S235"`` … ``"S460"``).
+        material: A :class:`Material` or a steel grade (``"S235"`` … ``"S460"``; ``"steel_S355"``
+            as FERS Cloud's tools spell it is read too).
         support: ``"simply_supported"``, ``"cantilever"`` or ``"fixed"``.
-        udl: Characteristic uniformly distributed load in N/m, downward (−Y).
+        udl: Characteristic uniformly distributed load in N/m, downward (−Y). FERS Cloud's
+            hosted ``check_beam`` takes its ``udl`` in kN/m: use ``load_kN_per_m`` for that.
         point_load: Characteristic point load in N, downward (−Y).
         point_position: Fraction along the span (0..1) for the point load; defaults
             to the tip (1.0) for a cantilever, else mid-span (0.5).
-        uls_factor: ULS load factor applied in the load combination (default 1.35).
+        load_kN_per_m: ``udl`` in kN/m. Give one of the two.
+        point_load_kN: ``point_load`` in kN. Give one of the two.
+        restrained: ``True`` when the compression flange is continuously restrained
+            laterally (decking, a slab): the lateral-torsional buckling check (6.3.2) is
+            left out.
+        uls_factor: ULS load factor applied in the load combination (default 1.5, the
+            imposed-load factor of EN 1990; pass 1.35 for a permanent load).
         check_id: Identifier for the unity check.
         check_name: Display title for the unity check.
 
@@ -196,6 +207,14 @@ def check_beam(
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")
+    if load_kN_per_m is not None:
+        if udl is not None:
+            raise ValueError("give udl (N/m) or load_kN_per_m, not both.")
+        udl = load_kN_per_m * 1e3
+    if point_load_kN is not None:
+        if point_load is not None:
+            raise ValueError("give point_load (N) or point_load_kN, not both.")
+        point_load = point_load_kN * 1e3
     support = str(support).lower()
     if support not in _SUPPORTS:
         raise ValueError(f"support must be one of {_SUPPORTS}; got {support!r}.")
@@ -246,7 +265,11 @@ def check_beam(
             limit_state=LimitState.ULS,
         )
     )
-    calc.add_unity_check(ec3_steel_check(check_id, check_name, applies_to=all_members(), limit_state="ULS"))
+    calc.add_unity_check(
+        ec3_steel_check(
+            check_id, check_name, applies_to=all_members(), limit_state="ULS", include_ltb=not restrained
+        )
+    )
     return calc
 
 

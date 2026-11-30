@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.42
+
+### `check_beam` matches the hosted tool: `restrained`, loads in kN, ULS factor 1.5
+
+- **`restrained=True`** leaves the lateral-torsional buckling check (6.3.2) out,
+  for a compression flange held continuously by decking or a slab. Before, every
+  `check_beam` included it, so a restrained beam read too high.
+- **`load_kN_per_m` and `point_load_kN`** take the load in kN, as FERS Cloud's
+  hosted `check_beam` does. `udl` and `point_load` stay in N/m and N: a kN value
+  given there is a load 1,000 times too small, and the check passes.
+- **The default ULS factor is 1.5** (the imposed-load factor of EN 1990), up from
+  1.35, as on the hosted tool. A call without `uls_factor` now gives an 11 % higher
+  utilization; pass `uls_factor=1.35` for a permanent load.
+- A steel grade spelled `steel_S355`, as the hosted tools write it, is read by
+  `check_beam` and by `fers sections get --material`.
+- `fers sections show` is `fers sections get`.
+
 ## 0.2.41
 
 `fers_calculations` is pinned to 0.2.115, up from 0.2.113, so this release carries

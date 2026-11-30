@@ -23,13 +23,13 @@ def _governing_rows(beam):
 
 
 def test_ec3_bending_matches_hand_calc():
-    # IPE300, 6 m, S235, simply supported, UDL 10 kN/m, gamma_G = 1.35.
-    # MEd = 1.35*10*36/8 = 60.75 kNm; Mc,Rd = wpl_z*fy = 6.28e-4*235e6 = 147.6 kNm.
+    # IPE300, 6 m, S235, simply supported, UDL 10 kN/m, default ULS factor 1.5.
+    # MEd = 1.5*10*36/8 = 67.5 kNm; Mc,Rd = wpl_z*fy = 6.28e-4*235e6 = 147.6 kNm.
     beam = check_beam(6.0, "IPE300", material="S235", support="simply_supported", udl=10000.0)
     _u, rows = _governing_rows(beam)
     bending_z = rows.get("Bending z (6.2.5)")
     assert bending_z is not None
-    assert bending_z == pytest.approx(60.75 / 147.6, rel=0.03)  # ~0.412
+    assert bending_z == pytest.approx(67.5 / 147.6, rel=0.03)  # ~0.457
 
 
 def test_ec3_ltb_governs_unrestrained_beam():
@@ -66,3 +66,30 @@ def test_invalid_inputs_raise():
         check_beam(-1.0, "IPE200")
     with pytest.raises(ValueError):
         check_beam(3.0, "IPE200", support="floating")
+
+
+def test_a_restrained_beam_leaves_ltb_out():
+    _u, rows = _governing_rows(check_beam(6.0, "IPE300", udl=10000.0, restrained=True))
+    assert not rows.get("LTB (6.3.2)")
+    assert rows.get("Governing") == pytest.approx(rows["Bending z (6.2.5)"], rel=1e-6)
+
+
+def test_loads_in_kN_match_loads_in_N():
+    def governing(beam):
+        return _governing_rows(beam)[1]["Governing"]
+
+    assert governing(check_beam(5.0, "IPE300", load_kN_per_m=12.0)) == pytest.approx(
+        governing(check_beam(5.0, "IPE300", udl=12000.0)), rel=1e-12
+    )
+    assert governing(check_beam(5.0, "IPE300", point_load_kN=30.0)) == pytest.approx(
+        governing(check_beam(5.0, "IPE300", point_load=30000.0)), rel=1e-12
+    )
+    with pytest.raises(ValueError):
+        check_beam(5.0, "IPE300", udl=12000.0, load_kN_per_m=12.0)
+
+
+def test_the_cloud_spelling_of_a_grade_is_read():
+    assert (
+        check_beam(5.0, "IPE300", material="steel_S355", udl=1.0).to_dict()
+        == check_beam(5.0, "IPE300", material="S355", udl=1.0).to_dict()
+    )

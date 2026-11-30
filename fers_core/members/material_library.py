@@ -221,6 +221,9 @@ class MaterialLibrary:
         KeyError
             If *name* is not found in the registry.
         """
+        # FERS Cloud's tools spell a grade "steel_S355".
+        if name not in cls._REGISTRY and name.lower().startswith("steel_"):
+            name = name[len("steel_") :]
         try:
             return cls._REGISTRY[name]()
         except KeyError:
