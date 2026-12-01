@@ -462,6 +462,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         max_iterations=90,
         member_effective_lengths=True,
         participation_threshold=0.1,
+        elements_per_member=4,
         **reference_forms[buckling],
     )
     model.add_seismic_analysis(
