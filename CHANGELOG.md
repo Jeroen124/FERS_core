@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.45
+
+`fers_calculations` is pinned to 0.2.117, up from 0.2.116. `fers_core.types` is
+stamped 0.2.117.
+
+### Engine 0.2.117: short rigid links no longer stall a second-order solve
+
+- Under `RigidStrategy.RIGID_MEMBER` a rigid member is solved as a very stiff
+  beam. A short one came out so stiff across its axis that its rounding was as
+  large as a small sideways load. A second-order solve of a frame with many
+  such links then stopped short, with `converged: false` and the warning
+  `second_order_residual_floor`. The engine now caps that stiffness and leaves
+  the link's bending as it was. In the engine's test corpus the results of
+  models with rigid members move by 2e-4 at most.
+- **`AnalysisOptions(rigid_stiffness_ratio=...)`** sets how many times stiffer
+  in bending than the stiffest member it joins a rigid member is made. `None`
+  (the default) leaves the engine's 1e5; a value below 1 is refused. A lower
+  ratio makes the links softer, in torsion too, so leave it unset unless a
+  result points you to it.
+- When a solve still stops on `second_order_residual_floor`,
+  `solver_diagnostics.rounding_bound` now estimates how much residual the
+  rounding of the internal force can leave, by kind of element, and the warning
+  quotes it. `converged` is unchanged.
+- A rigid arm on a column lands within 1e-4 of the closed-form tip deflection
+  at the default ratio, and within 0.5 % at a ratio of 1e3.
+
 ## 0.2.44
 
 ### `from fers_core import *` works without the plotting extra

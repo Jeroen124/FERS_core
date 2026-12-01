@@ -6,6 +6,10 @@ express them. They are now optional constructor args, emitted only when set, and
 parsed back by from_dict(). `solver` is not emitted: the engine has no such option.
 """
 
+import pytest
+
+from fers_core import FERS, Material, Member, MemberSet, NodalLoad, NodalSupport, Node, Section
+from fers_core.members.enums import MemberType
 from fers_core.settings.anlysis_options import AnalysisOptions
 from fers_core.settings.enums import (
     AnalysisOrder,
@@ -72,3 +76,52 @@ def test_from_dict_accepts_enum_names_and_values():
     # by name
     b = AnalysisOptions.from_dict({"pdelta_mode": "FULL"})
     assert b.pdelta_mode == PdeltaMode.FULL
+
+
+def test_rigid_stiffness_ratio_wire_and_range():
+    assert "rigid_stiffness_ratio" not in AnalysisOptions().to_dict()
+    options = AnalysisOptions(rigid_stiffness_ratio=1.0e4)
+    assert options.to_dict()["rigid_stiffness_ratio"] == 1.0e4
+    assert AnalysisOptions.from_dict(options.to_dict()).to_dict() == options.to_dict()
+    for bad in (0.0, 0.5, -1.0e5, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="rigid_stiffness_ratio"):
+            AnalysisOptions(rigid_stiffness_ratio=bad)
+
+
+def test_a_rigid_arm_is_rigid_and_a_lower_ratio_softens_it():
+    try:
+        import fers_calculations  # noqa: F401
+    except ImportError:
+        pytest.skip("fers_calculations wheel is not installed")
+
+    load, arm, height = 1000.0, 0.2, 3.0
+    e_mod, inertia, area = 210e9, 1.0e-5, 2.6e-3
+
+    def tip_drop(ratio):
+        steel = Material(name="Steel", e_mod=e_mod, g_mod=81e9, density=7850.0, yield_stress=235e6)
+        tube = Section(name="Tube", material=steel, i_y=inertia, i_z=inertia, j=1.5e-5, area=area)
+        model = FERS()
+        base, top, tip = Node(0.0, 0.0, 0.0), Node(0.0, height, 0.0), Node(arm, height, 0.0)
+        base.nodal_support = NodalSupport()
+        model.add_member_set(
+            MemberSet(
+                members=[
+                    Member(start_node=base, end_node=top, section=tube),
+                    Member(start_node=top, end_node=tip, member_type=MemberType.RIGID),
+                ]
+            )
+        )
+        case = model.create_load_case(name="P")
+        NodalLoad(node=tip, load_case=case, magnitude=load, direction=(0.0, -1.0, 0.0))
+        model.settings.analysis_options = AnalysisOptions(
+            order=AnalysisOrder.LINEAR, rigid_stiffness_ratio=ratio
+        )
+        model.run_analysis()
+        return -model.resultsbundle.loadcases["P"].displacement_nodes[str(tip.id)].dy
+
+    # The column's top turns by P a H / EI and the column shortens by P H / EA.
+    exact = load * (arm**2 * height / (e_mod * inertia) + height / (e_mod * area))
+    default, softer = tip_drop(None), tip_drop(1.0e3)
+    assert default == pytest.approx(exact, rel=1e-4)
+    assert softer > default
+    assert softer == pytest.approx(exact, rel=5e-3)

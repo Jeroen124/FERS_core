@@ -108,6 +108,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
             result_filter=[ResultBlock.REACTIONS, ResultBlock.NODE_DISPLACEMENTS],
             include_report_html=True,
             render_unity_reports=True,
+            rigid_stiffness_ratio=1.0e4,
         ),
         general_info=GeneralInfo(project_name="Kitchen sink", author="FERS tests", version="2.0"),
         unit_settings=UnitSettings(
