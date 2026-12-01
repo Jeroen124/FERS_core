@@ -1,3 +1,4 @@
+import math
 from typing import Any, Dict, List, Optional, Union
 from ..result_requests import ResultRequest
 from ..settings.enums import (
@@ -69,6 +70,13 @@ class AnalysisOptions:
     load cases do not include. ``run_analysis`` refuses a model whose
     combinations all leave the self-weight out.
 
+    Rigid members (engine >= 0.2.117): under ``RigidStrategy.RIGID_MEMBER`` a
+    rigid member is solved as a very stiff beam. ``rigid_stiffness_ratio`` is
+    how many times stiffer in bending than the stiffest real member it joins
+    that beam is made; ``None`` (default) leaves the engine's 1e5. A lower
+    ratio makes the links softer, in torsion too, so leave it unset unless a
+    result's ``solver_diagnostics.rounding_bound`` points at the rigid members.
+
     Loading a document whose options name a value this version does not know,
     such as a newer solver's ``nonlinear_method``, keeps that value as a string,
     so saving the model again does not swap it for a default. Validation
@@ -107,6 +115,7 @@ class AnalysisOptions:
         result_requests: Optional[List[Union[ResultRequest, Dict[str, Any]]]] = None,
         include_report_html: Optional[bool] = None,
         render_unity_reports: Optional[bool] = None,
+        rigid_stiffness_ratio: Optional[float] = None,
     ):
         self.analysis_options_id = id or AnalysisOptions._analysis_options_counter
         if id is None:
@@ -147,6 +156,14 @@ class AnalysisOptions:
         )
         self.include_report_html = include_report_html
         self.render_unity_reports = render_unity_reports
+        # The engine refuses a ratio below 1; so does this, at author time.
+        if rigid_stiffness_ratio is not None and not (
+            math.isfinite(rigid_stiffness_ratio) and rigid_stiffness_ratio >= 1.0
+        ):
+            raise ValueError(
+                f"rigid_stiffness_ratio is {rigid_stiffness_ratio}; it must be a finite number of at least 1"
+            )
+        self.rigid_stiffness_ratio = rigid_stiffness_ratio
 
     def to_dict(self):
         data = {
@@ -199,6 +216,8 @@ class AnalysisOptions:
             data["include_report_html"] = self.include_report_html
         if self.render_unity_reports is not None:
             data["render_unity_reports"] = self.render_unity_reports
+        if self.rigid_stiffness_ratio is not None:
+            data["rigid_stiffness_ratio"] = self.rigid_stiffness_ratio
         return data
 
     @classmethod
@@ -289,6 +308,7 @@ class AnalysisOptions:
             result_requests=data.get("result_requests"),
             include_report_html=data.get("include_report_html"),
             render_unity_reports=data.get("render_unity_reports"),
+            rigid_stiffness_ratio=data.get("rigid_stiffness_ratio"),
         )
 
 
