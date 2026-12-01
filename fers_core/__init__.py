@@ -86,6 +86,7 @@ def __getattr__(name: str):
     raise AttributeError(f"module 'fers_core' has no attribute {name!r}")
 
 
+# ModelRenderer and ResultRenderer stay out: a star import would load them, and they need FERS[plot].
 __all__ = [
     "AnalysisOrder",
     "Dimensionality",
@@ -128,7 +129,6 @@ __all__ = [
     "PlaneState",
     "WorkAxis",
     "WorkPlane",
-    "ModelRenderer",
     "Node",
     "NodalMass",
     "Plate",
@@ -146,7 +146,6 @@ __all__ = [
     "ReleaseAxes",
     "ResultBlock",
     "ResultRequest",
-    "ResultRenderer",
     "ResultsBundle",
     "RigidStrategy",
     "ScissorHinge",

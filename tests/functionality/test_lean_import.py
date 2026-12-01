@@ -48,6 +48,10 @@ def test_import_fers_core_needs_no_extra():
     assert _extras_attempted("import fers_core") == []
 
 
+def test_a_star_import_needs_no_extra():
+    assert _extras_attempted("from fers_core import *") == []
+
+
 def test_fers_version_needs_no_extra():
     assert _extras_attempted("from fers_core.cli import main\nmain(['version'])") == []
 
