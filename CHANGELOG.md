@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.44
+
+### `from fers_core import *` works without the plotting extra
+
+- `__all__` listed `ModelRenderer` and `ResultRenderer`, which need pyvista, so a
+  star import after a plain `pip install FERS` raised `ImportError`. They are no
+  longer in `__all__`; `fers_core.ModelRenderer` and `fers_core.ResultRenderer`
+  resolve as before with `FERS[plot]` installed.
+
 ## 0.2.43
 
 `fers_calculations` is pinned to 0.2.116, up from 0.2.115. `fers_core.types` is
