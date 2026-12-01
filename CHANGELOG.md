@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.43
+
+`fers_calculations` is pinned to 0.2.116, up from 0.2.115. `fers_core.types` is
+stamped 0.2.116.
+
+### Engine 0.2.116: the buckling analysis can mesh the members itself
+
+- **`BucklingAnalysisSettings(elements_per_member=n)`**, 1 to 16, runs the
+  buckling eigen analysis on a copy of the model with each member cut into `n`
+  equal elements. One cubic element per member overstates `alpha_cr` by up to
+  12/π², about 21 % on a pinned column, on the unsafe side; four put it within
+  0.1 % of Euler. The static results keep the model as given.
+- Left whole: truss, tension-only, compression-only, cable and rigid members,
+  members whose two ends release the same translation or torsion, and members in
+  tension under the reference load. A new warning,
+  `buckling_tension_members_whole`, says when the tension stiffening that whole
+  members carry is large enough to matter.
+- A 2D frame stays planar: the new nodes are held out of plane like the model's
+  own.
+- `results.buckling["mesh_refinement"]` reports the elements per member, how
+  many members were cut and left whole, and the refined model's DOFs. Mode
+  shapes report the model's own nodes.
+- Omitted or 1, every result is as before. A refined model over 1,000,000 DOFs
+  is refused.
+
 ## 0.2.42
 
 ### `check_beam` matches the hosted tool: `restrained`, loads in kN, ULS factor 1.5

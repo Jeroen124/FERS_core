@@ -195,6 +195,13 @@ class BucklingAnalysisSettings:
         participation_threshold: Minimum member-set share of the
             geometric-stiffness quadratic for a mode to be considered relevant
             to a member's effective length (solver default 0.05).
+        elements_per_member: Cut each member into this many equal elements for
+            the buckling analysis only, 1 to 16 (engine >= 0.2.116). One cubic
+            element per member overstates `alpha_cr` by up to 12/π² (about
+            21 %); four put a pinned column within 0.1 % of Euler. Truss,
+            tension-only, compression-only, cable and rigid members, members
+            released at both ends and members in tension under the reference
+            stay whole. Omitted, every result is as before.
     """
 
     # Kept as a class attribute for backwards compatibility; the shared
@@ -211,10 +218,14 @@ class BucklingAnalysisSettings:
         all_combinations: Optional[bool] = None,
         member_effective_lengths: Optional[bool] = None,
         participation_threshold: Optional[float] = None,
+        elements_per_member: Optional[int] = None,
     ):
         if int(num_modes) < 1:
             raise ValueError(f"num_modes must be >= 1, got {num_modes}")
         self.num_modes = int(num_modes)
+        if elements_per_member is not None and not 1 <= int(elements_per_member) <= 16:
+            raise ValueError(f"elements_per_member must be 1 to 16, got {elements_per_member}")
+        self.elements_per_member = int(elements_per_member) if elements_per_member is not None else None
 
         # Exactly one reference form. The solver applies a precedence
         # (all_combinations > references > reference) but specifying two here
@@ -296,6 +307,8 @@ class BucklingAnalysisSettings:
             data["tolerance"] = self.tolerance
         if self.max_iterations is not None:
             data["max_iterations"] = self.max_iterations
+        if self.elements_per_member is not None:
+            data["elements_per_member"] = self.elements_per_member
         return data
 
     @classmethod
@@ -320,6 +333,7 @@ class BucklingAnalysisSettings:
             all_combinations=all_combinations,
             member_effective_lengths=data.get("member_effective_lengths"),
             participation_threshold=data.get("participation_threshold"),
+            elements_per_member=data.get("elements_per_member"),
         )
 
 

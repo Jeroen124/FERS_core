@@ -12,6 +12,8 @@ The wire contract (verified against the solver source):
 - Optionals are OMITTED when unset (Rust ``skip_serializing_if``).
 """
 
+import math
+
 import pytest
 
 from fers_core import (
@@ -270,6 +272,7 @@ def test_buckling_optional_fields_omitted_when_unset():
         "participation_threshold",
         "tolerance",
         "max_iterations",
+        "elements_per_member",
     ):
         assert absent not in data, f"{absent} must be omitted when unset"
 
@@ -298,6 +301,47 @@ def test_buckling_from_dict_resolves_precedence_like_the_solver():
     ).to_dict()
     assert resolved2["references"] == [{"LoadCase": 5}]
     assert "reference" not in resolved2
+
+
+def test_buckling_elements_per_member_wire_and_range():
+    s = BucklingAnalysisSettings(reference=("LoadCase", 1), elements_per_member=4)
+    assert s.to_dict()["elements_per_member"] == 4
+    assert BucklingAnalysisSettings.from_dict(s.to_dict()).to_dict() == s.to_dict()
+    for bad in (0, 17):
+        with pytest.raises(ValueError, match="elements_per_member"):
+            BucklingAnalysisSettings(reference=("LoadCase", 1), elements_per_member=bad)
+
+
+def test_buckling_elements_per_member_brings_a_cantilever_column_to_euler():
+    try:
+        import fers_calculations  # noqa: F401
+    except ImportError:
+        pytest.skip("fers_calculations wheel is not installed")
+
+    def alpha_cr(elements_per_member):
+        steel = build_steel_s235()
+        m = FERS()
+        n1 = Node(0.0, 0.0, 0.0)
+        n2 = Node(5.0, 0.0, 0.0)
+        n1.nodal_support = NodalSupport()
+        m.add_member_set(MemberSet(members=[Member(start_node=n1, end_node=n2, section=build_ipe180(steel))]))
+        lc = m.create_load_case(name="Axial")
+        NodalLoad(node=n2, load_case=lc, magnitude=1000.0, direction=(-1.0, 0.0, 0.0))
+        m.analysis.buckling = BucklingAnalysisSettings(
+            reference=lc, num_modes=1, elements_per_member=elements_per_member
+        )
+        m.run_analysis()
+        return m.resultsbundle.buckling
+
+    # Cantilever, weak axis: P_cr = pi^2 E I / (2 L)^2, against a 1000 N load.
+    euler = math.pi**2 * 210e9 * 1.01e-6 / (2 * 5.0) ** 2 / 1000.0
+    one = alpha_cr(None)
+    four = alpha_cr(4)
+    assert one["modes"][0]["critical_load_factor"] > four["modes"][0]["critical_load_factor"]
+    assert four["modes"][0]["critical_load_factor"] == pytest.approx(euler, rel=1e-3)
+    assert four["mesh_refinement"]["elements_per_member"] == 4
+    assert four["mesh_refinement"]["members_refined"] == 1
+    assert one.get("mesh_refinement") is None
 
 
 def test_modal_stiffness_reference_and_preload():

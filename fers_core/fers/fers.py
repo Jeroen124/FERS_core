@@ -909,7 +909,8 @@ class FERS:
 
         Accepts every :class:`BucklingAnalysisSettings` keyword -- ``references``,
         ``all_combinations``, ``member_effective_lengths``,
-        ``participation_threshold``, ``tolerance``, ``max_iterations`` -- and
+        ``participation_threshold``, ``elements_per_member``, ``tolerance``,
+        ``max_iterations`` -- and
         raises the same author-time errors, so a bad reference fails here rather
         than in the solver.
         """
