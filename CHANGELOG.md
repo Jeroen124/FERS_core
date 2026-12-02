@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.46
+
+`fers_calculations` is pinned to 0.2.118, up from 0.2.117. `fers_core.types` is
+stamped 0.2.118.
+
+### Engine 0.2.118: a support secant at the solve's own precision no longer fails the step
+
+- A second-order step whose support stiffness curve stopped within the solve's
+  own precision of settled no longer reports `converged: false` with
+  `support_secant_not_settled`. The warning, where it remains, names the
+  spring, and `solver_diagnostics.support_secant_gap` reports the measure.
+
 ## 0.2.45
 
 `fers_calculations` is pinned to 0.2.117, up from 0.2.116. `fers_core.types` is
