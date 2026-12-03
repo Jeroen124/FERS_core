@@ -10,7 +10,7 @@ class PlatePressure:
     Attributes:
         id (int): Unique identifier.
         load_case (LoadCase): The load case this pressure belongs to.
-        magnitude (float): Pressure magnitude (force/area).
+        magnitude (float): Force per area, in the model's force and length units.
         direction (tuple): Pressure direction unit vector.
         surface_id (int | None): Target a whole surface (all its generated elements).
         plate_element_id (int | None): Target a single generated plate element.
