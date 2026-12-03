@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.47
+
+`fers_calculations` is pinned to 0.2.120, up from 0.2.118. `fers_core.types` is
+stamped 0.2.120.
+
+### Engine 0.2.119: plates in buckling
+
+- Plates now carry geometric stiffness in buckling and in a preloaded modal
+  analysis. Each buckling mode gives their share in `participation_by_plate_surface`.
+
+### Engine 0.2.120: plate pressures in the model's units
+
+- **Breaking:** `PlatePressure.magnitude` is read in the model's force and length
+  units, as surface loads are. It used to be N/m² whatever the units.
+
 ## 0.2.46
 
 `fers_calculations` is pinned to 0.2.118, up from 0.2.117. `fers_core.types` is
