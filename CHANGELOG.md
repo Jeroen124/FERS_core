@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.48
+
+`fers_calculations` is pinned to 0.2.122, up from 0.2.120. `fers_core.types` is
+stamped 0.2.122.
+
+- Engine 0.2.121: a plate's `classification` is read, and each buckling mode gives
+  the share of plates without a surface in `participation_by_plate_classification`.
+- Engine 0.2.122: in a combination with a geometric imperfection, surface loads
+  stay on the plates and members they load. A wall leaning along its normal used
+  to lose its wind there.
+
 ## 0.2.47
 
 `fers_calculations` is pinned to 0.2.120, up from 0.2.118. `fers_core.types` is
