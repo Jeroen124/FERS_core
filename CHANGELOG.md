@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.50
+
+`fers_calculations` is pinned to 0.2.124, up from 0.2.123. `fers_core.types` is
+stamped 0.2.124.
+
+### Engine 0.2.124: buckling and modal settle one-way supports
+
+- Buckling, modal, seismic and time history use the `positive_only` and
+  `negative_only` supports in contact under their own reference load. They read
+  what the last load case solved had left released. Without a reference every
+  one-way support is held, with the warning `one_way_supports_held`.
+- A lift-off loop that came back to a contact set it had tried gave up. It now
+  goes on one support at a time.
+
 ## 0.2.49
 
 `fers_calculations` is pinned to 0.2.123, up from 0.2.122. `fers_core.types` is

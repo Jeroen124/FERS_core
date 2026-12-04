@@ -27,6 +27,7 @@ from fers_core import (
     NodalLoad,
     NodalSupport,
     Node,
+    SupportCondition,
 )
 from tests.common_functions import build_steel_s235, build_ipe180
 
@@ -342,6 +343,42 @@ def test_buckling_elements_per_member_brings_a_cantilever_column_to_euler():
     assert four["mesh_refinement"]["elements_per_member"] == 4
     assert four["mesh_refinement"]["members_refined"] == 1
     assert one.get("mesh_refinement") is None
+
+
+def test_buckling_lifts_a_one_way_prop_under_its_own_reference():
+    """Engines up to 0.2.123 kept the prop in the state the last load case solved
+    had left it in: held here, so the column buckled at 8.2 times its load."""
+    try:
+        import fers_calculations  # noqa: F401
+    except ImportError:
+        pytest.skip("fers_calculations wheel is not installed")
+
+    m = FERS()
+    # The prop holds the top against -Z only, the column's weak direction.
+    prop = NodalSupport(
+        displacement_conditions={"X": "Free", "Y": "Free", "Z": SupportCondition.positive_only()},
+        rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"},
+    )
+    base = Node(0.0, 0.0, 0.0, nodal_support=NodalSupport())
+    top = Node(5.0, 0.0, 0.0, nodal_support=prop)
+    m.add_member_set(
+        MemberSet(members=[Member(start_node=base, end_node=top, section=build_ipe180(build_steel_s235()))])
+    )
+    lift = m.create_load_case(name="Lift")
+    NodalLoad(node=top, load_case=lift, magnitude=1000.0, direction=(-1.0, 0.0, 0.0))
+    NodalLoad(node=top, load_case=lift, magnitude=10.0, direction=(0.0, 0.0, 1.0))
+    press = m.create_load_case(name="Press")
+    NodalLoad(node=top, load_case=press, magnitude=1000.0, direction=(-1.0, 0.0, 0.0))
+    NodalLoad(node=top, load_case=press, magnitude=10.0, direction=(0.0, 0.0, -1.0))
+    lifted = m.create_load_combination("Lifted", {lift: 1.0}, situation="ULS1", check="ALL")
+    m.analysis.buckling = BucklingAnalysisSettings(reference=lifted, num_modes=1, elements_per_member=4)
+    m.run_analysis()
+
+    # The cantilever's weak axis, as in the test above.
+    euler = math.pi**2 * 210e9 * 1.01e-6 / (2 * 5.0) ** 2 / 1000.0
+    buckling = m.resultsbundle.buckling
+    assert buckling["modes"][0]["critical_load_factor"] == pytest.approx(euler, rel=1e-3)
+    assert not buckling.get("warnings")
 
 
 def test_modal_stiffness_reference_and_preload():
