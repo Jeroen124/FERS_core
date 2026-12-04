@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.49
+
+`fers_calculations` is pinned to 0.2.123, up from 0.2.122. `fers_core.types` is
+stamped 0.2.123.
+
+### Engine 0.2.123: one-way supports lift off under result requests
+
+- A `positive_only` or `negative_only` support lifts off again when the model
+  asks for `result_requests`. Since engine 0.2.82 it stayed held there, and the
+  combination came back `converged: false` with `singular_model`.
+- In second order a foot in tension could stay held, with its tension reported
+  as 0. It lifts now. A lift-off that does not settle is the error
+  `one_way_contact_not_settled`.
+
 ## 0.2.48
 
 `fers_calculations` is pinned to 0.2.122, up from 0.2.120. `fers_core.types` is

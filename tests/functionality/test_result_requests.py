@@ -18,6 +18,7 @@ from fers_core import (
     Node,
     ResultBlock,
     ResultRequest,
+    SupportCondition,
 )
 from fers_core.loads.enums import LimitState
 from fers_core.members.enums import MemberType
@@ -215,6 +216,58 @@ def test_a_request_that_cannot_be_met_is_refused_before_the_solve(tmp_path):
     model = _frame([ResultRequest(ResultBlock.LOCAL_ENVELOPES, components=["dx"])])
     with pytest.raises(RuntimeError, match="has no component Dx"):
         model.run_analysis_to_file(str(tmp_path / "never.json"))
+
+
+def _propped_cantilever(requests=None):
+    """A cantilever with a prop under its tip that can only push up, and a load at
+    midspan that lifts the tip off it. Returns the model, the root and the tip."""
+    section = build_ipe180(build_steel_s235())
+    model = FERS()
+    prop = NodalSupport(
+        displacement_conditions={"X": "Free", "Y": SupportCondition.positive_only(), "Z": "Free"},
+        rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"},
+    )
+    root = Node(0.0, 0.0, 0.0, nodal_support=NodalSupport())
+    mid = Node(1.5, 0.0, 0.0)
+    tip = Node(3.0, 0.0, 0.0, nodal_support=prop)
+    model.add_member_set(
+        MemberSet(
+            members=[
+                Member(start_node=root, end_node=mid, section=section),
+                Member(start_node=mid, end_node=tip, section=section),
+            ]
+        )
+    )
+    lift = model.create_load_case(name="Lift")
+    NodalLoad(node=mid, load_case=lift, magnitude=10_000.0, direction=(0.0, 1.0, 0.0))
+    model.create_load_combination("Lifted", {lift: 1.0}, situation="ULS1", check="ALL")
+    options = model.settings.analysis_options
+    options.order = AnalysisOrder.LINEAR
+    options.solve_loadcases = False
+    options.result_requests = requests
+    return model, root, tip
+
+
+@pytest.mark.parametrize("requested", [False, True])
+def test_a_one_way_support_lifts_off_under_requests(requested):
+    """Engines 0.2.82 to 0.2.122 held every one-way support of a combination solved
+    under result requests: the tip stayed down and the reactions missed the load."""
+    load, span, ei = 10_000.0, 3.0, 210.0e9 * 13.21e-6
+    requests = [
+        ResultRequest(ResultBlock.REACTIONS),
+        ResultRequest(ResultBlock.NODE_DISPLACEMENTS, components=["dy"]),
+    ]
+    model, root, tip = _propped_cantilever(requests if requested else None)
+    model.run_analysis()
+    lifted = model.resultsbundle.loadcombinations["Lifted"]
+    assert lifted.solver_diagnostics["converged"] is True
+    assert not lifted.errors_and_warnings["errors"]
+    # Free of the prop the tip rises 5PL^3 / 48EI, and the root carries the load.
+    assert lifted.displacement_nodes[str(tip.id)].dy == pytest.approx(
+        5 * load * span**3 / (48 * ei), rel=1e-6
+    )
+    assert lifted.reaction_nodes[str(tip.id)].nodal_forces.fy == pytest.approx(0.0, abs=1e-6)
+    assert lifted.reaction_nodes[str(root.id)].nodal_forces.fy == pytest.approx(-load, rel=1e-9)
 
 
 def test_an_unnarrowed_request_covers_the_load_cases():
