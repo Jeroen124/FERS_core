@@ -4,6 +4,7 @@ from .._optional import lazy, require
 import copy
 import logging
 import re
+import warnings
 from typing import Any, Optional, Tuple, Union, TYPE_CHECKING
 import fers_calculations
 
@@ -56,6 +57,7 @@ from ..members.shapepath import ShapePath
 from ..nodes.node import Node
 from ..nodes.nodalmass import NodalMass
 from ..supports.nodalsupport import NodalSupport
+from ..supports.supportcondition import SupportCondition, SupportConditionType
 from ..settings.self_weight import self_weight_outside_combinations
 from ..settings.settings import Settings
 from ..settings.eigen_analysis import (
@@ -76,6 +78,14 @@ logger = logging.getLogger(__name__)
 # stalls. Resolved once, tolerantly: an older wheel simply has nothing to catch,
 # and `except ()` never matches, so the surrounding code stays identical.
 _ENGINE_TIMEOUT_ERROR = getattr(fers_calculations, "FersTimeoutError", ())
+
+# Global plane -> the axis normal to it.
+_PLANES = {"XY": "Z", "XZ": "Y", "YZ": "X"}
+
+
+class SolveWarning(UserWarning):
+    """``run_analysis`` returned results that must not be used: a result set
+    carries solver errors, did not converge, or failed."""
 
 
 class _WorkspaceView:
@@ -355,6 +365,7 @@ class FERS:
             self.resultsbundle = results_from_engine_output(result_string)
         except Exception as e:
             raise ValueError(f"Failed to parse or validate results: {e}")
+        self._warn_if_untrustworthy()
 
     def run_analysis(
         self,
@@ -433,6 +444,96 @@ class FERS:
             self.resultsbundle = results_from_engine_output(result_string)
         except Exception as e:
             raise ValueError(f"Failed to parse or validate results: {e}")
+        self._warn_if_untrustworthy()
+
+    def _warn_if_untrustworthy(self) -> None:
+        """One :class:`SolveWarning` when the solve says not to use its numbers.
+
+        The solver returns results beside its errors, so a script that never reads
+        ``errors_and_warnings`` would report them. The words are the CLI's.
+        """
+        from ..cli import _assess, _do_not_use_detail, _untrustworthy
+
+        found = _assess(self.resultsbundle)
+        reasons = _untrustworthy(found)
+        if not reasons:
+            return
+        message = f"Do not use these results ({'; '.join(reasons)}){_do_not_use_detail(found)}"
+        plane = self._plane()
+        if plane and {"singular_model", "second_order_instability"} & set(found["error_codes"]):
+            loose = self._free_out_of_plane(plane)
+            if loose:
+                message += (
+                    f" This model lies in the {plane} plane and {len(loose)} of its nodes can leave it:"
+                    " for a plane frame, call hold_out_of_plane() on the model before run_analysis()."
+                )
+        warnings.warn(message, SolveWarning, stacklevel=3)
+
+    def _plane(self) -> Optional[str]:
+        """The global plane every node lies in ("XY", "XZ" or "YZ"), else None."""
+        nodes = self.get_all_nodes()
+        if not nodes:
+            return None
+        size = max(abs(getattr(node, axis)) for node in nodes for axis in "XYZ") or 1.0
+        for plane, normal in _PLANES.items():
+            values = [getattr(node, normal) for node in nodes]
+            if max(values) - min(values) <= 1e-9 * size:
+                return plane
+        return None
+
+    def _free_out_of_plane(self, plane: str) -> list:
+        """The nodes of a model in ``plane`` that can move or rotate out of it."""
+        normal = _PLANES[plane]
+        free = SupportConditionType.FREE
+
+        def held(support) -> bool:
+            return support.displacement_conditions[normal].condition_type is not free and all(
+                support.rotation_conditions[axis].condition_type is not free for axis in plane
+            )
+
+        return [
+            node
+            for node in self.get_all_nodes()
+            if node.nodal_support is None or not held(node.nodal_support)
+        ]
+
+    def hold_out_of_plane(self, plane: Optional[str] = None) -> None:
+        """Hold every node of a planar model in its plane.
+
+        At every node this fixes the translation normal to the plane and the
+        rotations about the two in-plane axes; what a support does in the plane
+        stays as it is. A plane frame built from 3D members can otherwise buckle
+        sideways, which a second-order solve reports as ``second_order_instability``.
+
+        Args:
+            plane: "XY", "XZ" or "YZ". Omitted: the global plane the nodes lie in.
+
+        Raises:
+            ValueError: no plane was given and the nodes do not lie in one.
+        """
+        plane = str(plane or self._plane() or "").upper()
+        if plane not in _PLANES:
+            raise ValueError('The nodes do not lie in one global plane: pass plane="XY", "XZ" or "YZ".')
+        normal = _PLANES[plane]
+        free = SupportConditionType.FREE
+        in_plane_free = None
+        seen = set()
+        for node in self.get_all_nodes():
+            support = node.nodal_support
+            if support is None:
+                if in_plane_free is None:
+                    in_plane_free = NodalSupport(
+                        displacement_conditions={axis: "Free" for axis in plane},
+                        rotation_conditions={normal: "Free"},
+                    )
+                node.nodal_support = in_plane_free
+            elif id(support) not in seen:
+                seen.add(id(support))
+                if support.displacement_conditions[normal].condition_type is free:
+                    support.displacement_conditions[normal] = SupportCondition.fixed()
+                for axis in plane:
+                    if support.rotation_conditions[axis].condition_type is free:
+                        support.rotation_conditions[axis] = SupportCondition.fixed()
 
     def run_analysis_to_file(
         self,

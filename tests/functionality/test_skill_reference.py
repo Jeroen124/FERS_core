@@ -60,3 +60,29 @@ def test_the_plugin_is_versioned_with_the_sdk():
     # Verified organization, so the plugin carries the hosted connector, not npx.
     mcp = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))
     assert mcp["mcpServers"] == {"fers": {"type": "http", "url": "https://ferscloud.com/api/mcp"}}
+
+
+def test_the_portal_frame_is_held_in_its_plane(tmp_path, monkeypatch):
+    # Agents copy it and switch to second order, which refuses a frame that can buckle sideways.
+    monkeypatch.chdir(tmp_path)
+    blocks = re.findall(r"```python\n(.*?)```", REFERENCE.read_text(encoding="utf-8"), re.S)
+    (portal,) = [block for block in blocks if "portal" not in block and "girder" in block]
+    namespace: dict = {}
+    exec(compile(portal, str(REFERENCE), "exec"), namespace)
+    model = namespace["model"]
+    assert model._free_out_of_plane("XY") == []
+
+    model.settings.analysis_options.order = fers_core.AnalysisOrder.NONLINEAR
+    model.run_analysis()
+    for result in model.resultsbundle.loadcombinations.values():
+        assert result.errors_and_warnings.errors == []
+
+
+def test_the_result_check_the_skill_names_runs_as_written():
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert "`errors_and_warnings.errors`" in text and "`solver_diagnostics.converged`" in text
+    model = fers_core.check_beam(6.0, "IPE300", udl=10_000.0)
+    model.run_analysis()
+    result = model.resultsbundle.loadcombinations["ULS"]
+    assert result.errors_and_warnings.errors == []
+    assert result.solver_diagnostics.converged is True

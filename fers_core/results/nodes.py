@@ -17,6 +17,14 @@ def number(value: Any) -> float:
     return 0.0 if value is None else float(value)
 
 
+def _shown(obj: Any, names: Tuple[str, ...]) -> str:
+    """``name=value`` pairs for a repr, at six significant digits."""
+    return ", ".join(
+        f"{name}={value if value is None else format(value, '.6g')}"
+        for name, value in ((name, getattr(obj, name)) for name in names)
+    )
+
+
 # Leaf data classes
 
 
@@ -28,6 +36,9 @@ class NodeDisplacement:
     ry: float = 0.0
     rz: float = 0.0
     warp: float = 0.0
+
+    def __repr__(self) -> str:
+        return f"NodeDisplacement({_shown(self, ('dx', 'dy', 'dz', 'rx', 'ry', 'rz', 'warp'))})"
 
     @classmethod
     def from_pydantic(cls, source) -> "NodeDisplacement":
@@ -107,6 +118,9 @@ class NodeForces:
     mz: float = 0.0
     bw: float = 0.0
 
+    def __repr__(self) -> str:
+        return f"NodeForces({_shown(self, ('fx', 'fy', 'fz', 'mx', 'my', 'mz', 'bw'))})"
+
     @classmethod
     def from_pydantic(cls, pyd_object: Any) -> "NodeForces":
         instance = cls()
@@ -176,6 +190,9 @@ class SectionForce:
         self.x_frac = 0.0
         self.forces = NodeForces()
 
+    def __repr__(self) -> str:
+        return f"SectionForce({_shown(self, ('x_frac',))}, forces={self.forces!r})"
+
     @classmethod
     def from_pydantic(cls, source) -> "SectionForce":
         instance = cls()
@@ -207,6 +224,9 @@ class NodeLocation:
     X: float = 0.0
     Y: float = 0.0
     Z: float = 0.0
+
+    def __repr__(self) -> str:
+        return f"NodeLocation({_shown(self, ('X', 'Y', 'Z'))})"
 
     @classmethod
     def from_pydantic(cls, pyd_object: Any) -> "NodeLocation":
@@ -243,6 +263,12 @@ class ReactionNodeResult:
         self.location = location if location is not None else NodeLocation()
         self.nodal_forces = nodal_forces if nodal_forces is not None else NodeForces()
         self.support_id = support_id
+
+    def __repr__(self) -> str:
+        return (
+            f"ReactionNodeResult(support_id={self.support_id}, "
+            f"location={self.location!r}, nodal_forces={self.nodal_forces!r})"
+        )
 
     @classmethod
     def from_pydantic(cls, pyd_object: Any) -> "ReactionNodeResult":

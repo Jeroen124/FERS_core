@@ -60,7 +60,7 @@ That suite includes:
 
 ## Building a model
 
-`check_beam`, `create_beam` and `create_frame` build common models in one call.
+`check_beam`, `check_strut` and `create_beam` build common models in one call.
 To build one by hand, create the `FERS` object first, then its nodes, members
 and loads. Creating a `FERS` restarts the id counters, so a node made before it
 would share an id with one made after it, and the solver refuses node ids that

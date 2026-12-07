@@ -39,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 from importlib import metadata
 from pathlib import Path
 from typing import Any, Optional
@@ -725,7 +726,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     this is for models whose results fit in memory; ``fers solve`` streams.
     Exit 0 means every check passes; 4, 6 and 5 say why not (module docstring).
     """
-    from fers_core import FERS
+    from fers_core import FERS, SolveWarning
 
     path = Path(args.model)
     if not path.is_file():
@@ -749,7 +750,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     except Exception as exc:
         return _fail(EXIT_INPUT, f"could not read {path}: {exc}", args.json)
     try:
-        model.run_analysis(**_engine_kwargs(args))
+        with warnings.catch_warnings():
+            # The verdict below says it, in this command's own format.
+            warnings.simplefilter("ignore", SolveWarning)
+            model.run_analysis(**_engine_kwargs(args))
     except ValueError as exc:
         return _fail(EXIT_INPUT, str(exc), args.json)
     except Exception as exc:

@@ -67,6 +67,7 @@ NodalLoad(node=c, load_case=wind, magnitude=5_000.0, direction=(1, 0, 0))
 model.create_load_combination("ULS", {dead: 1.35, wind: 1.5}, limit_state="ULS")
 model.create_load_combination("SLS", {dead: 1.0, wind: 1.0}, limit_state="SLS")
 model.add_unity_check(ec3_steel_check("ec3", "EN 1993-1-1", applies_to=all_members(), limit_state="ULS"))
+model.hold_out_of_plane()  # a plane frame: no node may move or rotate out of the XY plane
 model.run_analysis()
 
 sls = model.resultsbundle.loadcombinations["SLS"]
