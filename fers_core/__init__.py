@@ -2,7 +2,7 @@ from .nodes.node import Node
 from .nodes.nodalmass import NodalMass
 from .members.member import Member
 from .members.enums import MemberType
-from .fers.fers import FERS
+from .fers.fers import FERS, SolveWarning
 from .members.material import Material, OrthotropicPlateMaterial
 from .members.material_library import MaterialLibrary
 from .members.section import Section
@@ -157,6 +157,7 @@ __all__ = [
     "resolve_section",
     "section_catalogue",
     "ShapePath",
+    "SolveWarning",
     "SingleResults",
     "StiffnessCurveConfig",
     "SupportCondition",

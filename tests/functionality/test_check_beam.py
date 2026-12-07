@@ -93,3 +93,13 @@ def test_the_cloud_spelling_of_a_grade_is_read():
         check_beam(5.0, "IPE300", material="steel_S355", udl=1.0).to_dict()
         == check_beam(5.0, "IPE300", material="S355", udl=1.0).to_dict()
     )
+
+
+def test_c1_reaches_the_ltb_check():
+    # IPE200, 6 m, 10 kN/m x 1.35 with C1 = 1.13: M_Ed / M_b,Rd = 2.857 by 6.3.2.2 on curve a.
+    _u, rows = _governing_rows(check_beam(6.0, "IPE200", udl=10000.0, uls_factor=1.35, c1=1.13))
+    assert rows["LTB (6.3.2)"] == pytest.approx(2.857, rel=0.01)
+    _u, steeper = _governing_rows(check_beam(6.0, "IPE200", udl=10000.0, uls_factor=1.35, c1=2.0))
+    assert steeper["LTB (6.3.2)"] < rows["LTB (6.3.2)"]
+    with pytest.raises(ValueError, match="c1"):
+        check_beam(6.0, "IPE200", udl=10000.0, c1=0.0)

@@ -30,6 +30,26 @@ def _to_plain(value: Any) -> Any:
     return value
 
 
+class _Block(dict):
+    """A solver block read by key or by attribute: ``block["errors"]`` or ``block.errors``."""
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str) -> Any:
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+
+def _block(value: Any) -> Any:
+    if isinstance(value, dict):
+        return _Block({k: _block(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return [_block(v) for v in value]
+    return value
+
+
 def jsonable(value: Any) -> Any:
     """``value`` with every enum replaced by its wire value.
 
@@ -71,11 +91,17 @@ class SingleResults:
     # `errors_and_warnings` is empty in the common case; `solver_diagnostics`
     # carries iterations, time and `converged`. Without these a caller cannot
     # tell a converged combination from one the solver had reservations about.
+    # Both also read by attribute (`.errors`, `.converged`): scripts wrote that,
+    # hit AttributeError on the dict and dropped the check.
     errors_and_warnings: Optional[Dict[str, Any]] = None
     solver_diagnostics: Optional[Dict[str, Any]] = None
     # The three maps were rebuilt from `results.selections`; to_dict() writes them
     # empty again, as the solver did, since the selections carry the values.
     _from_selections: bool = field(default=False, init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self.errors_and_warnings = _block(self.errors_and_warnings)
+        self.solver_diagnostics = _block(self.solver_diagnostics)
 
     @classmethod
     def from_pydantic(cls, pyd_results: Any, _keys: Optional[KeyIndexCache] = None) -> "SingleResults":
@@ -138,8 +164,8 @@ class SingleResults:
         elif hasattr(unity_checks_value, "dict"):
             unity_checks_value = unity_checks_value.dict()  # type: ignore[attr-defined]
         instance.unity_checks = unity_checks_value
-        instance.errors_and_warnings = _to_plain(getattr(pyd_results, "errors_and_warnings", None))
-        instance.solver_diagnostics = _to_plain(getattr(pyd_results, "solver_diagnostics", None))
+        instance.errors_and_warnings = _block(_to_plain(getattr(pyd_results, "errors_and_warnings", None)))
+        instance.solver_diagnostics = _block(_to_plain(getattr(pyd_results, "solver_diagnostics", None)))
         return instance
 
     @classmethod

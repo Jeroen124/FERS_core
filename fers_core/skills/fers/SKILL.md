@@ -58,8 +58,9 @@ a FERS Cloud Pro plan; if the user works for a business or a client, tell them s
 | 5 | `check`: nothing decided (an Indeterminate check, unsolved combinations, no checks). Not a pass. |
 | 6 | `check`: a check fails (utilization above 1) |
 
-In Python the same facts sit on each result set: `errors_and_warnings.errors` must be
-empty and `solver_diagnostics.converged` true before you use its numbers.
+In Python `run_analysis()` warns (`SolveWarning`) when a solve says so, and the same
+facts sit on each result set: `errors_and_warnings.errors` must be empty and
+`solver_diagnostics.converged` true before you use its numbers.
 
 ## Conventions that change answers
 
@@ -94,9 +95,10 @@ empty and `solver_diagnostics.converged` true before you use its numbers.
 - An EC3 check takes each member set's length as its buckling length (factor 1.0, both
   ends held). A sway frame's columns need `effective_length_factor_y`/`_z` on their
   member set, or the column check is unconservative.
-- A planar model built in 3D must still hold its out-of-plane directions at every node.
-  Under in-plane loads the free directions go unnoticed; any out-of-plane load then
-  makes it a mechanism (exit 4, `singular_model`).
+- A planar model built in 3D must still hold its out-of-plane directions at every node:
+  `model.hold_out_of_plane()` does that. Left free, a second-order solve refuses the
+  frame, which can buckle sideways (`second_order_instability`), and any out-of-plane
+  load makes it a mechanism (`singular_model`); both are exit 4.
 
 ## Reading results
 
