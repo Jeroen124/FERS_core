@@ -125,3 +125,8 @@ def test_a_rigid_arm_is_rigid_and_a_lower_ratio_softens_it():
     assert default == pytest.approx(exact, rel=1e-4)
     assert softer > default
     assert softer == pytest.approx(exact, rel=5e-3)
+
+
+def test_tolerance_defaults_to_the_engine_floor():
+    # The solve at this default: test_solve_warning.py, held against the beam-column formula.
+    assert AnalysisOptions().tolerance == AnalysisOptions.from_dict({}).tolerance == 1e-6

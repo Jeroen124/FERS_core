@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.52
+
+### Second-order results change slightly: the default `tolerance` is 1e-6
+
+- `AnalysisOptions.tolerance` defaults to 1e-6, down from 0.01, where a second-order
+  solve could stop short and still report `converged: true`: a cantilever at 0.63 of
+  its Euler load swayed 3.6 % too little. A saved file keeps the `tolerance` it carries.
+
 ## 0.2.51
 
 ### A solve that must not be used warns
