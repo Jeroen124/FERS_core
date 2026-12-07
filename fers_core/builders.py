@@ -161,6 +161,7 @@ def check_beam(
     load_kN_per_m: Optional[float] = None,
     point_load_kN: Optional[float] = None,
     restrained: bool = False,
+    c1: Optional[float] = None,
     uls_factor: float = 1.5,
     check_id: str = "ec3",
     check_name: str = "EN 1993-1-1 member check",
@@ -191,6 +192,9 @@ def check_beam(
         restrained: ``True`` when the compression flange is continuously restrained
             laterally (decking, a slab): the lateral-torsional buckling check (6.3.2) is
             left out.
+        c1: Moment-gradient factor C1 for the critical moment of 6.3.2 (1.0 for a
+            uniform moment, 1.13 for a uniform load on a simple span). Omitted, the
+            solver takes the critical moment from the beam's own moment diagram.
         uls_factor: ULS load factor applied in the load combination (default 1.5, the
             imposed-load factor of EN 1990; pass 1.35 for a permanent load).
         check_id: Identifier for the unity check.
@@ -207,6 +211,8 @@ def check_beam(
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")
+    if c1 is not None and c1 <= 0:
+        raise ValueError("c1 must be a positive number (1.0 is a uniform moment).")
     if load_kN_per_m is not None:
         if udl is not None:
             raise ValueError("give udl (N/m) or load_kN_per_m, not both.")
@@ -267,7 +273,12 @@ def check_beam(
     )
     calc.add_unity_check(
         ec3_steel_check(
-            check_id, check_name, applies_to=all_members(), limit_state="ULS", include_ltb=not restrained
+            check_id,
+            check_name,
+            applies_to=all_members(),
+            limit_state="ULS",
+            include_ltb=not restrained,
+            c1=c1,
         )
     )
     return calc

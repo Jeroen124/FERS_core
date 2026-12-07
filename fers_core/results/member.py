@@ -90,6 +90,29 @@ class MemberResult:
             member_displacement_peak
         )
 
+    def __repr__(self) -> str:
+        blocks = (
+            "local_start_forces",
+            "local_end_forces",
+            "local_maximums",
+            "local_minimums",
+            "start_node_forces",
+            "end_node_forces",
+            "maximums",
+            "minimums",
+            "local_displacement_start_node",
+            "local_displacement_end_node",
+        )
+        lines = [f"  {name}={getattr(self, name)!r}," for name in blocks]
+        series = self.internal_force_series
+        stations = "not requested" if series is None else f"{len(series)} stations"
+        lines.append(
+            f"  section_forces=<{len(self.section_forces)} stations>, "
+            f"internal_force_series=<{stations}>, "
+            f"member_displacement_peak={self.member_displacement_peak!r},"
+        )
+        return "MemberResult(\n" + "\n".join(lines) + "\n)"
+
     @classmethod
     def from_pydantic(cls, model_object: Any) -> "MemberResult":
         raw_sf = getattr(model_object, "section_forces", None) or []
