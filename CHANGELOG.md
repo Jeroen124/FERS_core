@@ -8,6 +8,17 @@
   solve could stop short and still report `converged: true`: a cantilever at 0.63 of
   its Euler load swayed 3.6 % too little. A saved file keeps the `tolerance` it carries.
 
+## 0.2.51
+
+### A solve that must not be used warns
+
+- `run_analysis()` gives a `SolveWarning` when a result set carries solver errors,
+  did not converge or failed, in the words `fers solve` prints. It does not raise.
+- `model.hold_out_of_plane()` holds every node of a planar model in its plane. A
+  second-order solve refuses a plane frame that is free to buckle sideways.
+- Result objects print their numbers, `errors_and_warnings` and `solver_diagnostics`
+  read by attribute as well as by key, and `check_beam` takes `c1`.
+
 ## 0.2.50
 
 `fers_calculations` is pinned to 0.2.124, up from 0.2.123. `fers_core.types` is
