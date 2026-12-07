@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.53
+
+### A hollow section with rounded corners draws its corners outward
+
+- `ShapePath.create_rhs_profile` with `r_out` swept every corner arc the wrong way, so
+  the tube's outline was dented in each corner. Its hole now runs clockwise, as in
+  `create_chs_profile`. Section properties never came from the outline and are unchanged.
+
 ## 0.2.52
 
 ### Second-order results change slightly: the default `tolerance` is 1e-6

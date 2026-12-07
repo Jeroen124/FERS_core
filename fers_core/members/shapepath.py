@@ -478,25 +478,25 @@ class ShapePath:
             # Top edge → top-right corner
             commands.append(ShapeCommand("lineTo", z=+half_b - r_out, y=+half_h))
             commands.extend(
-                ShapePath.arc_center_angles(half_h - r_out, half_b - r_out, r_out, 0.0, -math.pi / 2.0)
+                ShapePath.arc_center_angles(half_h - r_out, half_b - r_out, r_out, 0.0, math.pi / 2.0)
             )
             # Right edge → bottom-right corner
             commands.append(ShapeCommand("lineTo", z=+half_b, y=-half_h + r_out))
             commands.extend(
-                ShapePath.arc_center_angles(-half_h + r_out, half_b - r_out, r_out, -math.pi / 2.0, -math.pi)
+                ShapePath.arc_center_angles(-half_h + r_out, half_b - r_out, r_out, math.pi / 2.0, math.pi)
             )
             # Bottom edge → bottom-left corner
             commands.append(ShapeCommand("lineTo", z=-half_b + r_out, y=-half_h))
             commands.extend(
                 ShapePath.arc_center_angles(
-                    -half_h + r_out, -half_b + r_out, r_out, -math.pi, -3.0 * math.pi / 2.0
+                    -half_h + r_out, -half_b + r_out, r_out, math.pi, 3.0 * math.pi / 2.0
                 )
             )
             # Left edge → top-left corner
             commands.append(ShapeCommand("lineTo", z=-half_b, y=+half_h - r_out))
             commands.extend(
                 ShapePath.arc_center_angles(
-                    half_h - r_out, -half_b + r_out, r_out, -3.0 * math.pi / 2.0, -2.0 * math.pi
+                    half_h - r_out, -half_b + r_out, r_out, 3.0 * math.pi / 2.0, 2.0 * math.pi
                 )
             )
         else:
@@ -506,30 +506,30 @@ class ShapePath:
             commands.append(ShapeCommand("lineTo", z=-half_b, y=-half_h))
         commands.append(ShapeCommand("closePath"))
 
-        # Inner contour (hole, CW)
+        # Inner contour (hole, CW): the outer contour mirrored in z, so every z and angle changes sign
         ih = half_h - t
         ib = half_b - t
         if r_in > 0.0:
-            commands.append(ShapeCommand("moveTo", z=-ib + r_in, y=+ih))
-            commands.append(ShapeCommand("lineTo", z=+ib - r_in, y=+ih))
-            commands.extend(ShapePath.arc_center_angles(ih - r_in, ib - r_in, r_in, 0.0, -math.pi / 2.0))
-            commands.append(ShapeCommand("lineTo", z=+ib, y=-ih + r_in))
+            commands.append(ShapeCommand("moveTo", z=+ib - r_in, y=+ih))
+            commands.append(ShapeCommand("lineTo", z=-ib + r_in, y=+ih))
+            commands.extend(ShapePath.arc_center_angles(ih - r_in, -ib + r_in, r_in, 0.0, -math.pi / 2.0))
+            commands.append(ShapeCommand("lineTo", z=-ib, y=-ih + r_in))
             commands.extend(
-                ShapePath.arc_center_angles(-ih + r_in, ib - r_in, r_in, -math.pi / 2.0, -math.pi)
+                ShapePath.arc_center_angles(-ih + r_in, -ib + r_in, r_in, -math.pi / 2.0, -math.pi)
             )
-            commands.append(ShapeCommand("lineTo", z=-ib + r_in, y=-ih))
+            commands.append(ShapeCommand("lineTo", z=+ib - r_in, y=-ih))
             commands.extend(
-                ShapePath.arc_center_angles(-ih + r_in, -ib + r_in, r_in, -math.pi, -3.0 * math.pi / 2.0)
+                ShapePath.arc_center_angles(-ih + r_in, ib - r_in, r_in, -math.pi, -3.0 * math.pi / 2.0)
             )
-            commands.append(ShapeCommand("lineTo", z=-ib, y=+ih - r_in))
+            commands.append(ShapeCommand("lineTo", z=+ib, y=+ih - r_in))
             commands.extend(
-                ShapePath.arc_center_angles(ih - r_in, -ib + r_in, r_in, -3.0 * math.pi / 2.0, -2.0 * math.pi)
+                ShapePath.arc_center_angles(ih - r_in, ib - r_in, r_in, -3.0 * math.pi / 2.0, -2.0 * math.pi)
             )
         else:
-            commands.append(ShapeCommand("moveTo", z=-ib, y=+ih))
-            commands.append(ShapeCommand("lineTo", z=+ib, y=+ih))
-            commands.append(ShapeCommand("lineTo", z=+ib, y=-ih))
+            commands.append(ShapeCommand("moveTo", z=+ib, y=+ih))
+            commands.append(ShapeCommand("lineTo", z=-ib, y=+ih))
             commands.append(ShapeCommand("lineTo", z=-ib, y=-ih))
+            commands.append(ShapeCommand("lineTo", z=+ib, y=-ih))
         commands.append(ShapeCommand("closePath"))
 
         return commands
