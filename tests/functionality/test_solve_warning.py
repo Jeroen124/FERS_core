@@ -73,7 +73,6 @@ def test_an_unheld_plane_frame_warns_and_names_the_fix():
 
 def test_held_in_its_plane_it_solves_to_the_beam_column_formula():
     model, nodes = _column()
-    model.settings.analysis_options.tolerance = 1e-6
     model.hold_out_of_plane()
     assert _solve(model) == []
     result = model.resultsbundle.loadcombinations["ULS"]
@@ -86,6 +85,9 @@ def test_held_in_its_plane_it_solves_to_the_beam_column_formula():
     tip = result.displacement_nodes[str(nodes[-1].id)]
     assert tip.dx == pytest.approx(expected, rel=0.001)
     assert abs(tip.dz) < 1e-12
+    # At a tolerance of 0.01 the sway was 3.6 % short and the base held 99.19 N of the 100 N pushed.
+    base = result.reaction_nodes[str(nodes[0].id)].nodal_forces
+    assert base.fx == pytest.approx(-PUSH, abs=0.1)
 
 
 def test_hold_out_of_plane_adds_only_the_out_of_plane_holds():

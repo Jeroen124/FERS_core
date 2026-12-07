@@ -91,7 +91,9 @@ class AnalysisOptions:
         id: Optional[int] = None,
         solve_loadcases: Optional[bool] = True,
         solver: Optional[str] = "newton_raphson",
-        tolerance: Optional[float] = 0.01,
+        # The engine's floor. At 0.01 a second-order solve stopped short and still reported converged:
+        # a cantilever at 0.63 of its critical load swayed 3.6 % too little.
+        tolerance: Optional[float] = 1e-6,
         max_iterations: Optional[int] = 30,
         dimensionality: Optional[Dimensionality] = Dimensionality.THREE_DIMENSIONAL,
         order: Optional[AnalysisOrder] = AnalysisOrder.NONLINEAR,
@@ -286,7 +288,7 @@ class AnalysisOptions:
             id=data.get("id"),
             solve_loadcases=data.get("solve_loadcases", True),
             solver=data.get("solver", "newton_raphson"),
-            tolerance=data.get("tolerance", 0.01),
+            tolerance=data.get("tolerance", 1e-6),
             max_iterations=data.get("max_iterations", 30),
             dimensionality=dimensionality,
             order=order,
