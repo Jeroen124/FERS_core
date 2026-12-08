@@ -36,6 +36,25 @@ model.run_analysis()
 print(f"EC3 {model.unity_check_results()[0]['max_utilization']:.2f}")
 ```
 
+## A timber joist (no timber code check)
+
+```python
+from fers_core import MaterialLibrary, Section, create_beam
+
+# C24, 75 x 225 mm, simply supported over 4.2 m, 2.4 kN/m characteristic.
+c24 = MaterialLibrary.timber_C24()
+joist = Section.create_rectangular_section("C24 75x225", c24, h=0.225, b=0.075)
+model = create_beam(4.2, joist, material=c24, udl=2400.0)
+model.run_analysis()
+dy = min(d.dy for d in model.resultsbundle.loadcases["Load"].displacement_nodes.values())
+print(f"instantaneous sag {-dy * 1e3:.1f} mm")
+```
+
+FERS has no EN 1995 check: this is the mean-stiffness, instantaneous deflection, without
+creep (k_def). `check_beam` and `check_strut` refuse timber, and an EC3 check on a model
+reports a timber member `NotChecked`. Presets: `timber_C16`, `timber_C24`, `glulam_GL24h`,
+`glulam_GL28h`.
+
 ## A portal frame built by hand
 
 ```python
