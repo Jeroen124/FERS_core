@@ -2,12 +2,9 @@
 
 ## 0.2.54
 
-### Timber materials, and a steel check that leaves them alone
-
-- `MaterialLibrary` has `timber_C16`, `timber_C24`, `glulam_GL24h` and `glulam_GL28h` (EN 338 / EN 14080
-  mean values), and `Section.create_rectangular_section` builds a solid rectangle. `Material` carries
-  the engine 0.2.125 `family`; the engine's steel check reports a timber member `NotChecked`, and
-  `check_beam` / `check_strut` refuse timber. `fers check` exits 5 when a check left members unchecked.
+- Timber: `MaterialLibrary.timber_C24` and three more (EN 338 / EN 14080 mean values), and
+  `Section.create_rectangular_section`. On engine 0.2.125 a steel check reports a timber member
+  `NotChecked`; `check_beam` and `check_strut` refuse timber, and `fers check` exits 5.
 
 ## 0.2.53
 
@@ -104,29 +101,9 @@ stamped 0.2.118.
 
 ## 0.2.45
 
-`fers_calculations` is pinned to 0.2.117, up from 0.2.116. `fers_core.types` is
-stamped 0.2.117.
-
-### Engine 0.2.117: short rigid links no longer stall a second-order solve
-
-- Under `RigidStrategy.RIGID_MEMBER` a rigid member is solved as a very stiff
-  beam. A short one came out so stiff across its axis that its rounding was as
-  large as a small sideways load. A second-order solve of a frame with many
-  such links then stopped short, with `converged: false` and the warning
-  `second_order_residual_floor`. The engine now caps that stiffness and leaves
-  the link's bending as it was. In the engine's test corpus the results of
-  models with rigid members move by 2e-4 at most.
-- **`AnalysisOptions(rigid_stiffness_ratio=...)`** sets how many times stiffer
-  in bending than the stiffest member it joins a rigid member is made. `None`
-  (the default) leaves the engine's 1e5; a value below 1 is refused. A lower
-  ratio makes the links softer, in torsion too, so leave it unset unless a
-  result points you to it.
-- When a solve still stops on `second_order_residual_floor`,
-  `solver_diagnostics.rounding_bound` now estimates how much residual the
-  rounding of the internal force can leave, by kind of element, and the warning
-  quotes it. `converged` is unchanged.
-- A rigid arm on a column lands within 1e-4 of the closed-form tip deflection
-  at the default ratio, and within 0.5 % at a ratio of 1e3.
+- Engine 0.2.117: short rigid links no longer stall a second-order solve; their bending
+  stiffness is capped (`AnalysisOptions(rigid_stiffness_ratio=...)`, default 1e5), and
+  `solver_diagnostics.rounding_bound` says how much residual rounding can leave.
 
 ## 0.2.44
 
