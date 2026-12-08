@@ -21,7 +21,8 @@ from .fers.fers import FERS
 from .nodes.node import Node
 from .members.member import Member
 from .members.memberset import MemberSet
-from .members.material import Material
+from .members.material import Material, is_steel_like
+from .members.material_library import MaterialLibrary
 from .members.section import Section
 from .supports.nodalsupport import NodalSupport
 from .loads.nodalload import NodalLoad
@@ -47,11 +48,27 @@ def _resolve_material(material: Union[str, Material]) -> Material:
     if isinstance(material, Material):
         return material
     grade = str(material).upper().removeprefix("STEEL_")
-    if grade not in _STEEL_GRADES:
-        raise ValueError(
-            f"Unknown steel grade '{material}'. Known: {', '.join(_STEEL_GRADES)}. Or pass a Material object."
-        )
-    return Material(name=grade, **_STEEL_GRADES[grade])
+    if grade in _STEEL_GRADES:
+        return Material(name=grade, family="Steel", **_STEEL_GRADES[grade])
+    # A library name, or its class alone: "Timber C24" or "C24", "GL24h".
+    wanted = str(material).lower()
+    for name in MaterialLibrary.list_available():
+        if name.lower() == wanted or name.lower().endswith(" " + wanted):
+            return MaterialLibrary.get(name)
+    raise ValueError(
+        f"Unknown material '{material}'. Steel grades: {', '.join(_STEEL_GRADES)}; or a "
+        "MaterialLibrary name such as 'C24' or 'GL24h'; or pass a Material object."
+    )
+
+
+def _require_steel(material: Material, builder: str) -> None:
+    if is_steel_like(material):
+        return
+    what = (material.family or "not steel").lower()
+    raise ValueError(
+        f"{builder} checks steel to EN 1993-1-1, and {material.name} is {what}. FERS has no "
+        "check for it yet: build the model with create_beam and read its forces and deflections."
+    )
 
 
 def _resolve_section(section: Union[str, Section], material: Material) -> Section:
@@ -80,7 +97,8 @@ def create_beam(
         span: Beam length in metres.
         section: A :class:`Section`, or a European section name such as ``"IPE180"``.
         material: A :class:`Material`, or a steel grade - ``"S235"``, ``"S275"``,
-            ``"S355"`` or ``"S460"``.
+            ``"S355"`` or ``"S460"`` - or a :class:`MaterialLibrary` name such as
+            ``"C24"`` or ``"GL24h"`` (timber: mean stiffness, deflections without creep).
         support: ``"simply_supported"`` (pin + roller), ``"cantilever"`` (fixed at
             the start), or ``"fixed"`` (fixed–fixed).
         udl: Uniformly distributed load in N/m, downward (−Y), over the whole span.
@@ -226,6 +244,7 @@ def check_beam(
         raise ValueError(f"support must be one of {_SUPPORTS}; got {support!r}.")
 
     mat = _resolve_material(material)
+    _require_steel(mat, "check_beam")
     sec = _resolve_section(section, mat)
 
     calc = FERS()
@@ -350,6 +369,7 @@ def check_strut(
         raise ValueError("axial_load must be positive (a compression, in newtons).")
 
     mat = _resolve_material(material)
+    _require_steel(mat, "check_strut")
     sec = _resolve_section(section, mat)
 
     calc = FERS()

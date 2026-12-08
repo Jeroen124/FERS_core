@@ -454,6 +454,18 @@ class ShapePath:
         return ShapePath.create_ipe_profile(h=h, b=b, t_f=t_f, t_w=t_w, r=r)
 
     @staticmethod
+    def create_rectangle_profile(h: float, b: float) -> List[ShapeCommand]:
+        """Solid rectangle, h along y (vertical) and b along z, centred on the origin."""
+        half_h, half_b = h / 2.0, b / 2.0
+        return [
+            ShapeCommand("moveTo", z=-half_b, y=+half_h),
+            ShapeCommand("lineTo", z=+half_b, y=+half_h),
+            ShapeCommand("lineTo", z=+half_b, y=-half_h),
+            ShapeCommand("lineTo", z=-half_b, y=-half_h),
+            ShapeCommand("closePath"),
+        ]
+
+    @staticmethod
     def create_rhs_profile(h: float, b: float, t: float, r_out: float = 0.0) -> List[ShapeCommand]:
         """
         Rectangular Hollow Section (RHS / SHS) outline.

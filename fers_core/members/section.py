@@ -1,6 +1,8 @@
+import math
+
 from .._optional import lazy
 from typing import Any, Dict, Optional
-from ..members.material import Material
+from ..members.material import Material, is_steel_like
 from ..members.shapepath import ShapePath
 from . import _mesh_table
 from .ec3_section import section_ec3
@@ -784,6 +786,62 @@ class Section:
             fabrication=fabrication,
             classify_for=classify_for,
         )
+
+    @staticmethod
+    def create_rectangular_section(name: str, material: Material, h: float, b: float) -> "Section":
+        """A solid rectangle: a timber joist, a glulam beam or a steel flat bar.
+
+        Closed-form properties, no mesh. h is the depth, along local y, so bending
+        about local z is the strong axis (i_z = b·h³/12), as for the library I-sections.
+        The EC3 block (buckling curves c/c/d, "solid") is added only for a steel
+        material: the solver's steel check reports any other member NotChecked.
+
+        Parameters:
+            name: Name of the section (e.g., "C24 75x225").
+            material: Material used for the section.
+            h: Depth (m).
+            b: Width (m).
+        """
+        if not (h > 0 and b > 0):
+            raise ValueError("a rectangle needs a positive depth h and width b.")
+        area = b * h
+        ec3 = None
+        if is_steel_like(material):
+            ec3, _ = section_ec3("solid", material.yield_stress, area, h=h, b=b)
+        return Section(
+            name=name,
+            material=material,
+            h=h,
+            b=b,
+            area=area,
+            i_z=b * h**3 / 12.0,
+            i_y=h * b**3 / 12.0,
+            j=Section._rectangle_torsion_constant(h, b),
+            wel_z=b * h**2 / 6.0,
+            wel_y=h * b**2 / 6.0,
+            wpl_z=b * h**2 / 4.0,
+            wpl_y=h * b**2 / 4.0,
+            # Timoshenko's 5/6 for a rectangle, either direction.
+            a_sy=5.0 / 6.0 * area,
+            a_sz=5.0 / 6.0 * area,
+            y_s=0.0,
+            z_s=0.0,
+            centroid_y=0.0,
+            centroid_z=0.0,
+            shape_path=ShapePath(name=name, shape_commands=ShapePath.create_rectangle_profile(h=h, b=b)),
+            ec3=ec3,
+        )
+
+    @staticmethod
+    def _rectangle_torsion_constant(h: float, b: float) -> float:
+        """Saint-Venant J of a solid rectangle, from the exact series (Timoshenko & Goodier).
+
+        J = a·c³/3 · [1 − (192/π⁵)(c/a) Σ tanh(nπa/2c)/n⁵], n odd, a ≥ c. The terms
+        fall as 1/n⁵, so twenty of them leave an error far below 1e-12.
+        """
+        a, c = max(h, b), min(h, b)
+        series = sum(math.tanh(n * math.pi * a / (2.0 * c)) / n**5 for n in range(1, 41, 2))
+        return a * c**3 / 3.0 * (1.0 - 192.0 / math.pi**5 * (c / a) * series)
 
     @staticmethod
     def create_angle_section(

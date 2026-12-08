@@ -18,7 +18,8 @@ Exit codes::
        reaches none of the load combinations (``self_weight_not_in_combinations``),
        or the engine ignored input fields it does not know (``ignored_input_fields``)
     5  ``check``: nothing decided: a check is Indeterminate, left combinations
-       unsolved, or the model has no checks
+       unsolved, did not check some members (NotChecked: a steel check on
+       timber), or the model has no checks
     6  ``check``: a check fails (utilization above 1)
 
 A ``check`` that meets several of these exits with the first of 4, 6, 5.
@@ -686,10 +687,13 @@ def _unity_row(result: Any, model: Any = None) -> dict[str, Any]:
     if model is not None and combination_id is not None:
         combination = model.get_load_combination_by_pk(combination_id)
     status = _field(result, "status")
+    skipped = [
+        e for e in (_field(result, "per_entity") or []) if _status_text(_field(e, "status")) == "NotChecked"
+    ]
     return {
         "check": _field(result, "check_id") or _field(result, "name"),
         "name": _field(result, "name"),
-        "status": str(_field(status, "value") or status or ""),
+        "status": _status_text(status),
         "utilization": _field(result, "max_utilization"),
         "governing_entity": entity_id,
         "governing_entity_type": kind,
@@ -697,7 +701,13 @@ def _unity_row(result: Any, model: Any = None) -> dict[str, Any]:
         "governing_combination": combination_id,
         "governing_combination_name": getattr(combination, "name", None),
         "unsolved_combinations": len(_field(result, "unsolved_combination_ids") or []),
+        "not_checked": len(skipped),
+        "not_checked_reason": _field(skipped[0], "message") if skipped else None,
     }
+
+
+def _status_text(status: Any) -> str:
+    return str(_field(status, "value") or status or "")
 
 
 def _governing_text(row: dict[str, Any]) -> str:
@@ -813,6 +823,12 @@ def _check_verdict(solve: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[s
         f"{r['check']} left {_count(r['unsolved_combinations'], 'combination')} unsolved"
         for r in rows
         if r["unsolved_combinations"]
+    ]
+    undecided += [
+        f"{r['check']} did not check {r['not_checked']} "
+        f"{'entity' if r['not_checked'] == 1 else 'entities'}: {r['not_checked_reason']}"
+        for r in rows
+        if r["not_checked"]
     ]
     if not rows:
         undecided.append("the model has no unity checks")

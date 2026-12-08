@@ -126,6 +126,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         orthotropic_plate=OrthotropicPlateMaterial(
             e_x=11e9, e_y=0.37e9, g_xy=0.69e9, nu_xy=0.05, g_xz=0.05e9, g_yz=0.05e9
         ),
+        family="Timber",
     )
     outline = ShapePath(
         name="arc",

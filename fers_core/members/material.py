@@ -1,5 +1,21 @@
 from typing import Optional
 
+# The engine's `Material.family`. An EN 1993 steel check reports a member of
+# any other family as NotChecked.
+MATERIAL_FAMILIES = ("Steel", "Aluminium", "Concrete", "Timber", "Other")
+
+# Without a family the engine reads this E/G band as timber (C24: 16, steel 2.6).
+# Narrow on purpose: a steel whose G was cut to free its torsion stays steel.
+TIMBER_E_OVER_G = (8.0, 40.0)
+
+
+def is_steel_like(material: "Material") -> bool:
+    """The engine's `Material::is_steel_like`: whether its EN 1993 check reads this material."""
+    if material.family is not None:
+        return material.family == "Steel"
+    low, high = TIMBER_E_OVER_G
+    return not (low <= material.e_mod / material.g_mod < high)
+
 
 class OrthotropicPlateMaterial:
     """Optional orthotropic plate properties in the plate's local axes."""
@@ -59,7 +75,15 @@ class Material:
         yield_stress: float,
         orthotropic_plate: Optional[OrthotropicPlateMaterial] = None,
         id: Optional[int] = None,
+        family: Optional[str] = None,
     ):
+        if family is not None:
+            match = next((f for f in MATERIAL_FAMILIES if f.lower() == str(family).lower()), None)
+            if match is None:
+                raise ValueError(
+                    f"Unknown material family '{family}'. Known: {', '.join(MATERIAL_FAMILIES)}."
+                )
+            family = match
         self.id = id or Material._material_counter
         if id is None:
             Material._material_counter += 1
@@ -69,6 +93,7 @@ class Material:
         self.density = density
         self.yield_stress = yield_stress
         self.orthotropic_plate = orthotropic_plate
+        self.family = family
 
     def to_dict(self):
         data = {
@@ -81,6 +106,8 @@ class Material:
         }
         if self.orthotropic_plate is not None:
             data["orthotropic_plate"] = self.orthotropic_plate.to_dict()
+        if self.family is not None:
+            data["family"] = self.family
         return data
 
     @classmethod
@@ -93,6 +120,7 @@ class Material:
             density=data["density"],
             yield_stress=data["yield_stress"],
             orthotropic_plate=OrthotropicPlateMaterial.from_dict(data.get("orthotropic_plate")),
+            family=data.get("family"),
         )
 
     @classmethod
