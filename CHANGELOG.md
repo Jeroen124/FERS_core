@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.54
+
+### Timber materials, and a steel check that leaves them alone
+
+- `MaterialLibrary` has `timber_C16`, `timber_C24`, `glulam_GL24h` and `glulam_GL28h` (EN 338 / EN 14080
+  mean values), and `Section.create_rectangular_section` builds a solid rectangle. `Material` carries
+  the engine 0.2.125 `family`; the engine's steel check reports a timber member `NotChecked`, and
+  `check_beam` / `check_strut` refuse timber. `fers check` exits 5 when a check left members unchecked.
+
 ## 0.2.53
 
 ### A hollow section with rounded corners draws its corners outward

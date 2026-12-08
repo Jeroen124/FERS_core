@@ -263,6 +263,20 @@ def test_check_exit_codes_say_why_a_design_does_not_pass(tmp_path, capsys):
     assert code == cli.EXIT_UNDECIDED and "nothing was checked" in out
 
 
+def test_check_does_not_pass_members_a_steel_check_left_out(tmp_path, capsys):
+    model = check_beam(4.2, "IPE200", udl=2400.0)
+    for member_set in model.member_sets:
+        for member in member_set.members:
+            m = member.section.material
+            m.name, m.e_mod, m.g_mod, m.density, m.yield_stress = "Timber C24", 11.0e9, 0.69e9, 420, 24e6
+            m.family = "Timber"
+    path = tmp_path / "timber.json"
+    model.save_to_json(str(path))
+    code, out, _ = _run(capsys, ["check", str(path)])
+    assert code == cli.EXIT_UNDECIDED
+    assert "did not check 1 entity" in out and "Timber C24 is timber" in out
+
+
 def _planar_truss_loaded_out_of_plane(path):
     """A pinned triangle in XY under a load with a Z part: it swings about its base."""
     model = FERS()
