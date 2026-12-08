@@ -49,9 +49,14 @@ ALL_FACTORIES = [
     # cast iron
     MaterialLibrary.cast_iron_grey,
     MaterialLibrary.cast_iron_ductile,
+    # timber
+    MaterialLibrary.timber_C16,
+    MaterialLibrary.timber_C24,
+    MaterialLibrary.glulam_GL24h,
+    MaterialLibrary.glulam_GL28h,
 ]
 
-EXPECTED_TOTAL = 22  # update this when new materials are added
+EXPECTED_TOTAL = 26  # update this when new materials are added
 
 
 # Return type and completeness
