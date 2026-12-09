@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.55
+
+- Engine 0.2.126 and its EN 1995-1-1 timber check: `unity_checks.ec5_timber_check`, with
+  `LoadCase(load_duration=..., psi_2=...)` for k_mod and creep and `Material(timber=TimberProperties("GL30c"))`
+  for any EN 338 / EN 14080 class. The timber presets carry their class.
+
 ## 0.2.54
 
 - Timber: `MaterialLibrary.timber_C24` and three more (EN 338 / EN 14080 mean values), and

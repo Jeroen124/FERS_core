@@ -2,6 +2,10 @@ from typing import Optional, Dict, Any
 from fers_core.nodes.node import Node
 from fers_core.members.member import Member
 
+# EN 1995-1-1 Table 2.1, longest first. The timber check takes k_mod from the
+# shortest in a combination; a case without one counts as permanent there.
+LOAD_DURATIONS = ("Permanent", "LongTerm", "MediumTerm", "ShortTerm", "Instantaneous")
+
 
 class LoadCase:
     _load_case_counter = 1
@@ -18,7 +22,23 @@ class LoadCase:
         member_point_loads: Optional[list] = None,
         member_point_moments: Optional[list] = None,
         plate_pressures: Optional[list] = None,
+        load_duration: Optional[str] = None,
+        psi_2: Optional[float] = None,
     ):
+        """``load_duration`` (one of ``LOAD_DURATIONS``) and ``psi_2``, the EN 1990
+        quasi-permanent factor, are what the EN 1995 timber check reads: k_mod and
+        creep. Omitted, a case counts as permanent and creeps whole."""
+        if load_duration is not None:
+            match = next((d for d in LOAD_DURATIONS if d.lower() == str(load_duration).lower()), None)
+            if match is None:
+                raise ValueError(
+                    f"Unknown load_duration '{load_duration}'. Known: {', '.join(LOAD_DURATIONS)}."
+                )
+            load_duration = match
+        if psi_2 is not None and not 0.0 <= psi_2 <= 1.0:
+            raise ValueError(f"psi_2 must be 0 to 1; got {psi_2}.")
+        self.load_duration = load_duration
+        self.psi_2 = psi_2
         self.id = id or LoadCase._load_case_counter
         if id is None:
             LoadCase._load_case_counter += 1
@@ -78,7 +98,7 @@ class LoadCase:
         return None
 
     def to_dict(self):
-        return {
+        data = {
             "id": self.id,
             "name": self.name,
             "nodal_loads": [nl.to_dict() for nl in self.nodal_loads],
@@ -89,6 +109,11 @@ class LoadCase:
             "member_point_moments": [mpm.to_dict() for mpm in self.member_point_moments],
             "plate_pressures": [pp.to_dict() for pp in self.plate_pressures],
         }
+        if self.load_duration is not None:
+            data["load_duration"] = self.load_duration
+        if self.psi_2 is not None:
+            data["psi_2"] = self.psi_2
+        return data
 
     @classmethod
     def from_dict(
@@ -141,6 +166,8 @@ class LoadCase:
             nodal_moments=[],
             distributed_loads=[],
             surface_loads=[],
+            load_duration=data.get("load_duration"),
+            psi_2=data.get("psi_2"),
         )
 
         # Ensure counter stays ahead of any explicit id

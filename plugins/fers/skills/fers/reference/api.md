@@ -36,24 +36,36 @@ model.run_analysis()
 print(f"EC3 {model.unity_check_results()[0]['max_utilization']:.2f}")
 ```
 
-## A timber joist (no timber code check)
+## A timber joist with the EN 1995-1-1 check
 
 ```python
-from fers_core import MaterialLibrary, Section, create_beam
+from fers_core import DistributedLoad, MaterialLibrary, Section, create_beam
+from fers_core.unity_checks import ec5_timber_check
 
-# C24, 75 x 225 mm, simply supported over 4.2 m, 2.4 kN/m characteristic.
+# C24, 75 x 225 mm, simply supported over 4.2 m: 0.9 kN/m permanent, 1.5 kN/m imposed.
 c24 = MaterialLibrary.timber_C24()
 joist = Section.create_rectangular_section("C24 75x225", c24, h=0.225, b=0.075)
-model = create_beam(4.2, joist, material=c24, udl=2400.0)
+model = create_beam(4.2, joist, material=c24, udl=900.0, load_case_name="G")
+g = model.load_cases[0]
+g.load_duration = "Permanent"
+q = model.create_load_case("Q", load_duration="MediumTerm", psi_2=0.3)
+for m in model.member_sets[0].members:
+    DistributedLoad(member=m, load_case=q, magnitude=1500.0, direction=(0.0, -1.0, 0.0))
+model.create_load_combination("ULS", {g: 1.35, q: 1.5}, limit_state="ULS")
+model.create_load_combination("ULS G", {g: 1.35}, limit_state="ULS")
+model.create_load_combination("SLS", {g: 1.0, q: 1.0}, limit_state="SLS")
+# The floor boards hold the joist against lateral-torsional buckling.
+model.add_unity_check(ec5_timber_check("ec5", "EN 1995-1-1", service_class=1, include_ltb=False))
 model.run_analysis()
-dy = min(d.dy for d in model.resultsbundle.loadcases["Load"].displacement_nodes.values())
-print(f"instantaneous sag {-dy * 1e3:.1f} mm")
+check = model.unity_check_results()[0]
+print(f"EC5 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
 ```
 
-FERS has no EN 1995 check: this is the mean-stiffness, instantaneous deflection, without
-creep (k_def). `check_beam` and `check_strut` refuse timber, and an EC3 check on a model
-reports a timber member `NotChecked`. Presets: `timber_C16`, `timber_C24`, `glulam_GL24h`,
-`glulam_GL28h`.
+One check covers ULS combinations (k_mod of the shortest `load_duration` in each) and SLS ones
+(w_fin with creep from each case's `psi_2`); its trace is the hand calculation. It covers solid
+rectangles of solid timber and glulam. `check_beam` and `check_strut` stay steel-only. Presets:
+`timber_C16`, `timber_C24`, `glulam_GL24h`, `glulam_GL28h`; any EN 338 or EN 14080 class through
+`Material(..., timber=TimberProperties("GL30c"))`.
 
 ## A portal frame built by hand
 
