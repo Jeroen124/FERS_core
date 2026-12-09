@@ -26,6 +26,7 @@ Example::
         )
     )
     calc.add_unity_check(ec3_steel_check("ec3", "EC3 steel member", limit_state="ULS"))
+    calc.add_unity_check(ec5_timber_check("ec5", "EC5 timber member", service_class=1))
 
 Cross-member / serviceability quantities (solver ≥ 0.2.39)::
 
@@ -236,6 +237,57 @@ def ec3_steel_check(
         spec["z_g"] = z_g
     return _check(
         id, name, {"Ec3Steel": spec}, applies_to, limit_state, load_combination_ids, thresholds, description
+    )
+
+
+def ec5_timber_check(
+    id: str,
+    name: str,
+    *,
+    service_class: int,
+    applies_to: Optional[Dict[str, Any]] = None,
+    limit_state: Optional[str] = None,
+    gamma_m: Optional[float] = None,
+    k_sys: float = 1.0,
+    k_cr: float = 0.67,
+    k_def: Optional[float] = None,
+    include_buckling: bool = True,
+    include_ltb: bool = True,
+    ltb_effective_length_factor: float = 1.0,
+    load_level: str = "Centroid",
+    deflection_limit_inst: float = 300.0,
+    deflection_limit_fin: float = 250.0,
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+) -> Dict[str, Any]:
+    """A built-in EN 1995-1-1 timber member check of solid rectangles (solid timber, glulam).
+
+    ULS combinations get §6.1–6.3 at the k_mod of their shortest load duration
+    (``LoadCase.load_duration``); SLS combinations get w_inst and w_fin, whose creep
+    reads each case's ``psi_2``. With ``limit_state=None`` one check covers both.
+    ``gamma_m`` omitted: 1.3 solid timber, 1.25 glulam. ``ltb_effective_length_factor``
+    is l_ef/l of Table 6.1 (0.9 uniform load, 0.8 point load at midspan);
+    ``load_level`` is ``"Centroid"``, ``"CompressionEdge"`` or ``"TensionEdge"``. The
+    deflection limits are span divisors: w ≤ L/300 and L/250.
+    """
+    spec: Dict[str, Any] = {
+        "service_class": service_class,
+        "k_sys": k_sys,
+        "k_cr": k_cr,
+        "include_buckling": include_buckling,
+        "include_ltb": include_ltb,
+        "ltb_effective_length_factor": ltb_effective_length_factor,
+        "load_level": load_level,
+        "deflection_limit_inst": deflection_limit_inst,
+        "deflection_limit_fin": deflection_limit_fin,
+    }
+    if gamma_m is not None:
+        spec["gamma_m"] = gamma_m
+    if k_def is not None:
+        spec["k_def"] = k_def
+    return _check(
+        id, name, {"Ec5Timber": spec}, applies_to, limit_state, load_combination_ids, thresholds, description
     )
 
 

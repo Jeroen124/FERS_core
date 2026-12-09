@@ -65,10 +65,13 @@ def _require_steel(material: Material, builder: str) -> None:
     if is_steel_like(material):
         return
     what = (material.family or "not steel").lower()
-    raise ValueError(
-        f"{builder} checks steel to EN 1993-1-1, and {material.name} is {what}. FERS has no "
-        "check for it yet: build the model with create_beam and read its forces and deflections."
-    )
+    if what == "timber":
+        advice = (
+            "build the model with create_beam and add unity_checks.ec5_timber_check, the EN 1995-1-1 check."
+        )
+    else:
+        advice = "FERS has no check for it yet: build the model with create_beam and read its forces."
+    raise ValueError(f"{builder} checks steel to EN 1993-1-1, and {material.name} is {what}: {advice}")
 
 
 def _resolve_section(section: Union[str, Section], material: Material) -> Section:
@@ -98,7 +101,7 @@ def create_beam(
         section: A :class:`Section`, or a European section name such as ``"IPE180"``.
         material: A :class:`Material`, or a steel grade - ``"S235"``, ``"S275"``,
             ``"S355"`` or ``"S460"`` - or a :class:`MaterialLibrary` name such as
-            ``"C24"`` or ``"GL24h"`` (timber: mean stiffness, deflections without creep).
+            ``"C24"`` or ``"GL24h"`` (timber: mean stiffness; ``ec5_timber_check`` adds creep).
         support: ``"simply_supported"`` (pin + roller), ``"cantilever"`` (fixed at
             the start), or ``"fixed"`` (fixed–fixed).
         udl: Uniformly distributed load in N/m, downward (−Y), over the whole span.

@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import Callable, Dict, List
 
-from .material import Material
+from .material import Material, TimberProperties
 
 
 class MaterialLibrary:
@@ -250,37 +250,60 @@ class MaterialLibrary:
 
     # Timber - EN 338 (solid softwood) / EN 14080 (glulam)
     # Mean stiffness E0,mean and G_mean, and mean density: what a frame analysis
-    # and self-weight use. yield_stress = f_m,k, the characteristic bending
-    # strength; no built-in check reads it (FERS has no EN 1995 check), and an
-    # EN 1993 steel check reports a timber member as NotChecked. Deflections are
-    # instantaneous: creep (k_def) is not included.
+    # and self-weight use. The strength class is what the EN 1995 check reads
+    # (unity_checks.ec5_timber_check); yield_stress = f_m,k is for display only,
+    # and an EN 1993 steel check reports a timber member as NotChecked.
 
     @staticmethod
     def timber_C16() -> Material:
         """Softwood C16 (EN 338). E0,mean = 8.0 GPa, G = 0.50 GPa, f_m,k = 16 MPa."""
         return Material(
-            "Timber C16", e_mod=8.0e9, g_mod=0.50e9, density=370, yield_stress=16e6, family="Timber"
+            "Timber C16",
+            e_mod=8.0e9,
+            g_mod=0.50e9,
+            density=370,
+            yield_stress=16e6,
+            family="Timber",
+            timber=TimberProperties("C16"),
         )
 
     @staticmethod
     def timber_C24() -> Material:
         """Softwood C24 (EN 338). E0,mean = 11.0 GPa, G = 0.69 GPa, f_m,k = 24 MPa."""
         return Material(
-            "Timber C24", e_mod=11.0e9, g_mod=0.69e9, density=420, yield_stress=24e6, family="Timber"
+            "Timber C24",
+            e_mod=11.0e9,
+            g_mod=0.69e9,
+            density=420,
+            yield_stress=24e6,
+            family="Timber",
+            timber=TimberProperties("C24"),
         )
 
     @staticmethod
     def glulam_GL24h() -> Material:
         """Homogeneous glulam GL24h (EN 14080). E0,mean = 11.5 GPa, G = 0.65 GPa, f_m,k = 24 MPa."""
         return Material(
-            "Glulam GL24h", e_mod=11.5e9, g_mod=0.65e9, density=420, yield_stress=24e6, family="Timber"
+            "Glulam GL24h",
+            e_mod=11.5e9,
+            g_mod=0.65e9,
+            density=420,
+            yield_stress=24e6,
+            family="Timber",
+            timber=TimberProperties("GL24h"),
         )
 
     @staticmethod
     def glulam_GL28h() -> Material:
         """Homogeneous glulam GL28h (EN 14080). E0,mean = 12.6 GPa, G = 0.65 GPa, f_m,k = 28 MPa."""
         return Material(
-            "Glulam GL28h", e_mod=12.6e9, g_mod=0.65e9, density=460, yield_stress=28e6, family="Timber"
+            "Glulam GL28h",
+            e_mod=12.6e9,
+            g_mod=0.65e9,
+            density=460,
+            yield_stress=28e6,
+            family="Timber",
+            timber=TimberProperties("GL28h"),
         )
 
     # Cast iron - EN 1561 / EN 1563
