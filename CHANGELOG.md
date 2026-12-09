@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.56
+
+- Engine 0.2.127: a check left partly undone (a timber member whose strength the EN 1995 check does not cover,
+  a steel brace in a timber set) no longer reads as a pass: it is `NotChecked`, with what was checked and why.
+
 ## 0.2.55
 
 - Engine 0.2.126 and its EN 1995-1-1 timber check: `unity_checks.ec5_timber_check`, with
