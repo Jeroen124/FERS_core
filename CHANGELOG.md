@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.57
+
+- Engine 0.2.128: second order is about three times faster on a large frame, and with `P_DELTA` and a loose
+  `tolerance` (0.01) a combination or a load case is no longer returned as its first-order start: it takes a
+  correction first. Results can move within the tolerance.
+
 ## 0.2.56
 
 - Engine 0.2.127: a check left partly undone (a timber member whose strength the EN 1995 check does not cover,
