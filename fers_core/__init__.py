@@ -3,7 +3,7 @@ from .nodes.nodalmass import NodalMass
 from .members.member import Member
 from .members.enums import MemberType
 from .fers.fers import FERS, SolveWarning
-from .members.material import Material, OrthotropicPlateMaterial
+from .members.material import Material, OrthotropicPlateMaterial, TimberProperties
 from .members.material_library import MaterialLibrary
 from .members.section import Section
 from .members.shapepath import ShapePath
@@ -127,6 +127,7 @@ __all__ = [
     "PlateStiffnessModifiers",
     "PlateTheory",
     "PlaneState",
+    "TimberProperties",
     "WorkAxis",
     "WorkPlane",
     "Node",

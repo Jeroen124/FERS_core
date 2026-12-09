@@ -63,6 +63,58 @@ class OrthotropicPlateMaterial:
         )
 
 
+TIMBER_PRODUCTS = ("SolidSoftwood", "SolidHardwood", "Glulam")
+_TIMBER_VALUES = ("f_m_k", "f_t_0_k", "f_c_0_k", "f_v_k", "e_0_05", "g_0_05", "rho_k")
+
+
+class TimberProperties:
+    """What the engine's EN 1995-1-1 check reads of a timber material.
+
+    A strength class ("C24", "D30", "GL24h", "GL30c") gives every value from
+    EN 338:2016 or EN 14080:2013; a value given here replaces the table's. Values
+    are characteristic, in Pa (``rho_k`` in kg/m3). ``product`` follows from the
+    class when omitted.
+    """
+
+    def __init__(
+        self,
+        strength_class: Optional[str] = None,
+        product: Optional[str] = None,
+        f_m_k: Optional[float] = None,
+        f_t_0_k: Optional[float] = None,
+        f_c_0_k: Optional[float] = None,
+        f_v_k: Optional[float] = None,
+        e_0_05: Optional[float] = None,
+        g_0_05: Optional[float] = None,
+        rho_k: Optional[float] = None,
+    ):
+        if product is not None and product not in TIMBER_PRODUCTS:
+            raise ValueError(f"Unknown timber product '{product}'. Known: {', '.join(TIMBER_PRODUCTS)}.")
+        self.strength_class = strength_class
+        self.product = product
+        self.f_m_k = f_m_k
+        self.f_t_0_k = f_t_0_k
+        self.f_c_0_k = f_c_0_k
+        self.f_v_k = f_v_k
+        self.e_0_05 = e_0_05
+        self.g_0_05 = g_0_05
+        self.rho_k = rho_k
+
+    def to_dict(self) -> dict:
+        data = {}
+        for key in ("strength_class", "product") + _TIMBER_VALUES:
+            value = getattr(self, key)
+            if value is not None:
+                data[key] = value
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Optional[dict]) -> Optional["TimberProperties"]:
+        if data is None:
+            return None
+        return cls(**{k: data.get(k) for k in ("strength_class", "product") + _TIMBER_VALUES})
+
+
 class Material:
     _material_counter = 1
 
@@ -76,6 +128,7 @@ class Material:
         orthotropic_plate: Optional[OrthotropicPlateMaterial] = None,
         id: Optional[int] = None,
         family: Optional[str] = None,
+        timber: Optional[TimberProperties] = None,
     ):
         if family is not None:
             match = next((f for f in MATERIAL_FAMILIES if f.lower() == str(family).lower()), None)
@@ -94,6 +147,7 @@ class Material:
         self.yield_stress = yield_stress
         self.orthotropic_plate = orthotropic_plate
         self.family = family
+        self.timber = timber
 
     def to_dict(self):
         data = {
@@ -108,6 +162,8 @@ class Material:
             data["orthotropic_plate"] = self.orthotropic_plate.to_dict()
         if self.family is not None:
             data["family"] = self.family
+        if self.timber is not None:
+            data["timber"] = self.timber.to_dict()
         return data
 
     @classmethod
@@ -121,6 +177,7 @@ class Material:
             yield_stress=data["yield_stress"],
             orthotropic_plate=OrthotropicPlateMaterial.from_dict(data.get("orthotropic_plate")),
             family=data.get("family"),
+            timber=TimberProperties.from_dict(data.get("timber")),
         )
 
     @classmethod

@@ -277,8 +277,10 @@ class _AnalysisView:
     def add_imperfection_case(self, imperfection_case):
         return self._f.add_imperfection_case(imperfection_case)
 
-    def create_load_case(self, name, self_weight=False):
-        return self._f.create_load_case(name, self_weight=self_weight)
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
+        return self._f.create_load_case(
+            name, self_weight=self_weight, load_duration=load_duration, psi_2=psi_2
+        )
 
     def create_load_combination(
         self, name, load_cases_factors, situation=None, check="ALL", limit_state=None
@@ -903,7 +905,7 @@ class FERS:
         fers._advance_id_counters()
         return fers
 
-    def create_load_case(self, name, self_weight=False):
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
         """Add a load case and return it.
 
         ``self_weight=True`` puts the members' self-weight into this case: it
@@ -911,6 +913,9 @@ class FERS:
         ``self_weight_load_case_id`` at the new case, so each combination that
         factors the case factors the self-weight with it. Use it for the
         permanent-load case, G. Only one case can take the self-weight.
+
+        ``load_duration`` and ``psi_2`` are for an EN 1995 timber check: see
+        :class:`LoadCase`.
         """
         options = self.settings.analysis_options
         if self_weight and options.self_weight_load_case_id is not None:
@@ -918,7 +923,7 @@ class FERS:
                 f"load case {options.self_weight_load_case_id} already takes the self-weight "
                 "(analysis_options.self_weight_load_case_id); only one case can"
             )
-        load_case = LoadCase(name=name)
+        load_case = LoadCase(name=name, load_duration=load_duration, psi_2=psi_2)
         self.add_load_case(load_case)
         if self_weight:
             options.enable_self_weight = True

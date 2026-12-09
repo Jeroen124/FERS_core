@@ -36,6 +36,7 @@ from fers_core import (
     NodalSupport,
     Node,
     OrthotropicPlateMaterial,
+    TimberProperties,
     PlateElement,
     PlateMeshDivisions,
     PlateMeshSettings,
@@ -127,6 +128,17 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
             e_x=11e9, e_y=0.37e9, g_xy=0.69e9, nu_xy=0.05, g_xz=0.05e9, g_yz=0.05e9
         ),
         family="Timber",
+        timber=TimberProperties(
+            strength_class="C24",
+            product="SolidSoftwood",
+            f_m_k=24e6,
+            f_t_0_k=14.5e6,
+            f_c_0_k=21e6,
+            f_v_k=4e6,
+            e_0_05=7.4e9,
+            g_0_05=0.46e9,
+            rho_k=350.0,
+        ),
     )
     outline = ShapePath(
         name="arc",
@@ -366,8 +378,8 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         )
     )
 
-    dead = model.create_load_case("Dead")
-    live = model.create_load_case("Live")
+    dead = model.create_load_case("Dead", load_duration="Permanent")
+    live = model.create_load_case("Live", load_duration="MediumTerm", psi_2=0.3)
     model.settings.analysis_options.self_weight_load_case_id = dead.id
     NodalLoad(knee, dead, 1000.0, (0.0, -1.0, 0.0))
     NodalMoment(apex, dead, 50.0, (0.0, 0.0, 1.0))
