@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.60
+
+- Engine 0.2.129: self-weight takes plates too (density·thickness·g). **If your dead load already holds the plates'
+  weight, take it out, or it counts twice.** A flat `Membrane` sheet that sags under a load says so (`membrane_sag`).
+- The self-weight case as a seismic mass source no longer counts that weight twice; the lateral-force method counts
+  plate mass.
+
 ## 0.2.59
 
 - `FERS.translate_model` copies the whole model, loads and settings included, without its results; it left most of
