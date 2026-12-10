@@ -1,3 +1,5 @@
+import pytest
+
 from fers_core import FERS, LoadCase, Member, MemberSet, Node, NodalSupport, SurfaceLoad, SurfaceLoadVertex
 
 from tests.common_functions import build_ipe180, build_steel_s235
@@ -67,3 +69,45 @@ def test_surface_load_round_trips_through_fers_dict():
         (4.0, 0.0, 1.0),
         (0.0, 0.0, 1.0),
     ]
+
+
+def test_a_surface_load_keeps_its_load_on_members_cut_into_pieces():
+    """Two cantilevers of 4 m, 1 m apart, the second in four pieces: 5 N/m² on 4 m² is 20 N."""
+    section = build_ipe180(build_steel_s235())
+    model = FERS()
+    fixed = NodalSupport()
+    rows = [[Node(x, 0.0, z) for x in xs] for z, xs in ((0.0, (0.0, 4.0)), (1.0, (0.0, 1.0, 2.0, 3.0, 4.0)))]
+    for row in rows:
+        row[0].nodal_support = fixed
+        model.add_member_set(
+            MemberSet(
+                members=[Member(start_node=a, end_node=b, section=section) for a, b in zip(row, row[1:])]
+            )
+        )
+    load_case = model.create_load_case("Surface")
+    SurfaceLoad(
+        load_case, [(0, 0, 0), (4, 0, 0), (4, 0, 1), (0, 0, 1)], 5.0, distribution_direction=(1, 0, 0)
+    )
+    model.run_analysis()
+
+    supports = model.resultsbundle.loadcases["Surface"].reaction_nodes
+    assert [supports[str(row[0].id)].nodal_forces.fy for row in rows] == pytest.approx([10.0, 10.0])
+
+
+def test_a_solved_file_solves_again_without_its_old_results(tmp_path):
+    model = build_surface_model()
+    for node in model.get_all_nodes():
+        if node.X == 0.0:
+            node.nodal_support = NodalSupport()
+    model.run_analysis()
+    before = sum(r.nodal_forces.fy for r in model.resultsbundle.loadcases["Surface"].reaction_nodes.values())
+
+    path = tmp_path / "solved.json"
+    model.load_cases[0].surface_loads[0].magnitude *= 2
+    model.save_to_json(path)
+    again = FERS()
+    again.run_analysis_from_file(str(path))
+
+    assert list(again.resultsbundle.loadcases) == ["Surface"]
+    after = sum(r.nodal_forces.fy for r in again.resultsbundle.loadcases["Surface"].reaction_nodes.values())
+    assert after == pytest.approx(2 * before)

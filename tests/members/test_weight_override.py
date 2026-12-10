@@ -114,3 +114,13 @@ def test_a_moved_copy_keeps_the_override():
     assert {member.weight_override for member in moved.get_all_members()} == {0.0}
     moved_set = FERS.translate_member_set(model.get_all_member_sets()[0], (0.0, 5.0, 0.0))
     assert {member.weight_override for member in moved_set.members} == {0.0}
+
+
+def test_a_material_without_density_makes_its_members_weightless():
+    model = create_beam(5.0, "IPE180")
+    model.settings.analysis_options.enable_self_weight = True
+    for member in model.members:
+        member.section.material.density = 0
+    model.run_analysis()
+    reactions = model.resultsbundle.loadcases["Self-weight"].reaction_nodes.values()
+    assert sum(reaction.nodal_forces.fy for reaction in reactions) == pytest.approx(0.0, abs=1e-9)
