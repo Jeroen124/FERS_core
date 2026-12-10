@@ -1242,6 +1242,7 @@ class FERS:
                 reference_member=member.reference_member,
                 reference_node=member.reference_node,
                 member_type=member.member_type,
+                weight_override=member.weight_override,
             )
             new_members.append(new_member)
         return MemberSet(members=new_members, classification=member_set.classification)
@@ -1403,6 +1404,7 @@ class FERS:
                     reference_member=member.reference_member,
                     reference_node=member.reference_node,
                     member_type=member.member_type,
+                    weight_override=member.weight_override,
                 )
                 new_members.append(new_member)
             new_member_set = MemberSet(
