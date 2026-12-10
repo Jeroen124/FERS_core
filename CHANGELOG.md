@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.58
+
+- `Member(weight_override=0.0)` makes a member weightless; it gave the section's own weight, with no warning. A
+  moved copy (`translate_model`, `translate_member_set`) keeps its override.
+- `weight_override` on a `Cable` or `Rigid` member, which the solver ignores, raises `ValueError`.
+
 ## 0.2.57
 
 - Engine 0.2.128: second order is about three times faster on a large frame, and with `P_DELTA` and a loose
