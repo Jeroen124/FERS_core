@@ -410,9 +410,10 @@ class SeismicAnalysisSettings:
         damping: Viscous damping ratio for CQC. ``None``: 0.05.
         mass_sources: Gravity load cases that become seismic mass, as
             ``(load_case, psi)`` pairs, the load case given as a ``LoadCase`` or
-            its id; psi is ψE, 1.0 for a permanent load.
-        include_structural_mass: Count the members' own mass, density·area or a
-            member's ``weight_override`` divided by g. ``None``: true.
+            its id; psi is ψE, 1.0 for a permanent load. The generated self-weight
+            in a case is left out while ``include_structural_mass`` is on.
+        include_structural_mass: Count the model's own mass: the members', density·area
+            or ``weight_override`` divided by g, and the plates'. ``None``: true.
         mass_formulation: ``"CONSISTENT"`` (solver default) or ``"LUMPED"``.
         stiffness_reference: Load case or combination at which force-dependent
             stiffness is linearized, as in :class:`ModalAnalysisSettings`.

@@ -909,7 +909,7 @@ class FERS:
     def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
         """Add a load case and return it.
 
-        ``self_weight=True`` puts the members' self-weight into this case: it
+        ``self_weight=True`` puts the members' and plates' self-weight into this case: it
         switches ``analysis_options.enable_self_weight`` on and points
         ``self_weight_load_case_id`` at the new case, so each combination that
         factors the case factors the self-weight with it. Use it for the

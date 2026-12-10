@@ -1,11 +1,12 @@
 # Self-weight, seismic analysis and reports
 
-## A member's self-weight
+## Self-weight
 
-The solver works out each member's self-weight, density·area·g, and puts it in
-the load case that `self_weight_load_case_id` names. A load combination carries
-the self-weight only if it includes that case, so give it your permanent-load
-case: `create_load_case("G", self_weight=True)` creates G and sets both options.
+The solver works out the self-weight of each member, density·area·g, and of each
+plate, density·thickness·g per unit area, and puts it in the load case that
+`self_weight_load_case_id` names. A load combination carries the self-weight only
+if it includes that case, so give it your permanent-load case:
+`create_load_case("G", self_weight=True)` creates G and sets both options.
 
 ```python
 from fers_core.builders import create_beam
@@ -87,7 +88,9 @@ print(f"{x['participating_mass_ratio']:.0%} of the mass, base shear {x['base_she
 ```
 
 `mass_sources=[(load_case, psi)]` turns gravity load cases into seismic mass
-(ψE = 1.0 for permanent loads). `direct_spectrum` takes S, T_B, T_C and T_D
+(ψE = 1.0 for permanent loads). The self-weight the solver puts in a case is left
+out of it here while `include_structural_mass` is on, because the structural mass
+already holds it. `direct_spectrum` takes S, T_B, T_C and T_D
 directly for a national annex, and `custom_spectrum` a table of periods and
 accelerations. The results are plain dicts in `resultsbundle.seismic`, one
 entry per method. `fers_core/examples/151_Seismic_Response_Spectrum.py` runs a
