@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.59
+
+- `FERS.translate_model` copies the whole model, loads and settings included, without its results; it left most of
+  that out. `translate_member_set` keeps every property and the nodes its members share.
+- `create_combined_model_pattern` keeps scissor hinges, and copies a member that is in two sets once.
+
 ## 0.2.58
 
 - `Member(weight_override=0.0)` makes a member weightless; it gave the section's own weight, with no warning. A

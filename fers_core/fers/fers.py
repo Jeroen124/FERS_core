@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from .._optional import lazy, require
 import copy
+import itertools
 import logging
 import re
 import warnings
@@ -31,12 +32,13 @@ from fers_core.supports.support_utils import (
 from fers_core.types.list_utils import as_list
 
 from ..imperfections.imperfectioncase import ImperfectionCase
+from ..imperfections.swayimperfection import SwayImperfection
 from ..loads.distributedload import DistributedLoad
 from ..loads.loadcase import LoadCase
 from ..loads.loadcombination import LoadCombination
 from ..loads.nodalload import NodalLoad
 from ..loads.nodalmoment import NodalMoment
-from ..loads.surfaceload import SurfaceLoad
+from ..loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from ..loads.memberpointload import MemberPointLoad
 from ..loads.memberpointmoment import MemberPointMoment
 from ..loads.platepressure import PlatePressure
@@ -46,7 +48,6 @@ from ..plates.components import PlateOpening
 from ..geometry.workaxis import WorkAxis
 from ..geometry.workplane import WorkPlane
 from ..entities.entitygroup import EntityGroup
-from ..members.bucklingrestraint import BucklingRestraint
 from ..members.material import Material
 from ..members.member import Member
 from ..members.section import Section
@@ -1212,40 +1213,87 @@ class FERS:
             advance(cls, counter, (load.id for case in self.load_cases for load in getattr(case, loads)))
 
     @staticmethod
+    def _moved_member_sets(member_sets, translation_vector, node_ids, member_ids, set_ids):
+        """Copies of ``member_sets``, moved, with members and nodes of their own that
+        take their ids from the three iterators. Sections, hinges and supports are
+        shared with the originals.
+
+        ``copy.copy`` carries every property, so only what must differ is named here.
+        """
+        dx, dy, dz = translation_vector
+        nodes, members = {}, {}
+
+        def moved_node(node):
+            if node is None:
+                return None
+            if node.id not in nodes:
+                new_node = copy.copy(node)
+                new_node.id = next(node_ids)
+                new_node.X, new_node.Y, new_node.Z = node.X + dx, node.Y + dy, node.Z + dz
+                nodes[node.id] = new_node
+            return nodes[node.id]
+
+        for member_set in member_sets:
+            for member in member_set.members:
+                if member.id in members:
+                    continue
+                new_member = copy.copy(member)
+                new_member.id = next(member_ids)
+                new_member.start_node = moved_node(member.start_node)
+                new_member.end_node = moved_node(member.end_node)
+                new_member.reference_node = moved_node(member.reference_node)
+                new_member.start_offset = copy.copy(member.start_offset)
+                new_member.end_offset = copy.copy(member.end_offset)
+                members[member.id] = new_member
+                Member._all_members.append(new_member)
+        for new_member in members.values():
+            reference = new_member.reference_member
+            if reference is not None:
+                new_member.reference_member = members.get(reference.id, reference)
+
+        new_sets = []
+        for member_set in member_sets:
+            new_set = copy.copy(member_set)
+            new_set.id = next(set_ids)
+            new_set.members = [members[member.id] for member in member_set.members]
+            new_set.members_id = [member.id for member in new_set.members]
+            new_set.buckling_restraints = [copy.copy(r) for r in member_set.buckling_restraints]
+            for restraint in new_set.buckling_restraints:
+                if restraint.node_id in nodes:
+                    restraint.node_id = nodes[restraint.node_id].id
+            if member_set.scissor_hinge_nodes is not None:
+                new_set.scissor_hinge_nodes = [
+                    nodes.get(getattr(node, "id", node), node) for node in member_set.scissor_hinge_nodes
+                ]
+            new_sets.append(new_set)
+        return new_sets
+
+    @staticmethod
     def translate_member_set(member_set, translation_vector):
         """
-        Translates a given member set by the specified vector.
+        Returns a copy of the member set, moved by ``translation_vector`` (dx, dy, dz).
+
+        The copy has its own members and nodes, joined as in the original, with new
+        ids, so both sets fit in one model. It keeps every property of the set and
+        its members, and shares their sections, hinges and supports. A reference
+        member outside the set is not copied: the copy refers to the same one.
+        Loads are not copied, since they belong to a model's load cases. Two sets that
+        share a node no longer do when each is moved by its own call.
         """
-        new_members = []
-        for member in member_set.members:
-            new_start_node = Node(
-                X=member.start_node.X + translation_vector[0],
-                Y=member.start_node.Y + translation_vector[1],
-                Z=member.start_node.Z + translation_vector[2],
-                nodal_support=member.start_node.nodal_support,
-            )
-            new_end_node = Node(
-                X=member.end_node.X + translation_vector[0],
-                Y=member.end_node.Y + translation_vector[1],
-                Z=member.end_node.Z + translation_vector[2],
-                nodal_support=member.end_node.nodal_support,
-            )
-            new_member = Member(
-                start_node=new_start_node,
-                end_node=new_end_node,
-                section=member.section,
-                start_hinge=member.start_hinge,
-                end_hinge=member.end_hinge,
-                classification=member.classification,
-                rotation_angle=member.rotation_angle,
-                chi=member.chi,
-                reference_member=member.reference_member,
-                reference_node=member.reference_node,
-                member_type=member.member_type,
-                weight_override=member.weight_override,
-            )
-            new_members.append(new_member)
-        return MemberSet(members=new_members, classification=member_set.classification)
+        model = FERS(reset_counters=False)
+        model.add_member_set(member_set)
+        # Ids given by hand do not move the counters on.
+        model._advance_id_counters()
+        (moved,) = FERS._moved_member_sets(
+            [member_set],
+            translation_vector,
+            itertools.count(Node._node_counter),
+            itertools.count(Member._member_counter),
+            itertools.count(MemberSet._member_set_counter),
+        )
+        model.add_member_set(moved)
+        model._advance_id_counters()
+        return moved
 
     def create_combined_model_pattern(original_model, count, spacing_vector):
         """
@@ -1254,10 +1302,10 @@ class FERS:
 
         The copies get ids above the original's, so none replaces an original node
         or member, and node ids stay consecutive, as the solver requires. Each copy
-        keeps its members' types, hinges, offsets and other properties, its member
-        sets' buckling restraints and lengths, and its reference members within the
-        same copy. The combined model takes a copy of the original's settings. Only
-        member sets are combined: load cases, plates and nodal masses are not.
+        keeps every property of its member sets and their members, and its reference
+        members within the same copy. The combined model takes a copy of the
+        original's settings. Only member sets are combined: load cases, plates and
+        nodal masses are not.
 
         Args:
             original_model (FERS): The original model to replicate.
@@ -1273,148 +1321,55 @@ class FERS:
         # Not FERS(): it restarts the id counters, and the copies then took the
         # original's ids and replaced its members and nodes.
         combined_model = FERS(settings=settings, reset_counters=False)
-        member_sets = original_model.get_all_member_sets()
-        for original_member_set in member_sets:
-            combined_model.add_member_set(original_member_set)
+        member_sets = list(original_model.get_all_member_sets())
+        combined_model.add_member_set(*member_sets)
 
-        set_nodes = {}
-        for member_set in member_sets:
-            for member in member_set.members:
-                for node in (member.start_node, member.end_node, member.reference_node):
-                    if node is not None:
-                        set_nodes.setdefault(node.id, node)
-        next_node_id = max(set_nodes, default=0) + 1
-        next_member_id = max((member.id for member in original_model.get_all_members()), default=0) + 1
-        next_set_id = max((member_set.id for member_set in member_sets), default=0) + 1
+        def ids_after(items):
+            return itertools.count(max((item.id for item in items), default=0) + 1)
 
-        node_mapping = {}  # (original node id, copy) -> node
-        member_mapping = {}  # (original member id, copy) -> member
-        copied = []  # (original member, copy, its member)
+        node_ids = ids_after(combined_model.get_all_nodes())
+        member_ids = ids_after(original_model.get_all_members())
+        set_ids = ids_after(member_sets)
         for i in range(1, count):
             shift = [component * i for component in spacing_vector]
-            for original_node in set_nodes.values():
-                node_mapping[(original_node.id, i)] = Node(
-                    X=original_node.X + shift[0],
-                    Y=original_node.Y + shift[1],
-                    Z=original_node.Z + shift[2],
-                    id=next_node_id,
-                    nodal_support=original_node.nodal_support,
-                    classification=original_node.classification,
-                )
-                next_node_id += 1
-
-            for original_member_set in member_sets:
-                new_members = []
-                for member in original_member_set.members:
-                    new_member = Member(
-                        start_node=node_mapping[(member.start_node.id, i)],
-                        end_node=node_mapping[(member.end_node.id, i)],
-                        section=member.section,
-                        id=next_member_id,
-                        start_hinge=member.start_hinge,
-                        end_hinge=member.end_hinge,
-                        classification=member.classification,
-                        rotation_angle=member.rotation_angle,
-                        mirror=member.mirror,
-                        weight=member.weight,
-                        chi=member.chi,
-                        reference_node=(
-                            node_mapping[(member.reference_node.id, i)]
-                            if member.reference_node is not None
-                            else None
-                        ),
-                        member_type=member.member_type,
-                        start_offset=member.start_offset,
-                        end_offset=member.end_offset,
-                        pretension=member.pretension,
-                        unstretched_length=member.unstretched_length,
-                        weight_override=member.weight_override,
-                    )
-                    next_member_id += 1
-                    new_members.append(new_member)
-                    member_mapping[(member.id, i)] = new_member
-                    copied.append((member, i, new_member))
-
-                restraints = [
-                    BucklingRestraint(
-                        node_id=(
-                            node_mapping[(restraint.node_id, i)].id
-                            if (restraint.node_id, i) in node_mapping
-                            else restraint.node_id
-                        ),
-                        restrains_local_y=restraint.restrains_local_y,
-                        restrains_local_z=restraint.restrains_local_z,
-                        restrains_torsion=restraint.restrains_torsion,
-                    )
-                    for restraint in original_member_set.buckling_restraints
-                ]
-                combined_model.add_member_set(
-                    MemberSet(
-                        members=new_members,
-                        classification=original_member_set.classification,
-                        buckling_restraints=restraints,
-                        id=next_set_id,
-                        buckling_length_y=original_member_set.buckling_length_y,
-                        buckling_length_z=original_member_set.buckling_length_z,
-                        ltb_length=original_member_set.ltb_length,
-                        buckling_length_t=original_member_set.buckling_length_t,
-                        effective_length_factor_y=original_member_set.effective_length_factor_y,
-                        effective_length_factor_z=original_member_set.effective_length_factor_z,
-                    )
-                )
-                next_set_id += 1
-
-        # A copy's reference member is the same member of that copy.
-        for member, i, new_member in copied:
-            if member.reference_member is not None:
-                new_member.reference_member = member_mapping.get((member.reference_member.id, i))
+            combined_model.add_member_set(
+                *FERS._moved_member_sets(member_sets, shift, node_ids, member_ids, set_ids)
+            )
 
         combined_model._advance_id_counters()
         return combined_model
 
     def translate_model(model, translation_vector):
         """
-        Creates a copy of the given model with all nodes translated by the specified vector.
+        Returns a copy of the model, moved by ``translation_vector`` (dx, dy, dz).
+
+        The copy holds everything the model does, under the same ids and sharing
+        nothing with it: members, plates, supports, masses, loads, combinations,
+        checks, analysis requests and settings. What has a place moves along: nodes,
+        surface load polygons, work axes and planes, and the reference point of a
+        sway imperfection. Results are left out; solve the copy for its own.
         """
-        new_model = FERS()
-        node_translation_map = {}
-
-        for original_node in model.get_all_nodes():
-            translated_node = Node(
-                X=original_node.X + translation_vector[0],
-                Y=original_node.Y + translation_vector[1],
-                Z=original_node.Z + translation_vector[2],
-            )
-            node_translation_map[original_node.id] = translated_node
-
-        for original_member_set in model.get_all_member_sets():
-            new_members = []
-            for member in original_member_set.members:
-                new_start_node = node_translation_map[member.start_node.id]
-                new_end_node = node_translation_map[member.end_node.id]
-                new_member = Member(
-                    start_node=new_start_node,
-                    end_node=new_end_node,
-                    section=member.section,
-                    start_hinge=member.start_hinge,
-                    end_hinge=member.end_hinge,
-                    classification=member.classification,
-                    rotation_angle=member.rotation_angle,
-                    chi=member.chi,
-                    reference_member=member.reference_member,
-                    reference_node=member.reference_node,
-                    member_type=member.member_type,
-                    weight_override=member.weight_override,
-                )
-                new_members.append(new_member)
-            new_member_set = MemberSet(
-                members=new_members,
-                classification=original_member_set.classification,
-                id=original_member_set.id,
-            )
-            new_model.add_member_set(new_member_set)
-
-        return new_model
+        dx, dy, dz = translation_vector
+        # deepcopy takes what the memo holds for an object instead of copying it, and
+        # adds each copy it makes, so a shared node or corner is in there once.
+        memo = {id(model.resultsbundle): None}
+        moved = copy.deepcopy(model, memo)
+        for item in memo.values():
+            if isinstance(item, Node):
+                item.X, item.Y, item.Z = item.X + dx, item.Y + dy, item.Z + dz
+            elif isinstance(item, SurfaceLoadVertex):
+                item.x, item.y, item.z = item.x + dx, item.y + dy, item.z + dz
+            elif isinstance(item, (WorkAxis, WorkPlane)):
+                item.origin_x += dx
+                item.origin_y += dy
+                item.origin_z += dz
+            elif isinstance(item, SwayImperfection):
+                x, y, z = item.reference_point
+                item.reference_point = (x + dx, y + dy, z + dz)
+            elif isinstance(item, Member):
+                Member._all_members.append(item)
+        moved._advance_id_counters()
+        return moved
 
     def _pick_result_set(self, loadcase=None, loadcombination=None):
         """Returns (results, key, is_loadcase); an int picks by 1-based position."""
