@@ -12,6 +12,10 @@ from ..members.section import Section
 if TYPE_CHECKING:
     import pyvista as pv
 
+# The solver reads a member `weight` of 0 as "work it out from the section", and
+# every saved file relies on that, so no weight at all goes out as this instead.
+_WEIGHTLESS = 1e-12
+
 
 class Member:
     """A line element between two nodes.
@@ -26,7 +30,13 @@ class Member:
     model). The solver applies it in place of density·area·g, and divided by g
     as the member's mass per length in modal and seismic analysis. Use it for a
     member that carries more than its section, such as cladding or a services
-    run. ``None``, the default, leaves both to the section.
+    run, or ``0.0`` for one that weighs nothing, such as a dummy link. ``None``,
+    the default, leaves both to the section. Inertia about the member's own axis
+    always comes from the section.
+
+    A ``Cable`` always hangs under its section's weight and a ``Rigid`` member
+    has none, whatever the override, so setting one there raises ``ValueError``
+    (``0.0`` on a ``Rigid`` is accepted).
     """
 
     _member_counter = 1
@@ -84,10 +94,34 @@ class Member:
         self.unstretched_length = float(unstretched_length) if unstretched_length is not None else None
 
         self.weight = float(weight) if weight is not None else self.weight()
-        self.weight_override = float(weight_override) if weight_override is not None else None
+        self.weight_override = weight_override
 
         # Keep registry if you use it elsewhere
         Member._all_members.append(self)
+
+    @property
+    def weight_override(self) -> Optional[float]:
+        return self._weight_override
+
+    @weight_override.setter
+    def weight_override(self, value: Optional[float]):
+        value = float(value) if value is not None else None
+        self._refuse_ignored_override(value)
+        self._weight_override = value
+
+    def _refuse_ignored_override(self, value: Optional[float]):
+        if value is None or (value == 0.0 and self.member_type is MemberType.RIGID):
+            return
+        if self.member_type is MemberType.CABLE:
+            instead = "put the extra weight on its nodes, or change its material's density"
+        elif self.member_type is MemberType.RIGID:
+            instead = "put the weight on its nodes"
+        else:
+            return
+        raise ValueError(
+            f"weight_override is ignored by the solver on a {self.member_type.value} member "
+            f"(member {self.id}): {instead}."
+        )
 
     @staticmethod
     def _normalize_offset(offset):
@@ -185,6 +219,8 @@ class Member:
         return float(self.section.material.density * self.section.area)
 
     def to_dict(self):
+        # Again here: member_type can change after the override was set.
+        self._refuse_ignored_override(self.weight_override)
         return {
             "id": self.id,
             "start_node_id": self.start_node.id,
@@ -203,7 +239,7 @@ class Member:
             # (density·area·length) - used by the Python-side self-weight helper
             # (loadcase.py) - so emitting it on the wire would mis-scale modal mass
             # (by ~g/L_elem) and self-weight. Only `weight_override` goes there.
-            "weight": self.weight_override if self.weight_override is not None else 0.0,
+            "weight": 0.0 if self.weight_override is None else self.weight_override or _WEIGHTLESS,
             "chi": self.chi,
             "reference_member": self.reference_member.id if self.reference_member else None,
             "reference_node": self.reference_node.id if self.reference_node else None,
@@ -297,7 +333,13 @@ class Member:
         # build
         # The wire `weight` is the solver's per-length override, 0 meaning none;
         # `weight` on the SDK side is the member's mass and is computed again.
-        wire_weight = data.get("weight")
+        member_type = normalize_member_type(data.get("member_type", MemberType.NORMAL))
+        weight_override = float(data.get("weight") or 0.0) or None
+        if weight_override == _WEIGHTLESS:
+            weight_override = 0.0
+        # Old files carry a weight on every member; the solver ignores it on these.
+        if member_type is MemberType.CABLE or (member_type is MemberType.RIGID and weight_override):
+            weight_override = None
         member = cls(
             start_node=start_node,
             end_node=end_node,
@@ -308,11 +350,11 @@ class Member:
             classification=data.get("classification", ""),
             rotation_angle=float(data.get("rotation_angle", 0.0) or 0.0),
             mirror=bool(data.get("mirror", False)),
-            weight_override=float(wire_weight) if wire_weight else None,
+            weight_override=weight_override,
             chi=data.get("chi"),
             reference_member=reference_member,
             reference_node=reference_node,
-            member_type=data.get("member_type", MemberType.NORMAL),
+            member_type=member_type,
             start_offset=data.get("start_offset"),
             end_offset=data.get("end_offset"),
             pretension=data.get("pretension"),

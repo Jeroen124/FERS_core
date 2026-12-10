@@ -47,7 +47,10 @@ print(round(sum(r.nodal_forces.fy for r in self_weight.reaction_nodes.values()),
 ```
 
 The solver applies 1500 N/m in place of the section's 184 N/m, and takes
-1500 / 9.81 kg/m as the member's mass. `weight_override` is in the model's
+1500 / 9.81 kg/m as the member's mass. With `0.0` the member weighs nothing, for a
+dummy link or a part whose weight is already in a load case; `None` leaves it to
+the section. A `Cable` always hangs under its section's weight and a `Rigid` member
+has none, so an override on either raises an error. `weight_override` is in the model's
 force/length units. `Member.weight` is a different thing: the member's mass as
 the SDK computes it, density·area·length, which is never sent to the solver.
 
