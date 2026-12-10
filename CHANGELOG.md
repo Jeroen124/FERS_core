@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.61
+
+- Engine 0.2.130: a `SurfaceLoad` keeps its whole load on members cut into pieces, or with a point load on them; it lost
+  most of it. **Forces and utilizations of such models go up.**
+- `run_analysis_from_file` on a file that still holds results returns the new ones only.
+- `Material(density=0)` solves: a material without weight or mass.
+
 ## 0.2.60
 
 - Engine 0.2.129: self-weight takes plates too (density·thickness·g). **If your dead load already holds the plates'
