@@ -94,6 +94,26 @@ def test_a_surface_load_keeps_its_load_on_members_cut_into_pieces():
     assert [supports[str(row[0].id)].nodal_forces.fy for row in rows] == pytest.approx([10.0, 10.0])
 
 
+def test_a_surface_load_keeps_its_load_beside_a_line_that_stops_short():
+    """Cantilevers of 4, 2 and 4 m, 1 m apart: past the short one the outer two share its strip."""
+    section = build_ipe180(build_steel_s235())
+    model = FERS()
+    fixed = NodalSupport()
+    rows = [(Node(0.0, 0.0, z), Node(length, 0.0, z)) for z, length in ((0.0, 4.0), (1.0, 2.0), (2.0, 4.0))]
+    for start, end in rows:
+        start.nodal_support = fixed
+        model.add_member_set(MemberSet(members=[Member(start_node=start, end_node=end, section=section)]))
+    load_case = model.create_load_case("Surface")
+    SurfaceLoad(
+        load_case, [(0, 0, 0), (4, 0, 0), (4, 0, 2), (0, 0, 2)], 5.0, distribution_direction=(1, 0, 0)
+    )
+    model.run_analysis()
+
+    supports = model.resultsbundle.loadcases["Surface"].reaction_nodes
+    carried = [supports[str(start.id)].nodal_forces.fy for start, _ in rows]
+    assert carried == pytest.approx([15.0, 10.0, 15.0])
+
+
 def test_a_solved_file_solves_again_without_its_old_results(tmp_path):
     model = build_surface_model()
     for node in model.get_all_nodes():
