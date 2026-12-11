@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.63
+
+- Engine 0.2.136: a `MemberDeflection` check on a member set that is not one line of members (it branches, or holds several
+  beams) reads `NotChecked` and says why; its number was mostly the structure's sway. Give each beam a set of its own.
+
 ## 0.2.62
 
 - Engine 0.2.135: a `SurfaceLoad` keeps its whole load beside a line of members that stops short; it lost part of it.

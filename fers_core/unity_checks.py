@@ -107,7 +107,9 @@ def member_deflection(
     component: str = "Magnitude", aggregation: str = "MaxAbs", fraction: Optional[float] = None
 ) -> Dict[str, Any]:
     """Chord-relative member deflection (support settlement + rigid chord rotation
-    removed) - the quantity SLS deflection limits are written against."""
+    removed) - the quantity SLS deflection limits are written against.
+
+    A member set must be one line of members, end to end; any other set is ``NotChecked``."""
     agg: Dict[str, Any] = {"type": aggregation}
     if aggregation == "AtFraction":
         agg["fraction"] = 0.5 if fraction is None else float(fraction)
