@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.62
+
+- Engine 0.2.135: a `SurfaceLoad` keeps its whole load beside a line of members that stops short; it lost part of it.
+  **Forces go up there, and gable walls on columns get other numbers.**
+- The EN 1993 lateral-torsional check reads a piece drawn against the rest of its member set the right way round. With
+  concentrated moments that check was up to 16 % too low: **such a member that passed can now fail.**
+- A `MemberDeflection` check on a branching member set gives the same answer every run.
+
 ## 0.2.61
 
 - Engine 0.2.130: a `SurfaceLoad` keeps its whole load on members cut into pieces, or with a point load on them; it lost
