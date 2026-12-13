@@ -21,6 +21,12 @@ user who reads "a 6 m beam, deflection at midspan, EN 1993" can correct you befo
 Ask for what is not found when the answer hangs on it. If you cannot ask, move it to Assumed
 and say with the result how far another choice would move it.
 
+From a drawing, lengths come from written dimensions and levels only. Never scale one off
+the picture, not even at the scale in the title block: a sheet without dimensions gives no
+length to calculate with. The same holds for a support nobody drew and a load nobody gave.
+A result that hangs on such a value is not reliable: say that with the number, name the
+value, and do not call the calculation checked.
+
 ## 3. Model
 
 Section names as `list_sections` (or the catalogue in Python) spells them, field names from

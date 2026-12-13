@@ -45,6 +45,9 @@ calculation note.
 2. **Three lists** before you build. Read: every value from the user's words or a drawing.
    Assumed: every value you chose, each with its reason. Not found: what the calculation
    needs and nobody gave. Ask for what is not found when the answer hangs on it.
+   From a drawing, lengths come from written dimensions and levels only: never scale one
+   off the picture, not even at the scale in the title block. A result that hangs on a
+   length, support or load nobody gave is not reliable, and you report it as such.
 3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has a
    beam check, a strut check and a hand-built portal frame that all run as written, and
    `fers examples list` shows the shipped models. Save with
