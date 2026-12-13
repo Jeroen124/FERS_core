@@ -80,7 +80,7 @@ for member_id, result in uls.member_results.items():
     peak = max(abs(m) for forces in envelope for m in (forces.my, forces.mz))
     print(
         f"Member {member_id}: largest bending moment {peak / 1e3:.1f} kNm, "
-        f"axial force at the start {result.local_start_forces.fx / 1e3:.1f} kN"
+        f"axial force at the start {result.N_start / 1e3:.1f} kN (tension positive)"
     )
 
 

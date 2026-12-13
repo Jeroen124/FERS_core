@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.67
+
+- A member result gives its axial force with tension positive: `N_start`, `N_end`, and `N_max`/`N_min` along the
+  member. Local `fx` is the force on the member, positive at the start of a strut and negative at its end.
+
 ## 0.2.65
 
 - The skill follows one routine: what was read and what was assumed, a stop on a result that may not be used, one
