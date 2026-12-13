@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.64
+
+- Engine 0.2.137: a model can be stored in US units: `UnitSettings(length_unit="ft", force_unit="kip",
+  pressure_unit="ksi", density_unit="lb/ft3")`, also `in`, `lbf` and `psi`.
+- Library sections and `MaterialLibrary` presets are SI: a model in other units that uses them is refused, not solved wrong.
+
 ## 0.2.63
 
 - Engine 0.2.136: a `MemberDeflection` check on a member set that is not one line of members (it branches, or holds several

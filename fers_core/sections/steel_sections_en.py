@@ -604,7 +604,8 @@ def _apply_published(section: Section, p: dict) -> Section:
 def resolve_section(name: str, material: Material) -> Section:
     """
     Look up a standard section by designation and return a fully-constructed
-    :class:`Section`, named by its catalogue designation.
+    :class:`Section`, named by its catalogue designation. Its values are in m, so
+    the model it goes in must be stored in m.
 
     Parameters
     ----------
@@ -624,6 +625,12 @@ def resolve_section(name: str, material: Material) -> Section:
     ValueError
         If the name is not found in the built-in library.
     """
+    section = _resolve(name, material)
+    section.si_library = True
+    return section
+
+
+def _resolve(name: str, material: Material) -> Section:
     family, name, params = _lookup(name)
 
     source = params.get("source")
