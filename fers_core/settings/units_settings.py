@@ -1,3 +1,19 @@
+# Pascals per unit, by the international definitions of the pound and the inch.
+PRESSURE_TO_PA = {
+    "Pa": 1.0,
+    "kPa": 1.0e3,
+    "MPa": 1.0e6,
+    "GPa": 1.0e9,
+    "psi": 4.4482216152605 / 0.0254**2,
+    "ksi": 4448.2216152605 / 0.0254**2,
+}
+
+
+def pressure_symbol(token: str) -> str:
+    """The engine's symbol for a pressureUnit token: it also reads pa, kpa, mpa and gpa."""
+    return {"pa": "Pa", "kpa": "kPa", "mpa": "MPa", "gpa": "GPa"}.get(token, token)
+
+
 class UnitSettings:
     """The units the model's numbers are written in. The solver converts them to SI.
 
@@ -9,7 +25,8 @@ class UnitSettings:
     The US units need engine 0.2.137. Whatever the units, ``gravity_factor`` is in
     m/s², nodal masses are in kg and rotation angles in degrees. Library sections
     and ``MaterialLibrary`` presets are SI: a model that uses them must be in m, Pa
-    and kg/m3.
+    and kg/m3. A ``Material`` in other units than Pa takes ``pressure_unit``, so the
+    section factories read its yield stress right when they classify a section.
     """
 
     def __init__(
@@ -71,9 +88,12 @@ class UnitSettings:
             temperature_unit=get("temperatureUnit", "temperature_unit", default="celsius"),
         )
 
-    def refuse_si_library(self, sections, materials) -> None:
-        """Raise ValueError if a library section or a ``MaterialLibrary`` preset,
-        whose values are SI, is in a model stored in other units."""
+    def refuse_unit_mismatches(self, sections, materials) -> None:
+        """Raise ValueError if a section or material is in other units than the model:
+        a library section or ``MaterialLibrary`` preset (SI), a ``Material`` whose
+        ``pressure_unit`` differs, or a section a factory classified with its
+        material's yield stress read in another unit."""
+        pressure = pressure_symbol(self.pressure_unit)
         for section in sections:
             if section.si_library and self.length_unit != "m":
                 raise ValueError(
@@ -82,10 +102,23 @@ class UnitSettings:
                     f"from your own values in {self.length_unit}."
                 )
         for material in materials:
-            if material.si_library and (self.pressure_unit, self.density_unit) != ("Pa", "kg/m3"):
+            if material.si_library and (pressure, self.density_unit) != ("Pa", "kg/m3"):
                 raise ValueError(
                     f"Material '{material.name}' is a MaterialLibrary preset, in Pa and kg/m3; this "
                     f"model's pressureUnit is '{self.pressure_unit}' and its densityUnit "
                     f"'{self.density_unit}'. Store the model in Pa and kg/m3, or build a Material "
                     "from your own values."
+                )
+            if material.pressure_unit is not None and material.pressure_unit != pressure:
+                raise ValueError(
+                    f"Material '{material.name}' is in {material.pressure_unit}; this model's "
+                    f"pressureUnit is '{self.pressure_unit}'."
+                )
+        for section in sections:
+            read_in = section.class_pressure_unit
+            if read_in is not None and read_in != pressure:
+                raise ValueError(
+                    f"Section '{section.name}' was classified with its material's yield stress read "
+                    f"in {read_in}; this model's pressureUnit is '{self.pressure_unit}'. Create the "
+                    f"Material with pressure_unit='{pressure}', then the section."
                 )

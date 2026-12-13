@@ -33,6 +33,9 @@ class Section:
     _section_counter = 1
     # Set on a library section: its values are in m, whatever the model's lengthUnit.
     si_library = False
+    # The pressure unit a factory read the material's yield stress in when it set the
+    # EN 1993 class; the model must be in the same one.
+    class_pressure_unit: Optional[str] = None
 
     def __init__(
         self,
@@ -145,6 +148,11 @@ class Section:
     @classmethod
     def reset_counter(cls):
         cls._section_counter = 1
+
+    def _classified(self, material: Material, classify_for: Optional[str]) -> "Section":
+        if classify_for is not None:
+            self.class_pressure_unit = material.pressure_unit or "Pa"
+        return self
 
     @staticmethod
     def _meshed(shape: str, params: dict, shift: Optional[tuple], mesh_size: float) -> dict:
@@ -466,7 +474,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "i",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication="hot_rolled",
             h=h,
@@ -485,7 +493,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_u_section(
@@ -527,7 +535,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "channel",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication=fabrication,
             h=h,
@@ -546,7 +554,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_chs(
@@ -588,7 +596,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "chs",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication=fabrication,
             d=diameter,
@@ -604,7 +612,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_he(
@@ -658,7 +666,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "i",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication="hot_rolled",
             h=h,
@@ -677,7 +685,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     def plot(self, show_nodes: bool = True):
         """
@@ -735,7 +743,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "rhs",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication=fabrication,
             h=h,
@@ -753,7 +761,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_shs(
@@ -809,7 +817,7 @@ class Section:
         area = b * h
         ec3 = None
         if is_steel_like(material):
-            ec3, _ = section_ec3("solid", material.yield_stress, area, h=h, b=b)
+            ec3, _ = section_ec3("solid", material.yield_stress_pa, area, h=h, b=b)
         return Section(
             name=name,
             material=material,
@@ -889,7 +897,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "angle",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication="hot_rolled",
             h=h,
@@ -907,7 +915,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_welded_i_section(
@@ -950,7 +958,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "i",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication="welded",
             h=h,
@@ -968,7 +976,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_cfs_c(
@@ -1014,7 +1022,7 @@ class Section:
 
         _ec3, _ = section_ec3(
             "channel",
-            material.yield_stress,
+            material.yield_stress_pa,
             meshed["area"],
             fabrication="cold_formed",
             h=h,
@@ -1033,7 +1041,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )
+        )._classified(material, classify_for)
 
     @staticmethod
     def create_cfs_z(
