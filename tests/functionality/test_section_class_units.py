@@ -10,6 +10,7 @@ from fers_core.settings.units_settings import PRESSURE_TO_PA, UnitSettings
 # c/t = 23/0.25 = 92 > 42·eps = 34.7. Read as 50 Pa, eps is 2168 and it was class 1.
 WELDED_I = dict(h=24.0, b=8.0, t_f=0.5, t_w=0.25, classify_for="compression")
 F_Y_PA = 50.0 * PRESSURE_TO_PA["ksi"]
+IPE600 = dict(h=0.600, b=0.220, t_f=0.0190, t_w=0.0120, r=0.024, classify_for="compression")
 
 
 def _steel(yield_stress, pressure_unit=None):
@@ -49,6 +50,25 @@ def test_a_factory_classifies_a_material_in_any_unit_as_in_pa(unit):
         else:
             assert section.ec3[key] == expected, key
     assert section.class_pressure_unit == unit
+
+
+@pytest.mark.parametrize("unit", ["Pa", "MPa", "ksi"])
+def test_an_ipe600_in_s355_has_one_class_and_effective_area_in_pa_mpa_and_ksi(unit):
+    steel = _steel(355e6 / PRESSURE_TO_PA[unit], unit)
+    ipe = Section.create_ipe_section("IPE600", steel, **IPE600)
+    # EN 1993-1-5 §4.4 on the web, c/t = 0.514/0.012 = 42.8 > 42·eps = 34.2; the flanges are class 1.
+    lambda_p = (0.514 / 0.012) / (28.4 * (235 / 355) ** 0.5 * 2.0)
+    rho = (lambda_p - 0.22) / lambda_p**2
+    assert ipe.ec3["section_class"] == 4
+    assert ipe.ec3["a_eff"] == pytest.approx(ipe.area - (1.0 - rho) * 0.514 * 0.012, rel=1e-9)
+
+
+def test_a_model_read_back_gives_its_materials_its_pressure_unit():
+    model = _model("ksi")
+    _add_beam(model, Section.create_welded_i_section("W", _steel(50.0, "ksi"), **WELDED_I))
+    steel = FERS.from_dict(model.to_dict()).get_unique_materials_from_all_member_sets()[0]
+    assert steel.pressure_unit == "ksi"
+    assert Section.create_welded_i_section("W2", steel, **WELDED_I).ec3["section_class"] == 4
 
 
 def test_the_s460_buckling_curve_reads_the_unit_too():

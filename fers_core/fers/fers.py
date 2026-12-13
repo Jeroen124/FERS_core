@@ -783,6 +783,10 @@ class FERS:
         id_to_material = {
             m_data["id"]: Material.from_dict(m_data) for m_data in as_list(data.get("materials"), "materials")
         }
+        # The file's materials are in its pressureUnit: a section classified from one after
+        # loading then reads f_y right.
+        for material in id_to_material.values():
+            material.pressure_unit = settings.unit_settings.pressure_unit
 
         id_to_section = {}
         for s_data in as_list(data.get("sections"), "sections"):
