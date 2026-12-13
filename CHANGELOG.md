@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.64
+
+- The skill follows one routine: what was read and what was assumed, a stop on a result that may not be used, one
+  independent check and a calculation note (`reference/routine.md`). The plugin adds a `checker` agent that redoes a
+  governing value by hand.
+- `fers check` calls a check that evaluated no rule, or that reads exactly 0, undecided (exit 5). It was a pass.
+
 ## 0.2.63
 
 - Engine 0.2.136: a `MemberDeflection` check on a member set that is not one line of members (it branches, or holds several
