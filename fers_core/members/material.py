@@ -117,6 +117,8 @@ class TimberProperties:
 
 class Material:
     _material_counter = 1
+    # Set on a MaterialLibrary preset: its values are in Pa and kg/m3.
+    si_library = False
 
     def __init__(
         self,
