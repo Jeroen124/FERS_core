@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.68
+
+- A member's force diagrams (`plot_diagram`, `render_diagram`) no longer flip sign at its end: they read the end force
+  as the force in the member, so a truss bar's constant force is drawn constant. **The `N` diagram plots tension
+  positive**, like `N_start`; `fx` stays the raw local force.
+
 ## 0.2.67
 
 - A member result gives its axial force with tension positive: `N_start`, `N_end`, and `N_max`/`N_min` along the
