@@ -3,8 +3,8 @@
 ## 0.2.66
 
 - The section factories read a material's yield stress in its new `pressure_unit` (default Pa; a loaded model sets its
-  own) when they set the EN 1993 class. A material in ksi or MPa was read as Pa, so a class 4 section came out class 1.
-  **Such sections can now be class 2 to 4.** A model refuses a section classified in another unit than its own.
+  own) when they set the EN 1993 class: ksi or MPa was read as Pa, so a class 4 section came out class 1. **Such sections
+  can now be class 2 to 4.** A model refuses a section classified in another unit, and reads `mpa` as MPa, `pa` as Pa.
 
 ## 0.2.65
 

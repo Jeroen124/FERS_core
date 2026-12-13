@@ -1,6 +1,6 @@
 from typing import Optional
 
-from ..settings.units_settings import PRESSURE_TO_PA
+from ..settings.units_settings import PRESSURE_TO_PA, pressure_symbol
 
 # The engine's `Material.family`. An EN 1993 steel check reports a member of
 # any other family as NotChecked.
@@ -138,8 +138,11 @@ class Material:
         # The unit e_mod, g_mod and yield_stress are in, when it is not Pa. Not sent to
         # the solver: the section factories read it to classify with f_y in Pa, and
         # FERS.to_dict checks it against the model's pressureUnit.
-        if pressure_unit is not None and pressure_unit not in PRESSURE_TO_PA:
-            raise ValueError(f"Unknown pressure_unit '{pressure_unit}'. Known: {', '.join(PRESSURE_TO_PA)}.")
+        if pressure_unit is not None:
+            pressure_unit = pressure_symbol(pressure_unit)
+            if pressure_unit not in PRESSURE_TO_PA:
+                known = ", ".join(PRESSURE_TO_PA)
+                raise ValueError(f"Unknown pressure_unit '{pressure_unit}'. Known: {known}.")
         if family is not None:
             match = next((f for f in MATERIAL_FAMILIES if f.lower() == str(family).lower()), None)
             if match is None:

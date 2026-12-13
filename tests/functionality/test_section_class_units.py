@@ -4,7 +4,8 @@ unit the material is in, and a model refuses a class read in another unit."""
 import pytest
 
 from fers_core import FERS, Material, Member, MemberSet, NodalSupport, Node, Section
-from fers_core.settings.units_settings import PRESSURE_TO_PA, UnitSettings
+from fers_core.members.material_library import MaterialLibrary
+from fers_core.settings.units_settings import PRESSURE_TO_PA, UnitSettings, pressure_symbol
 
 # A welded I in inches. In compression at 50 ksi its web is class 4:
 # c/t = 23/0.25 = 92 > 42·eps = 34.7. Read as 50 Pa, eps is 2168 and it was class 1.
@@ -14,7 +15,7 @@ IPE600 = dict(h=0.600, b=0.220, t_f=0.0190, t_w=0.0120, r=0.024, classify_for="c
 
 
 def _steel(yield_stress, pressure_unit=None):
-    per_pa = 1.0 / PRESSURE_TO_PA[pressure_unit or "Pa"]
+    per_pa = 1.0 / PRESSURE_TO_PA[pressure_symbol(pressure_unit or "Pa")]
     return Material(
         "A992",
         e_mod=200e9 * per_pa,
@@ -68,6 +69,27 @@ def test_a_model_read_back_gives_its_materials_its_pressure_unit():
     _add_beam(model, Section.create_welded_i_section("W", _steel(50.0, "ksi"), **WELDED_I))
     steel = FERS.from_dict(model.to_dict()).get_unique_materials_from_all_member_sets()[0]
     assert steel.pressure_unit == "ksi"
+    assert Section.create_welded_i_section("W2", steel, **WELDED_I).ec3["section_class"] == 4
+
+
+def test_a_pa_model_read_back_can_be_given_other_units():
+    model = FERS()
+    _add_beam(model, Section("W", _steel(355e6), i_y=1.0, i_z=1.0, j=1.0, area=1.0))
+    loaded = FERS.from_dict(model.to_dict())
+    loaded.settings.unit_settings = UnitSettings(pressure_unit="MPa")
+    loaded.to_dict()
+
+
+def test_the_engines_lowercase_pressure_tokens_read_as_their_units():
+    pa_model = FERS()
+    pa_model.settings.unit_settings = UnitSettings(pressure_unit="pa")
+    _add_beam(pa_model, Section.from_name("IPE200", MaterialLibrary.S355()))
+    pa_model.to_dict()
+
+    model = _model("mpa")
+    _add_beam(model, Section.create_welded_i_section("W", _steel(345.0, "mpa"), **WELDED_I))
+    steel = FERS.from_dict(model.to_dict()).get_unique_materials_from_all_member_sets()[0]
+    assert steel.pressure_unit == "MPa"
     assert Section.create_welded_i_section("W2", steel, **WELDED_I).ec3["section_class"] == 4
 
 
