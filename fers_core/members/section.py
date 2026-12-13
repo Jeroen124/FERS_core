@@ -36,6 +36,9 @@ class Section:
     # The pressure unit a factory read the material's yield stress in when it set the
     # EN 1993 class; the model must be in the same one.
     class_pressure_unit: Optional[str] = None
+    # The length unit an I-section factory read the flange thickness in for the Table 6.2
+    # buckling curves; the model must be in the same one.
+    curve_length_unit: Optional[str] = None
 
     def __init__(
         self,
@@ -149,9 +152,12 @@ class Section:
     def reset_counter(cls):
         cls._section_counter = 1
 
-    def _classified(self, material: Material, classify_for: Optional[str]) -> "Section":
+    def _classified(
+        self, material: Material, classify_for: Optional[str], curve_length_unit: Optional[str] = None
+    ) -> "Section":
         if classify_for is not None:
             self.class_pressure_unit = material.pressure_unit or "Pa"
+        self.curve_length_unit = curve_length_unit
         return self
 
     @staticmethod
@@ -448,6 +454,7 @@ class Section:
         t_w: float,
         r: float,
         classify_for: Optional[str] = None,
+        length_unit: str = "m",
     ) -> "Section":
         """
         Static method to create an IPE section.
@@ -459,6 +466,8 @@ class Section:
         t_f (float): Flange thickness.
         t_w (float): Web thickness.
         r (float): Fillet radius.
+        length_unit (str): The unit the dimensions are in, the model's lengthUnit. The buckling
+            curves depend on the flange thickness in mm (EN 1993-1-1 Table 6.2).
         Returns:
         Section: A Section object representing the IPE profile.
         """
@@ -483,6 +492,7 @@ class Section:
             t_w=t_w,
             r=r,
             classify_for=classify_for,
+            length_unit=length_unit,
         )
 
         return Section(
@@ -493,7 +503,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )._classified(material, classify_for)
+        )._classified(material, classify_for, length_unit)
 
     @staticmethod
     def create_u_section(
@@ -624,6 +634,7 @@ class Section:
         t_w: float,
         r: float,
         classify_for: Optional[str] = None,
+        length_unit: str = "m",
     ) -> "Section":
         """
         Static method to create an HE (wide-flange H) section.
@@ -639,6 +650,8 @@ class Section:
             t_f (float): Flange thickness.
             t_w (float): Web thickness.
             r (float): Root fillet radius.
+            length_unit (str): The unit the dimensions are in, the model's lengthUnit. The
+                buckling curves depend on the flange thickness in mm (EN 1993-1-1 Table 6.2).
 
         Returns:
             Section: A Section object representing the HE profile.
@@ -675,6 +688,7 @@ class Section:
             t_w=t_w,
             r=r,
             classify_for=classify_for,
+            length_unit=length_unit,
         )
 
         return Section(
@@ -685,7 +699,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )._classified(material, classify_for)
+        )._classified(material, classify_for, length_unit)
 
     def plot(self, show_nodes: bool = True):
         """
@@ -926,6 +940,7 @@ class Section:
         t_f: float,
         t_w: float,
         classify_for: Optional[str] = None,
+        length_unit: str = "m",
     ) -> "Section":
         """
         Create a welded I-section (no root radius). Built from plates.
@@ -937,6 +952,8 @@ class Section:
             b: Flange width.
             t_f: Flange thickness.
             t_w: Web thickness.
+            length_unit: The unit the dimensions are in, the model's lengthUnit. The buckling
+                curves depend on the flange thickness in mm (EN 1993-1-1 Table 6.2).
 
         Returns:
             Section: A Section object representing the welded I profile.
@@ -966,6 +983,7 @@ class Section:
             t_f=t_f,
             t_w=t_w,
             classify_for=classify_for,
+            length_unit=length_unit,
         )
 
         return Section(
@@ -976,7 +994,7 @@ class Section:
             shape_path=shape_path,
             ec3=_ec3,
             **meshed,
-        )._classified(material, classify_for)
+        )._classified(material, classify_for, length_unit)
 
     @staticmethod
     def create_cfs_c(

@@ -9,7 +9,7 @@ from fers_core.settings.units_settings import PRESSURE_TO_PA, UnitSettings, pres
 
 # A welded I in inches. In compression at 50 ksi its web is class 4:
 # c/t = 23/0.25 = 92 > 42·eps = 34.7. Read as 50 Pa, eps is 2168 and it was class 1.
-WELDED_I = dict(h=24.0, b=8.0, t_f=0.5, t_w=0.25, classify_for="compression")
+WELDED_I = dict(h=24.0, b=8.0, t_f=0.5, t_w=0.25, classify_for="compression", length_unit="in")
 F_Y_PA = 50.0 * PRESSURE_TO_PA["ksi"]
 IPE600 = dict(h=0.600, b=0.220, t_f=0.0190, t_w=0.0120, r=0.024, classify_for="compression")
 

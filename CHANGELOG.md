@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.69
+
+- `create_ipe_section`, `create_he` and `create_welded_i_section` take `length_unit`, the model's lengthUnit (default m):
+  Table 6.2 picks the buckling curve by flange thickness in mm, and a section in mm or in got a lower curve than it
+  should. **A model in another unit than m refuses such a section made without it.**
+
 ## 0.2.68
 
 - A member's force diagrams (`plot_diagram`, `render_diagram`) no longer flip sign at its end: they read the end force
