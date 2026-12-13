@@ -1,10 +1,17 @@
 # Changelog
 
-## 0.2.65
+## 0.2.66
 
 - The section factories read a material's yield stress in its new `pressure_unit` (default Pa; a loaded model sets its
   own) when they set the EN 1993 class. A material in ksi or MPa was read as Pa, so a class 4 section came out class 1.
   **Such sections can now be class 2 to 4.** A model refuses a section classified in another unit than its own.
+
+## 0.2.65
+
+- The skill follows one routine: what was read and what was assumed, a stop on a result that may not be used, one
+  independent check and a calculation note (`reference/routine.md`). The plugin adds a `checker` agent that redoes a
+  governing value by hand.
+- `fers check` calls a check that evaluated no rule, or that reads exactly 0, undecided (exit 5). It was a pass.
 
 ## 0.2.64
 
