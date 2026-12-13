@@ -19,7 +19,8 @@ Two things it deliberately does not do:
   is treated as the plain outstand it effectively is, which is the correct
   reading, not a fallback.
 
-All lengths are in metres and stresses in pascals, matching `Section`.
+Stresses are in pascals. Lengths are in any one unit; `buckling_curves` needs its
+`length_unit`, because Table 6.2 splits at a flange thickness of 40 and 100 mm.
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from typing import List, Literal, Optional, Sequence, Tuple
+
+from ..settings.units_settings import LENGTH_TO_M
 
 __all__ = [
     "PlateElement",
@@ -531,6 +534,7 @@ def buckling_curves(
     h: Optional[float] = None,
     b: Optional[float] = None,
     t_f: Optional[float] = None,
+    length_unit: str = "m",
 ) -> Tuple[str, str, Optional[str]]:
     """`(curve_y, curve_z, curve_lt)` per EN 1993-1-1 Tables 6.2 and 6.4.
 
@@ -548,6 +552,10 @@ def buckling_curves(
     that is not a lipped channel or a hollow section to curve c; the entries
     below agree with Table 6.2 for the shapes covered here.
     """
+    if length_unit not in LENGTH_TO_M:
+        raise ValueError(f"Unknown length_unit '{length_unit}'. Known: {', '.join(LENGTH_TO_M)}.")
+    if t_f is not None:
+        t_f *= LENGTH_TO_M[length_unit]
     high_grade = f_y >= 420.0e6  # S460 row
 
     if kind in ("chs", "rhs", "shs", "hollow"):
@@ -716,6 +724,7 @@ def section_ec3(
     r: float = 0.0,
     d: Optional[float] = None,
     classify_for: Optional[str] = None,
+    length_unit: str = "m",
 ) -> Tuple[dict, Optional[EffectiveSection]]:
     """`(ec3_block, effective_section_or_None)` for a parametric profile.
 
@@ -744,7 +753,7 @@ def section_ec3(
             "(EN 1993-1-1 Table 5.2 with psi < 1) is not implemented"
         )
     classify = classify_for == "compression"
-    curves = buckling_curves(kind, fabrication, f_y, h=h, b=b, t_f=t_f)
+    curves = buckling_curves(kind, fabrication, f_y, h=h, b=b, t_f=t_f, length_unit=length_unit)
     shear = code_shear_areas(kind, fabrication, a_gross, h=h, b=b, t=t, t_f=t_f, t_w=t_w, r=r)
 
     def done(block: dict, eff: Optional[EffectiveSection]):
