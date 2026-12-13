@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.65
+
+- The section factories read a material's yield stress in its new `pressure_unit` (default Pa) when they set the EN 1993
+  class. A material in ksi or MPa was read as Pa, so a class 4 section came out class 1. **Such sections can now be class
+  2 to 4.** A model refuses a section classified in another unit than its own.
+
 ## 0.2.64
 
 - Engine 0.2.137: a model can be stored in US units: `UnitSettings(length_unit="ft", force_unit="kip",

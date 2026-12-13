@@ -599,7 +599,7 @@ class FERS:
         analysis_options_dict = settings_dict.pop("analysis_options", None)
         materials = self.get_unique_materials_from_all_member_sets()
         sections = self.get_unique_sections_from_all_member_sets()
-        self.settings.unit_settings.refuse_si_library(sections, materials)
+        self.settings.unit_settings.refuse_unit_mismatches(sections, materials)
         data: dict[str, Any] = {
             "schema_version": getattr(self, "schema_version", 1),
             "settings": settings_dict,

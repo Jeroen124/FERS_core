@@ -1,5 +1,7 @@
 from typing import Optional
 
+from ..settings.units_settings import PRESSURE_TO_PA
+
 # The engine's `Material.family`. An EN 1993 steel check reports a member of
 # any other family as NotChecked.
 MATERIAL_FAMILIES = ("Steel", "Aluminium", "Concrete", "Timber", "Other")
@@ -131,7 +133,13 @@ class Material:
         id: Optional[int] = None,
         family: Optional[str] = None,
         timber: Optional[TimberProperties] = None,
+        pressure_unit: Optional[str] = None,
     ):
+        # The unit e_mod, g_mod and yield_stress are in, when it is not Pa. Not sent to
+        # the solver: the section factories read it to classify with f_y in Pa, and
+        # FERS.to_dict checks it against the model's pressureUnit.
+        if pressure_unit is not None and pressure_unit not in PRESSURE_TO_PA:
+            raise ValueError(f"Unknown pressure_unit '{pressure_unit}'. Known: {', '.join(PRESSURE_TO_PA)}.")
         if family is not None:
             match = next((f for f in MATERIAL_FAMILIES if f.lower() == str(family).lower()), None)
             if match is None:
@@ -150,6 +158,11 @@ class Material:
         self.orthotropic_plate = orthotropic_plate
         self.family = family
         self.timber = timber
+        self.pressure_unit = pressure_unit
+
+    @property
+    def yield_stress_pa(self) -> float:
+        return self.yield_stress * PRESSURE_TO_PA[self.pressure_unit or "Pa"]
 
     def to_dict(self):
         data = {
