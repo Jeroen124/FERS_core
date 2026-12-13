@@ -49,7 +49,9 @@ def _resolve_material(material: Union[str, Material]) -> Material:
         return material
     grade = str(material).upper().removeprefix("STEEL_")
     if grade in _STEEL_GRADES:
-        return Material(name=grade, family="Steel", **_STEEL_GRADES[grade])
+        material = Material(name=grade, family="Steel", **_STEEL_GRADES[grade])
+        material.si_library = True
+        return material
     # A library name, or its class alone: "Timber C24" or "C24", "GL24h".
     wanted = str(material).lower()
     for name in MaterialLibrary.list_available():

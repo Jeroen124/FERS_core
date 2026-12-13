@@ -31,6 +31,8 @@ _SYMMETRY_ZEROS = {
 
 class Section:
     _section_counter = 1
+    # Set on a library section: its values are in m, whatever the model's lengthUnit.
+    si_library = False
 
     def __init__(
         self,
@@ -1094,6 +1096,7 @@ class Section:
 
         Supports European steel profiles per EN 10365 and common hollow sections,
         and British Steel's UB / UC / PFC and ASTM W / HP sections (datasheet values).
+        The values are in m, so the model must be stored in m.
 
         Examples:
             Section.from_name("IPE200", steel)

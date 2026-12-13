@@ -597,6 +597,9 @@ class FERS:
         # the analysis options move under `analysis.options`.
         settings_dict = self.settings.to_dict()
         analysis_options_dict = settings_dict.pop("analysis_options", None)
+        materials = self.get_unique_materials_from_all_member_sets()
+        sections = self.get_unique_sections_from_all_member_sets()
+        self.settings.unit_settings.refuse_si_library(sections, materials)
         data: dict[str, Any] = {
             "schema_version": getattr(self, "schema_version", 1),
             "settings": settings_dict,
@@ -604,12 +607,8 @@ class FERS:
                 "nodes": [node.to_dict() for node in self.get_all_nodes()],
                 "members": [member.to_dict() for member in self.get_all_members()],
                 "member_sets": [member_set.to_dict() for member_set in self.member_sets],
-                "materials": [
-                    material.to_dict() for material in self.get_unique_materials_from_all_member_sets()
-                ],
-                "sections": [
-                    section.to_dict() for section in self.get_unique_sections_from_all_member_sets()
-                ],
+                "materials": [material.to_dict() for material in materials],
+                "sections": [section.to_dict() for section in sections],
                 "nodal_supports": [
                     ns.to_dict() for ns in self.get_unique_nodal_support_from_all_member_sets()
                 ],

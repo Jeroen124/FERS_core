@@ -1,4 +1,17 @@
 class UnitSettings:
+    """The units the model's numbers are written in. The solver converts them to SI.
+
+    - ``length_unit``: ``"mm"``, ``"cm"``, ``"m"``, ``"in"``, ``"ft"``
+    - ``force_unit``: ``"N"``, ``"kN"``, ``"lbf"``, ``"kip"``
+    - ``pressure_unit`` (E, G, yield stress): ``"Pa"``, ``"kPa"``, ``"MPa"``, ``"GPa"``, ``"psi"``, ``"ksi"``
+    - ``density_unit``: ``"kg/m3"``, ``"kg/mm3"``, ``"lb/ft3"`` (mass density)
+
+    The US units need engine 0.2.137. Whatever the units, ``gravity_factor`` is in
+    m/s², nodal masses are in kg and rotation angles in degrees. Library sections
+    and ``MaterialLibrary`` presets are SI: a model that uses them must be in m, Pa
+    and kg/m3.
+    """
+
     def __init__(
         self,
         system: str = "metric",
@@ -57,3 +70,22 @@ class UnitSettings:
             pressure_unit=get("pressureUnit", "pressure_unit", default="Pa"),
             temperature_unit=get("temperatureUnit", "temperature_unit", default="celsius"),
         )
+
+    def refuse_si_library(self, sections, materials) -> None:
+        """Raise ValueError if a library section or a ``MaterialLibrary`` preset,
+        whose values are SI, is in a model stored in other units."""
+        for section in sections:
+            if section.si_library and self.length_unit != "m":
+                raise ValueError(
+                    f"Section '{section.name}' comes from the section library, in m; this model's "
+                    f"lengthUnit is '{self.length_unit}'. Store the model in m, or build the section "
+                    f"from your own values in {self.length_unit}."
+                )
+        for material in materials:
+            if material.si_library and (self.pressure_unit, self.density_unit) != ("Pa", "kg/m3"):
+                raise ValueError(
+                    f"Material '{material.name}' is a MaterialLibrary preset, in Pa and kg/m3; this "
+                    f"model's pressureUnit is '{self.pressure_unit}' and its densityUnit "
+                    f"'{self.density_unit}'. Store the model in Pa and kg/m3, or build a Material "
+                    "from your own values."
+                )
