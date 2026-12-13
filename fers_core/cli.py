@@ -701,6 +701,11 @@ def _unity_row(result: Any, model: Any = None) -> dict[str, Any]:
         "governing_combination": combination_id,
         "governing_combination_name": getattr(combination, "name", None),
         "unsolved_combinations": len(_field(result, "unsolved_combination_ids") or []),
+        # A check that selected nothing comes back Green at 0 with an empty trace.
+        "evaluated": any(
+            isinstance(_field(step, "value"), (int, float)) and _field(step, "label") != "Governing"
+            for step in _field(governing, "trace") or []
+        ),
         "not_checked": len(skipped),
         "not_checked_reason": _field(skipped[0], "message") if skipped else None,
     }
@@ -830,6 +835,19 @@ def _check_verdict(solve: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[s
         for r in rows
         if r["not_checked"]
     ]
+    for r in rows:
+        if r["status"] == "Indeterminate" or r["unsolved_combinations"] or r["not_checked"]:
+            continue
+        if not r["evaluated"]:
+            undecided.append(
+                f"{r['check']} evaluated no rule: nothing it selects was loaded or solved, "
+                "or no combination carries its limit_state"
+            )
+        elif r["utilization"] == 0:
+            undecided.append(
+                f"{r['check']} reads zero everywhere: "
+                "see that it reads the force component that carries the load"
+            )
     if not rows:
         undecided.append("the model has no unity checks")
     if undecided:
