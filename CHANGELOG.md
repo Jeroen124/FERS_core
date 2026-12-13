@@ -5,6 +5,12 @@
 - A member result gives its axial force with tension positive: `N_start`, `N_end`, and `N_max`/`N_min` along the
   member. Local `fx` is the force on the member, positive at the start of a strut and negative at its end.
 
+## 0.2.66
+
+- The section factories read a material's yield stress in its new `pressure_unit` (default Pa; a loaded model sets its
+  own) when they set the EN 1993 class: ksi or MPa was read as Pa, so a class 4 section came out class 1. **Such sections
+  can now be class 2 to 4.** A model refuses a section classified in another unit, and reads `mpa` as MPa, `pa` as Pa.
+
 ## 0.2.65
 
 - The skill follows one routine: what was read and what was assumed, a stop on a result that may not be used, one

@@ -61,6 +61,7 @@ from ..supports.nodalsupport import NodalSupport
 from ..supports.supportcondition import SupportCondition, SupportConditionType
 from ..settings.self_weight import self_weight_outside_combinations
 from ..settings.settings import Settings
+from ..settings.units_settings import PRESSURE_TO_PA, pressure_symbol
 from ..settings.eigen_analysis import (
     BucklingAnalysisSettings,
     ModalAnalysisSettings,
@@ -599,7 +600,7 @@ class FERS:
         analysis_options_dict = settings_dict.pop("analysis_options", None)
         materials = self.get_unique_materials_from_all_member_sets()
         sections = self.get_unique_sections_from_all_member_sets()
-        self.settings.unit_settings.refuse_si_library(sections, materials)
+        self.settings.unit_settings.refuse_unit_mismatches(sections, materials)
         data: dict[str, Any] = {
             "schema_version": getattr(self, "schema_version", 1),
             "settings": settings_dict,
@@ -783,6 +784,13 @@ class FERS:
         id_to_material = {
             m_data["id"]: Material.from_dict(m_data) for m_data in as_list(data.get("materials"), "materials")
         }
+        # The file's materials are in its pressureUnit: a section classified from one after
+        # loading then reads f_y right. A Pa file leaves them unset (read as Pa), so giving
+        # its model other units afterwards writes as it did before.
+        pressure = pressure_symbol(settings.unit_settings.pressure_unit)
+        if pressure != "Pa" and pressure in PRESSURE_TO_PA:
+            for material in id_to_material.values():
+                material.pressure_unit = pressure
 
         id_to_section = {}
         for s_data in as_list(data.get("sections"), "sections"):
