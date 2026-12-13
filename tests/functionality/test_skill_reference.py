@@ -62,6 +62,15 @@ def test_the_plugin_is_versioned_with_the_sdk():
     assert mcp["mcpServers"] == {"fers": {"type": "http", "url": "https://ferscloud.com/api/mcp"}}
 
 
+def test_the_checker_agent_can_only_read():
+    # The plugin's README says it runs no code; with other tools it could also
+    # ask FERS for the number it is there to check.
+    text = (PLUGIN / "agents" / "checker.md").read_text(encoding="utf-8")
+    front = text.split("---")[1]
+    assert "name: checker" in front
+    assert re.search(r"^tools: Read$", front, re.M)
+
+
 def test_the_portal_frame_is_held_in_its_plane(tmp_path, monkeypatch):
     # Agents copy it and switch to second order, which refuses a frame that can buckle sideways.
     monkeypatch.chdir(tmp_path)

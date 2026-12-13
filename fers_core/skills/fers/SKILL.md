@@ -1,6 +1,6 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Use it when asked for deflections, reactions, internal forces, buckling loads, natural frequencies or a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
@@ -35,19 +35,40 @@ on their own machine.
 Free for non-commercial use, up to 100 members. Commercial use, at any model size, needs
 a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
 
-## The loop
+## The routine
 
-1. **Model** in Python with `fers_core`; `reference/api.md` has a beam check, a strut
-   check and a hand-built portal frame that all run as written. Or start from a shipped
-   example: `fers examples list`, `fers examples show 001`. Save with
+A wrong calculation usually goes wrong before or after the solver, not in it. Work in these
+steps and show each one; `reference/routine.md` has them in full, with the layout of the
+calculation note.
+
+1. **Say back** what is asked: the structure, what must be found, the design code.
+2. **Three lists** before you build. Read: every value from the user's words or a drawing.
+   Assumed: every value you chose, each with its reason. Not found: what the calculation
+   needs and nobody gave. Ask for what is not found when the answer hangs on it.
+   From a drawing, lengths come from written dimensions and levels only: never scale one
+   off the picture, not even at the scale in the title block. A result that hangs on a
+   length, support or load nobody gave is not reliable, and you report it as such.
+3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has a
+   beam check, a strut check and a hand-built portal frame that all run as written, and
+   `fers examples list` shows the shipped models. Save with
    `model.save_to_json("model.json")`.
-2. **Validate**: `fers validate model.json` names a failing field, and lists keys the
-   engine would ignore (a misspelt optional field silently keeps its default): fix them.
-3. **Solve**: `fers solve model.json --out results.json`, or `model.run_analysis()` in
-   Python.
-4. **Check**: `fers check model.json` prints each unity check's utilization and a verdict.
-5. **Report** the numbers with the assumptions behind them: supports, loads and load
-   factors, section, steel grade, first- or second-order.
+4. **Validate**: `validate_model`, or `fers validate model.json`. Both name a failing field
+   and list keys the engine would ignore (a misspelt optional field silently keeps its
+   default): fix them.
+5. **Solve**: `solve_model`, or `fers solve model.json --out results.json`, or
+   `model.run_analysis()` in Python.
+6. **Stop at the verdict.** An MCP answer opens with `verdict`; in a terminal it is the exit
+   code. With `usable` false, or exit 4, no number of that solve goes into your answer: fix
+   the model and solve again. If the structure itself is the cause (a mechanism, buckling
+   under that combination), report that finding instead of numbers.
+7. **One independent check**, made by you and not by FERS: the loads you meant to apply
+   against the sum of the reactions, or one governing value by a hand formula. State both
+   numbers and the difference. Where the FERS plugin's `checker` agent is available (Claude
+   Code, Cowork), give it the brief and your numbers and nothing else.
+8. **Code check** when the brief asks for one: `run_unity_checks` or `check_beam`, or
+   `fers check model.json`. Undecided (`verdict.checks`, exit 5) is not a pass.
+9. **Calculation note**: what was asked, the three lists, the model, the results, the code
+   check, the independent check, and what the engineer must confirm before use.
 
 | Exit | Meaning |
 |---|---|

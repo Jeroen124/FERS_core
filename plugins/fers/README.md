@@ -13,10 +13,16 @@ In Claude Code:
 
 ## What it contains
 
-- **The FERS skill** (`skills/fers/`): which route to take, the modelling loop,
-  how to read a verdict, and the conventions that change answers (axes, units,
-  supports, load directions, limit states). `reference/api.md` holds Python
-  models that run as written.
+- **The FERS skill** (`skills/fers/`): which route to take, the calculation
+  routine, and the conventions that change answers (axes, units, supports, load
+  directions, limit states). The routine lists what was read and what was
+  assumed, stops on a result that may not be used, checks one value
+  independently and ends in a calculation note for the engineer to confirm.
+  `reference/api.md` holds Python models that run as written.
+- **The checker agent** (`agents/checker.md`), in Claude Code and Cowork: it
+  gets the brief and the reported numbers only, works a governing value out by
+  hand and answers agree or disagree. It runs no code and calls no tool but
+  Read.
 - **The FERS connector**, the hosted MCP server at `https://ferscloud.com/api/mcp`.
   It gives Claude tools such as `check_beam`, `create_frame`, `build_model` and
   `solve_model`.
