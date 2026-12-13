@@ -3,7 +3,7 @@ from __future__ import annotations
 from .._optional import require
 from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
 
-from fers_core.results.nodes import NodeDisplacement, NodeForces, SectionForce
+from fers_core.results.nodes import NodeDisplacement, NodeForces, SectionForce, _shown
 
 if TYPE_CHECKING:
     import numpy as np
@@ -38,7 +38,12 @@ def _sample_to_tuple(sample: Any) -> Optional[Tuple[float, Tuple[float, float, f
 class MemberResult:
     """`start_node_forces`, `end_node_forces`, `maximums` and `minimums` are in the
     global frame; the `local_*` forces, `section_forces` and `internal_force_series`
-    are member-local, with `mz` the strong-axis moment."""
+    are member-local, with `mz` the strong-axis moment.
+
+    Local `fx` is the force on the member along its axis: a member in compression has
+    positive `fx` in `local_start_forces`, `section_forces`, `local_maximums` and
+    `local_minimums`, and negative `fx` in `local_end_forces`. `N_start`, `N_end`, `N_max` and `N_min` give
+    the axial force with tension positive."""
 
     def __init__(
         self,
@@ -103,7 +108,8 @@ class MemberResult:
             "local_displacement_start_node",
             "local_displacement_end_node",
         )
-        lines = [f"  {name}={getattr(self, name)!r}," for name in blocks]
+        lines = [f"  {_shown(self, ('N_start', 'N_end', 'N_max', 'N_min'))} (axial force, tension positive),"]
+        lines += [f"  {name}={getattr(self, name)!r}," for name in blocks]
         series = self.internal_force_series
         stations = "not requested" if series is None else f"{len(series)} stations"
         lines.append(
@@ -112,6 +118,26 @@ class MemberResult:
             f"member_displacement_peak={self.member_displacement_peak!r},"
         )
         return "MemberResult(\n" + "\n".join(lines) + "\n)"
+
+    @property
+    def N_start(self) -> float:
+        """Axial force at the start node, tension positive."""
+        return -self.local_start_forces.fx
+
+    @property
+    def N_end(self) -> float:
+        """Axial force at the end node, tension positive."""
+        return self.local_end_forces.fx
+
+    @property
+    def N_max(self) -> float:
+        """Largest axial force along the member, tension positive."""
+        return -self.local_minimums.fx
+
+    @property
+    def N_min(self) -> float:
+        """Smallest (most compressive) axial force along the member, tension positive."""
+        return -self.local_maximums.fx
 
     @classmethod
     def from_pydantic(cls, model_object: Any) -> "MemberResult":

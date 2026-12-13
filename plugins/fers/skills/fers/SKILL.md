@@ -93,6 +93,9 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   are member-local, with `mz` the strong-axis moment. Read a frame's moments from the
   local ones: outside the XY plane the global `mz` is not the bending moment (a frame in
   the YZ plane reads 0 there).
+- A member's axial force is `N_start`/`N_end` on its result (`N_max`/`N_min` along it),
+  tension positive. Its local `fx` is the force on the member: a strut has positive `fx`
+  at its start and in the envelopes, negative at its end.
 - `rotation_angle` on a member is in degrees. A column in a frame in the XY plane needs
   `rotation_angle=90` to bend about its strong axis in that plane; at 0 it bends about
   its weak axis.

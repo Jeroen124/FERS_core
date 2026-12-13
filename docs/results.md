@@ -12,7 +12,13 @@ case.reaction_nodes["1"].nodal_forces.fy         # fx fy fz mx my mz bw
 beam = case.member_results["4"]
 beam.local_maximums.mz, beam.local_minimums.mz   # envelope along the member
 beam.local_start_forces.fy                       # end forces, member axes
+beam.N_start, beam.N_end                         # axial force, tension positive
+beam.N_max, beam.N_min                           # its extremes along the member
 ```
+
+Local `fx` is the force on the member, not its axial force: a strut has
+positive `fx` at its start, in `section_forces` and in the envelopes, and
+negative `fx` at its end. Read the axial force from the `N_*` properties.
 
 `start_node_forces`, `end_node_forces`, `maximums` and `minimums` are in the
 global frame; the `local_*` forces, `section_forces` and `internal_force_series`
