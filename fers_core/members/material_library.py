@@ -5,7 +5,8 @@ Ready-to-use factory methods for common structural engineering materials.
 
 Each method returns a **new** :class:`~fers_core.members.material.Material`
 instance so that multiple models can each own their own copy without
-sharing IDs or state.
+sharing IDs or state. The values are SI (Pa, kg/m3), so the model must be
+stored in Pa and kg/m3.
 
 Usage::
 
@@ -32,6 +33,7 @@ Sources
 
 from __future__ import annotations
 
+import functools
 from typing import Callable, Dict, List
 
 from .material import Material, TimberProperties
@@ -370,6 +372,16 @@ class MaterialLibrary:
             raise KeyError(f"Unknown material '{name}'. Available: {available}") from None
 
 
+def _marked_si(factory: Callable[[], Material]) -> Callable[[], Material]:
+    @functools.wraps(factory)
+    def preset() -> Material:
+        material = factory()
+        material.si_library = True
+        return material
+
+    return preset
+
+
 # Build the registry automatically from all public static methods
 # that return a Material (i.e. every factory defined above).
 def _build_registry() -> None:
@@ -385,7 +397,9 @@ def _build_registry() -> None:
         except TypeError:
             continue
         if isinstance(_sample, Material):
-            MaterialLibrary._REGISTRY[_sample.name] = _obj
+            preset = _marked_si(_obj)
+            setattr(MaterialLibrary, _attr_name, staticmethod(preset))
+            MaterialLibrary._REGISTRY[_sample.name] = preset
 
 
 _build_registry()

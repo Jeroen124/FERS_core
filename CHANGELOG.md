@@ -1,11 +1,17 @@
 # Changelog
 
-## 0.2.64
+## 0.2.65
 
 - The skill follows one routine: what was read and what was assumed, a stop on a result that may not be used, one
   independent check and a calculation note (`reference/routine.md`). The plugin adds a `checker` agent that redoes a
   governing value by hand.
 - `fers check` calls a check that evaluated no rule, or that reads exactly 0, undecided (exit 5). It was a pass.
+
+## 0.2.64
+
+- Engine 0.2.137: a model can be stored in US units: `UnitSettings(length_unit="ft", force_unit="kip",
+  pressure_unit="ksi", density_unit="lb/ft3")`, also `in`, `lbf` and `psi`.
+- Library sections and `MaterialLibrary` presets are SI: a model in other units that uses them is refused, not solved wrong.
 
 ## 0.2.63
 
