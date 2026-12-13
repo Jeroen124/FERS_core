@@ -1,0 +1,122 @@
+# The routine in full
+
+The nine steps of `SKILL.md`, with what each one needs, and the layout of the calculation
+note. In a measured batch of agent sessions FERS gave no wrong number: every wrong answer
+was the agent replacing FERS's number with its own, misreading it, or not asking for it.
+Steps 2, 6 and 7 are there for that.
+
+## 1. Say back
+
+One or two sentences: the structure, what must be found, the design code that applies. A
+user who reads "a 6 m beam, deflection at midspan, EN 1993" can correct you before you build.
+
+## 2. Three lists
+
+- **Read**: every value taken from the user's words or a drawing: spans, levels, sections,
+  supports, hinges, loads.
+- **Assumed**: every value you chose yourself, each with its reason: a steel grade nobody
+  named, a support read as pinned, a load factor.
+- **Not found**: what the calculation needs and nobody gave.
+
+Ask for what is not found when the answer hangs on it. If you cannot ask, move it to Assumed
+and say with the result how far another choice would move it.
+
+From a drawing, lengths come from written dimensions and levels only. Never scale one off
+the picture, not even at the scale in the title block: a sheet without dimensions gives no
+length to calculate with. The same holds for a support nobody drew and a load nobody gave.
+A result that hangs on such a value is not reliable: say that with the number, name the
+value, and do not call the calculation checked.
+
+## 3. Model
+
+Section names as `list_sections` (or the catalogue in Python) spells them, field names from
+`get_schema` or `reference/api.md`, never guessed. Every load case that must count sits in a
+load combination, and every combination carries its `limit_state`.
+
+## 4. Validate
+
+Fix every error, and every warning about an unknown field: the solver skips a field it does
+not know and uses a default, so the model it solves is not the one you meant.
+
+## 5. Solve
+
+Where the solve runs on the user's computer (the hosted connector), `get_results` returns
+the numbers once their browser has solved the model.
+
+## 6. Stop at the verdict
+
+| Route | The solve may be used | It may not |
+|---|---|---|
+| MCP tools | `verdict.usable` is true | `verdict.usable` is false; `verdict.reasons` says why and where |
+| `fers` command | exit 0 | exit 4 |
+| Python | no `SolveWarning`, `errors_and_warnings.errors` empty, `solver_diagnostics.converged` true | otherwise |
+
+The reasons an MCP verdict gives: `mechanism` (nothing holds a direction), `not_converged`,
+`solve_failed`, `solver_errors`, `input_not_used` (a field never reached the engine).
+`load_case_alone` leaves `usable` true: a load case has no equilibrium by itself, which can
+be right with supports that only take compression. Report from the combinations then, and
+no number from that load case.
+
+A stop is a result too. "This frame is a mechanism under the sideways load: the feet are
+pinned and every corner is hinged" is an answer. Numbers from that solve are not.
+
+## 7. One independent check
+
+Do one of these yourself, without FERS:
+
+- **Equilibrium.** Add up the loads you meant to apply in a load case. The reactions add up
+  to minus that, self-weight included when it is on. With the MCP tools, `solve_model`'s
+  answer has `reaction_sum` per load case and combination. In Python, add
+  `reaction_nodes[...].nodal_forces` over the supports.
+- **A hand formula** for one governing value:
+
+  | Case | Moment | Deflection |
+  |---|---|---|
+  | Simply supported, uniform load w | wL²/8 | 5wL⁴/384EI |
+  | Simply supported, point load P at midspan | PL/4 | PL³/48EI |
+  | Cantilever, uniform load w | wL²/2 | wL⁴/8EI |
+  | Cantilever, point load P at the tip | PL | PL³/3EI |
+  | Pin-ended strut | N_cr = π²EI/L² | |
+
+State both numbers and the difference in percent. A difference above about 5 % that
+self-weight, shear deformation or second-order effects do not explain is a modelling error:
+find it before you go on. The usual causes are a load in the wrong unit or direction, a
+section turned about its weak axis, a support that holds more or less than meant, and a
+load case that is in no combination.
+
+The number you report stays FERS's. The hand value only checks it.
+
+With the FERS plugin in Claude Code or Cowork, the `checker` agent does this step with fresh
+eyes. Give it the brief and the numbers you are about to report. Do not give it the model or
+the solver's output: it should come to the number another way.
+
+## 8. Code check
+
+`check_beam` for a single steel or timber beam; `add_unity_check` and `run_unity_checks`, or
+`fers check`, for a model. A check decides only when it reads `pass` or `fail`. Undecided
+means it evaluated nothing, left members out, or a combination did not solve: the reasons
+name which, and the note says the check is open.
+
+An EC3 check takes each member set's length as its buckling length unless you set
+`effective_length_factor_y`/`_z`. Write the buckling lengths it used in the note.
+
+## 9. Calculation note
+
+```
+Asked           the brief in one or two sentences
+Read            the values taken from the brief or the drawing
+Assumed         the values you chose, each with its reason
+Not found       what is still missing
+Model           supports, sections and grade, loads, combinations, first or second order
+Results         the governing values, each with its combination and its place, in the
+                units of the brief
+Code check      the governing rule, its utilization, pass or fail, the buckling lengths used
+Independent     both numbers and the difference
+To confirm      each assumption, and what the model leaves out: connections, foundations,
+                fire, fatigue, the erection stage
+Model file      the model_ref, the link or the file
+```
+
+Say what governs and which general options exist: a stiffer section, a shorter buckling
+length, another support. Which one to build is the engineer's decision. The engineer who
+signs is responsible for the calculation, and this note is their draft.
