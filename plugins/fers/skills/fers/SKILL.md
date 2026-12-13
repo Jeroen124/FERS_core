@@ -1,6 +1,6 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Use it when asked for deflections, reactions, internal forces, buckling loads, natural frequencies or a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
