@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.69
+
+- `plot_results_2d` and `plot_results_3d` draw member forces with the values of `plot_diagram`: no sign flip at the
+  member's end, and the curve runs through every station the solver gives. The interactive `N` layer is tension
+  positive.
+
 ## 0.2.68
 
 - A member's force diagrams (`plot_diagram`, `render_diagram`) no longer flip sign at its end: they read the end force
