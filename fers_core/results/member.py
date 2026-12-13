@@ -139,6 +139,34 @@ class MemberResult:
         """Smallest (most compressive) axial force along the member, tension positive."""
         return -self.local_maximums.fx
 
+    def _diagram_values(self, diagram_type: str) -> Tuple[List[float], List[float]]:
+        """The diagram ``(x_frac, value)`` stations from start to end, in the internal-force
+        convention. ``'N'`` is the axial force with tension positive; ``'fx'`` is the raw local
+        ``fx``, compression positive."""
+        series = self.internal_force_series
+        if series:
+            t_vals = [sf.x_frac for sf in series]
+            v_vals = [sf.forces.get_value(diagram_type) for sf in series]
+        else:
+            local_nonzero = any(
+                getattr(self.local_start_forces, c, 0) != 0 or getattr(self.local_end_forces, c, 0) != 0
+                for c in ["fx", "fy", "fz", "mx", "my", "mz"]
+            )
+            if local_nonzero:
+                start, end = self.local_start_forces, self.local_end_forces
+            else:
+                start, end = self.start_node_forces, self.end_node_forces
+            # The end node acts on the member from beyond the cut, so the internal force is its negative.
+            t_vals = [0.0] + [sf.x_frac for sf in self.section_forces] + [1.0]
+            v_vals = (
+                [start.get_value(diagram_type)]
+                + [sf.forces.get_value(diagram_type) for sf in self.section_forces]
+                + [-end.get_value(diagram_type)]
+            )
+        if diagram_type.lower() == "n":
+            v_vals = [-v for v in v_vals]
+        return t_vals, v_vals
+
     @classmethod
     def from_pydantic(cls, model_object: Any) -> "MemberResult":
         raw_sf = getattr(model_object, "section_forces", None) or []
@@ -312,15 +340,15 @@ class MemberResult:
     ) -> List[Tuple["pv.PolyData", str, int]]:
         """Render an internal-force diagram for the member.
 
-        The diagram is drawn perpendicular to the member axis. When
-        ``local_start_forces``/``local_end_forces`` are non-zero they are
-        preferred over global node forces. When ``section_forces`` are
-        available the diagram curves through those intermediate values.
+        The diagram is drawn perpendicular to the member axis, through
+        ``internal_force_series`` when the engine sent one, else through
+        ``local_start_forces``, ``section_forces`` and the negated
+        ``local_end_forces``.
 
         Args:
             member: The :class:`~fers_core.members.member.Member` instance.
-            diagram_type: Force/moment component - ``'N'``, ``'Vy'``, ``'Vz'``,
-                ``'My'``, ``'Mz'``, or ``'T'``.
+            diagram_type: Force/moment component - ``'N'`` (tension positive), ``'Vy'``,
+                ``'Vz'``, ``'My'``, ``'Mz'``, or ``'T'``.
             scale: Visual scale factor for the diagram offset.
             num_points: Number of points along the member for the diagram.
 
@@ -330,18 +358,6 @@ class MemberResult:
         import numpy as _np
 
         _pv = require("pyvista", "plot")
-
-        # Prefer local forces when they have been populated
-        _local_nonzero = any(
-            getattr(self.local_start_forces, c, 0) != 0 or getattr(self.local_end_forces, c, 0) != 0
-            for c in ["fx", "fy", "fz", "mx", "my", "mz"]
-        )
-        if _local_nonzero:
-            start_val = self.local_start_forces.get_value(diagram_type)
-            end_val = self.local_end_forces.get_value(diagram_type)
-        else:
-            start_val = self.start_node_forces.get_value(diagram_type)
-            end_val = self.end_node_forces.get_value(diagram_type)
 
         p0 = _np.array(
             [member.start_node.X, member.start_node.Y, member.start_node.Z],
@@ -354,15 +370,12 @@ class MemberResult:
 
         offset_axis = self._offset_axis(member, diagram_type)
 
-        # Build t and value arrays - use section_forces when available
-        if self.section_forces:
-            t_vals = _np.array([0.0] + [sf.x_frac for sf in self.section_forces] + [1.0])
-            v_vals = _np.array(
-                [start_val] + [sf.forces.get_value(diagram_type) for sf in self.section_forces] + [end_val]
-            )
-        else:
+        stations, values = self._diagram_values(diagram_type)
+        t_vals = _np.asarray(stations, dtype=float)
+        v_vals = _np.asarray(values, dtype=float)
+        if len(t_vals) == 2:
             t_vals = _np.linspace(0.0, 1.0, num_points)
-            v_vals = start_val * (1.0 - t_vals) + end_val * t_vals
+            v_vals = _np.interp(t_vals, stations, values)
 
         # Centreline and offset points
         centreline = (1.0 - t_vals)[:, None] * p0 + t_vals[:, None] * p1
@@ -419,7 +432,7 @@ class MemberResult:
 
         Args:
             member: The Member instance (for length).
-            diagram_type: 'N', 'Vy', 'Vz', 'My', 'Mz', or 'T'.
+            diagram_type: 'N' (tension positive), 'Vy', 'Vz', 'My', 'Mz', or 'T'.
             ax: Optional existing matplotlib Axes to plot into.
             label: Optional label for the member.
             color_positive: Fill color for positive values.
@@ -432,26 +445,7 @@ class MemberResult:
 
         length = member.length()
 
-        _local_nonzero = any(
-            getattr(self.local_start_forces, c, 0) != 0 or getattr(self.local_end_forces, c, 0) != 0
-            for c in ["fx", "fy", "fz", "mx", "my", "mz"]
-        )
-        if _local_nonzero:
-            start_val = self.local_start_forces.get_value(diagram_type)
-            end_val = self.local_end_forces.get_value(diagram_type)
-        else:
-            start_val = self.start_node_forces.get_value(diagram_type)
-            end_val = self.end_node_forces.get_value(diagram_type)
-
-        if self.section_forces:
-            t_vals = [0.0] + [sf.x_frac for sf in self.section_forces] + [1.0]
-            v_vals = (
-                [start_val] + [sf.forces.get_value(diagram_type) for sf in self.section_forces] + [end_val]
-            )
-        else:
-            t_vals = [0.0, 1.0]
-            v_vals = [start_val, end_val]
-
+        t_vals, v_vals = self._diagram_values(diagram_type)
         x_vals = [t * length for t in t_vals]
 
         created_fig = ax is None
