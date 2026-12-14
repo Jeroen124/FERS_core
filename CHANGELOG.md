@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.75
+
+- Pins engine 0.2.140, so a solve now does what 0.2.74 describes: a `2D` model stays in its plane, and surfaces with
+  one `mesh_group_id` share their edge nodes.
+
 ## 0.2.74
 
 - `MemberHinge(hinge_type="PINNED")` with no release value is the pin it names (`rotational_release_my`/`_mz` 0) and
