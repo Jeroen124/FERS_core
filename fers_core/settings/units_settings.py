@@ -1,3 +1,6 @@
+import warnings
+from typing import Optional
+
 # Pascals per unit, by the international definitions of the pound and the inch.
 PRESSURE_TO_PA = {
     "Pa": 1.0,
@@ -9,6 +12,14 @@ PRESSURE_TO_PA = {
 }
 
 LENGTH_TO_M = {"mm": 1.0e-3, "cm": 1.0e-2, "m": 1.0, "in": 0.0254, "ft": 0.3048}
+
+# The US customary token of each unit field, by its JSON name.
+_US_UNITS = {
+    "lengthUnit": {"ft", "in"},
+    "forceUnit": {"lbf", "kip"},
+    "pressureUnit": {"psi", "ksi"},
+    "densityUnit": {"lb/ft3"},
+}
 
 
 def pressure_symbol(token: str) -> str:
@@ -24,6 +35,12 @@ class UnitSettings:
     - ``pressure_unit`` (E, G, yield stress): ``"Pa"``, ``"kPa"``, ``"MPa"``, ``"GPa"``, ``"psi"``, ``"ksi"``
     - ``density_unit``: ``"kg/m3"``, ``"kg/mm3"``, ``"lb/ft3"`` (mass density)
 
+    ``system`` (``"metric"`` or ``"imperial"``) is a label: each number is read in
+    the unit its own field gives. Left out, it is ``"imperial"`` when any unit field
+    is a US unit and ``"metric"`` otherwise. ``system="imperial"`` with every unit
+    metric is refused, as the engine refuses it from 0.2.140: a model in feet and
+    kips would be read in metres and newtons. A partial mismatch warns.
+
     The US units need engine 0.2.137. Whatever the units, ``gravity_factor`` is in
     m/s², nodal masses are in kg and rotation angles in degrees. Library sections
     and ``MaterialLibrary`` presets are SI: a model that uses them must be in m, Pa
@@ -35,7 +52,7 @@ class UnitSettings:
 
     def __init__(
         self,
-        system: str = "metric",
+        system: Optional[str] = None,
         length_unit: str = "m",
         force_unit: str = "N",
         density_unit: str = "kg/m3",
@@ -43,13 +60,46 @@ class UnitSettings:
         pressure_unit: str = "Pa",
         temperature_unit: str = "celsius",
     ):
-        self.system = system
         self.length_unit = length_unit
         self.force_unit = force_unit
         self.density_unit = density_unit
         self.weight_unit = weight_unit
         self.pressure_unit = pressure_unit
         self.temperature_unit = temperature_unit
+        fields = {
+            "lengthUnit": length_unit,
+            "forceUnit": force_unit,
+            "pressureUnit": pressure_unit,
+            "densityUnit": density_unit,
+        }
+        us = {name: token in _US_UNITS[name] for name, token in fields.items()}
+        if system is None:
+            self.system = "imperial" if any(us.values()) else "metric"
+        else:
+            self.system = system
+            self._check_system(fields, us)
+
+    def _check_system(self, fields: dict, us: dict) -> None:
+        if self.system == "imperial":
+            odd = [name for name in fields if not us[name]]
+        elif self.system == "metric":
+            odd = [name for name in fields if us[name]]
+        else:
+            return
+        named = ", ".join(f"{name} {fields[name]}" for name in odd)
+        if self.system == "imperial" and len(odd) == len(fields):
+            raise ValueError(
+                f"UnitSettings(system='imperial'), but {named} are all metric, so every number "
+                "would be read in those units. Give the units the numbers are in (length_unit "
+                "'ft' or 'in', force_unit 'lbf' or 'kip', pressure_unit 'psi' or 'ksi', "
+                "density_unit 'lb/ft3'), or system='metric'."
+            )
+        if odd:
+            warnings.warn(
+                f"UnitSettings(system='{self.system}'), but {named}: each number is read in the "
+                "unit its own field gives, and system is only a label.",
+                stacklevel=3,
+            )
 
     def to_dict(self):
         # weight_unit and temperature_unit stay SDK-side: the solver has no such
@@ -81,7 +131,7 @@ class UnitSettings:
             return default
 
         return cls(
-            system=get("system", default="metric"),
+            system=get("system"),
             length_unit=get("lengthUnit", "length_unit", default="m"),
             force_unit=get("forceUnit", "force_unit", default="N"),
             density_unit=get("densityUnit", "density_unit", default="kg/m3"),
