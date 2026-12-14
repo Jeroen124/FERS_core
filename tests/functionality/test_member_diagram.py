@@ -101,9 +101,9 @@ def test_render_diagram_offsets_by_the_same_values(cantilever):
     scale = 1e-3
     line = result.render_diagram(beam, "Mz", scale=scale)[1][0]
     points = np.asarray(line.points)
-    # Mz is drawn along local z, which is global Z for a beam along X.
+    # Mz goes to its tension side along local y: up, for this hogging cantilever along X.
     for x in (0.0, LENGTH / 2, LENGTH):
-        offset = float(np.interp(x, points[:, 0], points[:, 2]))
+        offset = float(np.interp(x, points[:, 0], points[:, 1]))
         assert offset == pytest.approx(scale * P * (LENGTH - x), abs=1e-9)
 
     bar, bar_result = _bar(1.0)

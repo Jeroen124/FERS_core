@@ -396,27 +396,16 @@ class MemberResult:
 
     @staticmethod
     def _offset_axis(member: Any, component: str) -> "np.ndarray":
-        """Return the local axis to use for diagram offset.
-
-        Maps the force/moment component to an appropriate perpendicular
-        direction in the member's local coordinate system.
-        """
+        """The local axis a positive value is drawn along. Moments go to the tension side: a positive
+        `mz` puts the local +y face in tension and a positive `my` the local -z face."""
         import numpy as _np
 
-        lx, ly, lz = member.local_coordinate_system()
-        key = component.lower()
-        if key in ("my", "m_y"):
-            return _np.asarray(ly, dtype=float)
-        if key in ("mz", "m_z"):
-            return _np.asarray(lz, dtype=float)
-        if key in ("mx", "m_x", "t"):
-            return _np.asarray(lx, dtype=float)
-        if key in ("vy", "fy"):
-            return _np.asarray(ly, dtype=float)
+        _, ly, lz = member.local_coordinate_system()
+        key = component.lower().replace("_", "")
+        if key == "my":
+            return -_np.asarray(lz, dtype=float)
         if key in ("vz", "fz"):
             return _np.asarray(lz, dtype=float)
-        if key in ("n", "fx"):
-            return _np.asarray(ly, dtype=float)
         return _np.asarray(ly, dtype=float)
 
     def plot_diagram(

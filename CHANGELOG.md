@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.71
+
+- `plot_results_2d` and `plot_results_3d` draw a moment on its tension side, both alike and whichever way a member
+  runs. **Moment diagrams can change side.** Both read better: curves follow the shear between stations, values at
+  the ends and peaks in kN·m, a planar structure face on with Y up (`plane="auto"` in 2D).
+
 ## 0.2.70
 
 - `plot_results_2d` and `plot_results_3d` draw member forces with the values of `plot_diagram`: no sign flip at the
