@@ -1414,6 +1414,25 @@ class FERS:
                 raise KeyError(f"{label} '{key}' not found. Available {label.lower()}s: {names(group)}")
         return group[key], key, is_loadcase
 
+    @staticmethod
+    def _member_diagram(
+        results, member_id: int, component: str, num_points: int
+    ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+        """``(x_frac, value)`` of one member's force diagram: the stations ``MemberResult.plot_diagram``
+        draws, filled up with ``num_points`` even fractions."""
+        member_result = (getattr(results, "member_results", None) or {}).get(str(member_id))
+        if member_result is None:
+            return None
+        stations, values = member_result._diagram_values(component.replace("_", ""))
+        stations, values = np.asarray(stations, dtype=float), np.asarray(values, dtype=float)
+        # Keep every station: a point load leaves two at one x_frac (the jump), and a peak between
+        # even fractions would otherwise be cut off.
+        grid = np.linspace(0.0, 1.0, max(2, num_points))
+        grid = grid[~np.isin(grid, stations)]
+        x_frac = np.concatenate([stations, grid])
+        order = np.argsort(x_frac, kind="stable")
+        return x_frac[order], np.concatenate([values, np.interp(grid, stations, values)])[order]
+
     def get_structure_bounds(self):
         """
         Calculate the minimum and maximum coordinates of all nodes in the structure.
@@ -2157,11 +2176,10 @@ class FERS:
         Notes:
             - Deformed centerlines are computed using 'centerline_path_points' in 3D,
             then projected to the chosen plane.
-            - Local bending moments (M_x, M_y, M_z) are read from the results. The
-            diagram is offset within the chosen plane, to the left of the projected
-            member direction for positive values (classic 2D convention).
-            - If a full curve (s vs M) is not available for a member, the method will
-            fall back to a straight line between end moments when possible.
+            - Local bending moments (M_x, M_y, M_z) are read from the results, with the
+            same values as ``MemberResult.plot_diagram``. The diagram is offset within
+            the chosen plane, to the left of the projected member direction for positive
+            values (classic 2D convention).
         """
         import numpy as np
 
@@ -2192,142 +2210,6 @@ class FERS:
             if lower == "yz":
                 return "Y", "Z"
             raise ValueError("plane must be one of 'xy', 'xz', or 'yz'")
-
-        # Result field helpers (aligns with your 3D method)
-        def normalize_key(name: str) -> str:
-            return name.lower().replace("_", "")
-
-        def get_component(container_or_object, requested_name: str):
-            if container_or_object is None:
-                return None
-            candidates = [
-                requested_name,
-                requested_name.replace("_", ""),
-                requested_name.lower(),
-                requested_name.upper(),
-                requested_name.capitalize(),
-                requested_name.replace("_", "").lower(),
-            ]
-            for candidate in candidates:
-                if hasattr(container_or_object, candidate):
-                    return getattr(container_or_object, candidate)
-            if isinstance(container_or_object, dict):
-                for candidate in candidates:
-                    if candidate in container_or_object:
-                        return container_or_object[candidate]
-                for key, value in container_or_object.items():
-                    if normalize_key(key) == normalize_key(requested_name):
-                        return value
-            return None
-
-        def fetch_member_curve(
-            member_identifier: int, component_name: str
-        ) -> Optional[tuple[np.ndarray, np.ndarray]]:
-            # Preferred containers that hold s and M arrays
-            for attribute_name in [
-                "internal_forces_by_member",
-                "member_internal_forces",
-                "line_forces_by_member",
-                "member_line_forces",
-                "element_forces_by_member",
-            ]:
-                container = getattr(chosen_results, attribute_name, None)
-                if container and str(member_identifier) in container:
-                    record = container[str(member_identifier)]
-                    if isinstance(record, dict):
-                        s_values = get_component(record, "s")
-                        m_values = get_component(record, component_name)
-                        if s_values is not None and m_values is not None:
-                            s_values = np.asarray(s_values, dtype=float)
-                            m_values = np.asarray(m_values, dtype=float)
-                            if s_values.size > 1 and s_values.size == m_values.size:
-                                return s_values, m_values
-
-            # Nested under members
-            members_map = getattr(chosen_results, "members", None)
-            if members_map and str(member_identifier) in members_map:
-                member_object = members_map[str(member_identifier)]
-                for nested_name in ["internal_forces", "line_forces"]:
-                    nested = getattr(member_object, nested_name, None)
-                    if nested is not None:
-                        s_values = get_component(nested, "s")
-                        m_values = get_component(nested, component_name)
-                        if s_values is not None and m_values is not None:
-                            s_values = np.asarray(s_values, dtype=float)
-                            m_values = np.asarray(m_values, dtype=float)
-                            if s_values.size > 1 and s_values.size == m_values.size:
-                                return s_values, m_values
-            return None
-
-        def fetch_member_end_forces(
-            member_identifier: int, component_name: str
-        ) -> Optional[tuple[np.ndarray, np.ndarray]]:
-            # Your primary layout
-            container = getattr(chosen_results, "member_results", None)
-            if container and str(member_identifier) in container:
-                record = container[str(member_identifier)]
-                start_forces = (
-                    getattr(record, "start_node_forces", None)
-                    or getattr(record, "start", None)
-                    or getattr(record, "i", None)
-                )
-                end_forces = (
-                    getattr(record, "end_node_forces", None)
-                    or getattr(record, "end", None)
-                    or getattr(record, "j", None)
-                )
-                start_value = get_component(start_forces, component_name)
-                end_value = get_component(end_forces, component_name)
-                if start_value is not None and end_value is not None:
-                    return np.array([0.0, 1.0], dtype=float), np.array(
-                        [float(start_value), float(end_value)], dtype=float
-                    )
-
-            # Other fallback containers
-            for attribute_name in [
-                "member_end_forces",
-                "end_forces_by_member",
-                "member_forces",
-                "element_forces",
-                "elements_end_forces",
-            ]:
-                container = getattr(chosen_results, attribute_name, None)
-                if container and str(member_identifier) in container:
-                    record = container[str(member_identifier)]
-                    if isinstance(record, dict):
-                        start = (
-                            record.get("start")
-                            or record.get("i")
-                            or record.get("node_i")
-                            or record.get("end_i")
-                        )
-                        end = (
-                            record.get("end")
-                            or record.get("j")
-                            or record.get("node_j")
-                            or record.get("end_j")
-                        )
-                        start_value = get_component(start, component_name)
-                        end_value = get_component(end, component_name)
-                        if start_value is None:
-                            for key, value in record.items():
-                                if normalize_key(key).startswith(
-                                    normalize_key(component_name)
-                                ) and normalize_key(key).endswith("i"):
-                                    start_value = float(value)
-                                if normalize_key(key).startswith(
-                                    normalize_key(component_name)
-                                ) and normalize_key(key).endswith("j"):
-                                    end_value = float(value)
-                        if start_value is not None and end_value is not None:
-                            return np.array([0.0, 1.0], dtype=float), np.array(
-                                [float(start_value), float(end_value)], dtype=float
-                            )
-            return None
-
-        def resample_to(num_samples: int, s_values: np.ndarray, y_values: np.ndarray) -> np.ndarray:
-            s_target = np.linspace(0.0, 1.0, num=num_samples)
-            return np.interp(s_target, s_values, y_values)
 
         # Gather node displacements (for deformed centerlines)
         need_displacements = show_deformations or (plot_local_bending_moment is not None)
@@ -2500,22 +2382,15 @@ class FERS:
         # Optional: local bending moment diagrams in the 2D plane
 
         if plot_local_bending_moment is not None:
-            requested_component = str(plot_local_bending_moment)
+            component = str(plot_local_bending_moment)
             all_moment_arrays_abs_maxima: list[float] = []
             per_member_plot_items: list[dict] = []
 
             for member in self.get_all_members():
-                # Try to obtain a curve; otherwise use end forces; otherwise skip
-                curve = fetch_member_curve(member.id, requested_component)
-                if curve is None:
-                    curve = fetch_member_end_forces(member.id, requested_component)
+                curve = self._member_diagram(chosen_results, member.id, component, moment_num_points)
                 if curve is None:
                     continue
-
-                s_values_raw, moment_values_raw = curve
-                moment_values = resample_to(
-                    moment_num_points, np.asarray(s_values_raw, float), np.asarray(moment_values_raw, float)
-                )
+                parameter, moment_values = curve
 
                 # Baseline points along the member projected to the plane
                 start_point_projected = project_xyz_to_plane(
@@ -2524,7 +2399,6 @@ class FERS:
                 end_point_projected = project_xyz_to_plane(
                     member.end_node.X, member.end_node.Y, member.end_node.Z, plane
                 )
-                parameter = np.linspace(0.0, 1.0, moment_num_points)
                 baseline_x = start_point_projected[0] * (1.0 - parameter) + end_point_projected[0] * parameter
                 baseline_y = start_point_projected[1] * (1.0 - parameter) + end_point_projected[1] * parameter
 
@@ -2665,7 +2539,7 @@ class FERS:
                 checkboxes.  ``plot_bending_moment`` is ignored in this mode.
             show_node_values: If True, display displacement values at nodes.
         """
-        chosen, key, _viewing_loadcase = self._pick_result_set(loadcase, loadcombination)
+        chosen, _, _ = self._pick_result_set(loadcase, loadcombination)
 
         # Plotter + global scales
         pv = require("pyvista", "plot")
@@ -2710,32 +2584,6 @@ class FERS:
         moment_unit = f"{force_unit}·{length_unit}"
 
         # Helpers
-        def _normalize_key(s: str) -> str:
-            return str(s).lower().replace("_", "")
-
-        def _get_comp(obj, name: str):
-            if obj is None:
-                return None
-            candidates = [
-                name,
-                name.replace("_", ""),
-                name.lower(),
-                name.upper(),
-                name.capitalize(),
-                name.replace("_", "").lower(),
-            ]
-            for candidate in candidates:
-                if hasattr(obj, candidate):
-                    return getattr(obj, candidate)
-            if isinstance(obj, dict):
-                for candidate in candidates:
-                    if candidate in obj:
-                        return obj[candidate]
-                for key_iter, value_iter in obj.items():
-                    if _normalize_key(key_iter) == _normalize_key(name):
-                        return value_iter
-            return None
-
         def _offset_axis(member: Member, component_name: str) -> np.ndarray:
             """Return the axis along which the diagram is offset.
 
@@ -2778,293 +2626,28 @@ class FERS:
                 return np.asarray(ly, dtype=float)
             return np.asarray(ly, dtype=float)  # fallback
 
-        def _resample(num: int, s: np.ndarray, y: np.ndarray) -> np.ndarray:
-            s_target = np.linspace(0.0, 1.0, num=num)
-            return np.interp(s_target, s, y)
-
-        def _fetch_member_line_curve(member_id: int, comp: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-            for attr_name in [
-                "internal_forces_by_member",
-                "member_internal_forces",
-                "line_forces_by_member",
-                "member_line_forces",
-                "element_forces_by_member",
-            ]:
-                container = getattr(chosen, attr_name, None)
-                if container and str(member_id) in container:
-                    record = container[str(member_id)]
-                    if isinstance(record, dict):
-                        s_vals = _get_comp(record, "s")
-                        m_vals = _get_comp(record, comp)
-                        if s_vals is not None and m_vals is not None:
-                            s_vals = np.asarray(s_vals, dtype=float)
-                            m_vals = np.asarray(m_vals, dtype=float)
-                            if s_vals.size > 1 and s_vals.size == m_vals.size:
-                                return s_vals, m_vals
-
-            members_map = getattr(chosen, "members", None)
-            if members_map and str(member_id) in members_map:
-                member_obj = members_map[str(member_id)]
-                for nested_name in ["internal_forces", "line_forces"]:
-                    nested = getattr(member_obj, nested_name, None)
-                    if nested is not None:
-                        s_vals = _get_comp(nested, "s")
-                        m_vals = _get_comp(nested, comp)
-                        if s_vals is not None and m_vals is not None:
-                            s_vals = np.asarray(s_vals, dtype=float)
-                            m_vals = np.asarray(m_vals, dtype=float)
-                            if s_vals.size > 1 and s_vals.size == m_vals.size:
-                                return s_vals, m_vals
-            return None
-
-        def _fetch_member_end_forces(member_id: int, comp: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-            container = getattr(chosen, "member_results", None)
-            if container and str(member_id) in container:
-                rec = container[str(member_id)]
-                start_forces = (
-                    getattr(rec, "start_node_forces", None)
-                    or getattr(rec, "start", None)
-                    or getattr(rec, "i", None)
+        def _diagram_path(member: Member, comp: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+            """Points along the member (or its deformed centerline) and the diagram value at each."""
+            curve = self._member_diagram(chosen, member.id, comp, moment_num_points)
+            if curve is None:
+                return None
+            x_frac, values = curve
+            if diagram_on_deformed_centerline:
+                d0, r0 = node_displacements.get(member.start_node.id, (np.zeros(3), np.zeros(3)))
+                d1, r1 = node_displacements.get(member.end_node.id, (np.zeros(3), np.zeros(3)))
+                _, deformed = centerline_path_points(
+                    member, d0, r0, d1, r1, moment_num_points, displacement_scale
                 )
-                end_forces = (
-                    getattr(rec, "end_node_forces", None)
-                    or getattr(rec, "end", None)
-                    or getattr(rec, "j", None)
-                )
-                start_val = _get_comp(start_forces, comp)
-                end_val = _get_comp(end_forces, comp)
-                if start_val is not None and end_val is not None:
-                    s_vals = np.array([0.0, 1.0], dtype=float)
-                    m_vals = np.array([float(start_val), float(end_val)], dtype=float)
-                    return s_vals, m_vals
-
-            for attr_name in [
-                "member_end_forces",
-                "end_forces_by_member",
-                "member_forces",
-                "element_forces",
-                "elements_end_forces",
-            ]:
-                cont = getattr(chosen, attr_name, None)
-                if cont and str(member_id) in cont:
-                    rec = cont[str(member_id)]
-                    start = (
-                        rec.get("start") or rec.get("i") or rec.get("node_i") or rec.get("end_i")
-                        if isinstance(rec, dict)
-                        else None
-                    )
-                    end = (
-                        rec.get("end") or rec.get("j") or rec.get("node_j") or rec.get("end_j")
-                        if isinstance(rec, dict)
-                        else None
-                    )
-                    start_val = _get_comp(start, comp)
-                    end_val = _get_comp(end, comp)
-                    if start_val is None and isinstance(rec, dict):
-                        for k, v in rec.items():
-                            key_norm = _normalize_key(k)
-                            pm_norm = _normalize_key(comp)
-                            if key_norm.startswith(pm_norm) and key_norm.endswith("i"):
-                                start_val = float(v)
-                            if key_norm.startswith(pm_norm) and key_norm.endswith("j"):
-                                end_val = float(v)
-                    if start_val is not None and end_val is not None:
-                        s_vals = np.array([0.0, 1.0], dtype=float)
-                        m_vals = np.array([float(start_val), float(end_val)], dtype=float)
-                        return s_vals, m_vals
-            return None
-
-        def _fallback_single_cantilever(member: Member, comp: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-            if len(self.get_all_members()) != 1:
-                return None
-            start_is_supported = getattr(member.start_node, "nodal_support", None) is not None
-            end_is_supported = getattr(member.end_node, "nodal_support", None) is not None
-            if not (start_is_supported ^ end_is_supported):
-                return None
-            reactions = getattr(chosen, "reaction_nodes", {}) or {}
-            if not reactions:
-                return None
-            supported_node_id = member.start_node.id if start_is_supported else member.end_node.id
-            rec = reactions.get(str(supported_node_id))
-            if not rec or getattr(rec, "nodal_forces", None) is None:
-                return None
-            val = _get_comp(rec.nodal_forces, comp)
-            if not isinstance(val, (int, float)):
-                return None
-            if start_is_supported:
-                return np.array([0.0, 1.0], float), np.array([float(val), 0.0], float)
+                spline = np.asarray(pv.Spline(deformed, moment_num_points).points, dtype=float)
+                spline[0] = deformed[0]
+                spline[-1] = deformed[-1]
+                along = np.linspace(0.0, 1.0, len(spline))
+                path = np.column_stack([np.interp(x_frac, along, spline[:, k]) for k in range(3)])
             else:
-                return np.array([0.0, 1.0], float), np.array([0.0, float(val)], float)
-
-        # Distributed-load enrichment helpers
-        def _get_member_distributed_loads(member_id: int):
-            """Return [(DistributedLoad, factor), ...] for this member."""
-            pairs = []
-            if _viewing_loadcase:
-                for lc in self.get_all_load_cases():
-                    if lc.name == key or str(lc.id) == str(key):
-                        for dl in lc.distributed_loads:
-                            mid = dl.member.id if hasattr(dl.member, "id") else dl.member
-                            if int(mid) == int(member_id):
-                                pairs.append((dl, 1.0))
-                        break
-            else:
-                for combo in self.load_combinations:
-                    if combo.name == key or str(combo.id) == str(key):
-                        for lc_obj, factor in combo.load_cases_factors.items():
-                            for dl in lc_obj.distributed_loads:
-                                mid = dl.member.id if hasattr(dl.member, "id") else dl.member
-                                if int(mid) == int(member_id):
-                                    pairs.append((dl, factor))
-                        break
-            return pairs
-
-        def _get_all_start_end_forces(member_id: int):
-            """Return (start_dict, end_dict) with all 6 force components, or None."""
-            container = getattr(chosen, "member_results", None)
-            if not container or str(member_id) not in container:
-                return None
-            rec = container[str(member_id)]
-            sf = (
-                getattr(rec, "start_node_forces", None)
-                or getattr(rec, "start", None)
-                or getattr(rec, "i", None)
-            )
-            ef = getattr(rec, "end_node_forces", None) or getattr(rec, "end", None) or getattr(rec, "j", None)
-            if sf is None or ef is None:
-                return None
-            start = {}
-            end = {}
-            for c in ("fx", "fy", "fz", "mx", "my", "mz"):
-                sv = _get_comp(sf, c)
-                ev = _get_comp(ef, c)
-                if sv is None or ev is None:
-                    return None
-                start[c] = float(sv)
-                end[c] = float(ev)
-            return start, end
-
-        def _enrich_with_loads(
-            member, comp: str, s_raw: np.ndarray, m_raw: np.ndarray, n_pts: int
-        ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-            """Reconstruct internal-force curve using section-cut equilibrium.
-
-            If the member has distributed loads, the linear interpolation
-            between the two end values is replaced by the analytically
-            correct curve (parabolic for uniform loads, cubic for
-            triangular, etc.).  Returns ``None`` when no enrichment is
-            needed (no distributed loads, or data unavailable).
-            """
-            if len(s_raw) != 2:
-                return None  # already has intermediate data
-            dl_pairs = _get_member_distributed_loads(member.id)
-            if not dl_pairs:
-                return None  # no distributed loads → linear is correct
-            forces = _get_all_start_end_forces(member.id)
-            if forces is None:
-                return None
-            sf, _ = forces
-
-            # Member geometry (global)
-            d = np.array(
-                [
-                    member.end_node.X - member.start_node.X,
-                    member.end_node.Y - member.start_node.Y,
-                    member.end_node.Z - member.start_node.Z,
-                ],
-                dtype=float,
-            )
-            L = float(np.linalg.norm(d))
-            if L < 1e-12:
-                return None
-
-            s_arr = np.linspace(0.0, 1.0, n_pts)
-            values = np.zeros(n_pts, dtype=float)
-            comp_lower = comp.lower().replace("_", "")
-
-            # Map component to the equilibrium formula
-            # Forces:  f_comp(s) = f_start + sum_loads integral
-            # Moments: m_comp(s) = m_start + s*K_f + sum_loads C*integral
-            is_force = comp_lower in ("fx", "fy", "fz", "n")
-            is_moment = comp_lower in ("mx", "my", "mz")
-
-            # Determine the global axis index for force components
-            _force_axis = {"fx": 0, "n": 0, "fy": 1, "fz": 2}
-            # Determine moment cross-coupling coefficients
-            # Mz = r_x*Fy - r_y*Fx, where r = -s*d
-            _moment_coeff = {
-                "mz": {
-                    "k_force": d[1] * sf["fx"] - d[0] * sf["fy"],
-                    "cross": lambda dl_dir: d[0] * dl_dir[1] - d[1] * dl_dir[0],
-                },
-                "my": {
-                    "k_force": d[2] * sf["fx"] - d[0] * sf["fz"],
-                    "cross": lambda dl_dir: d[0] * dl_dir[2] - d[2] * dl_dir[0],
-                },
-                "mx": {
-                    "k_force": d[2] * sf["fy"] - d[1] * sf["fz"],
-                    "cross": lambda dl_dir: d[1] * dl_dir[2] - d[2] * dl_dir[1],
-                },
-            }
-
-            if is_force:
-                ax = _force_axis.get(comp_lower)
-                if ax is None:
-                    return None
-                f_start = sf[comp_lower] if comp_lower != "n" else sf["fx"]
-                for i, s in enumerate(s_arr):
-                    val = f_start
-                    for dl, factor in dl_pairs:
-                        val += factor * _dl_force_integral(dl, L, s, ax)
-                    values[i] = val
-            elif is_moment:
-                mc = _moment_coeff.get(comp_lower)
-                if mc is None:
-                    return None
-                m_start = sf[comp_lower]
-                k_f = mc["k_force"]
-                for i, s in enumerate(s_arr):
-                    val = m_start + s * k_f
-                    for dl, factor in dl_pairs:
-                        C = mc["cross"](dl.direction)
-                        val += factor * C * _dl_moment_integral(dl, L, s)
-                    values[i] = val
-            else:
-                return None  # unknown component
-
-            return s_arr, values
-
-        def _dl_force_integral(dl, L: float, s: float, axis: int) -> float:
-            """∫₀^min(b,s) w(t)·dir[axis]·L dt  (force accumulation)."""
-            a, b = dl.start_frac, dl.end_frac
-            u = min(b, s)
-            if u <= a:
-                return 0.0
-            span = b - a
-            if span < 1e-14:
-                return 0.0
-            w1, w2 = dl.magnitude, dl.end_magnitude
-            du = u - a
-            integral = w1 * du + (w2 - w1) / span * du**2 / 2.0
-            return dl.direction[axis] * L * integral
-
-        def _dl_moment_integral(dl, L: float, s: float) -> float:
-            """∫_a^min(b,s) (t − s)·w(t)·L dt  (moment contribution)."""
-            a, b = dl.start_frac, dl.end_frac
-            u = min(b, s)
-            if u <= a:
-                return 0.0
-            span = b - a
-            if span < 1e-14:
-                return 0.0
-            w1, w2 = dl.magnitude, dl.end_magnitude
-            du = u - a
-            d2 = u**2 - a**2
-            d3 = u**3 - a**3
-            alpha = (w2 - w1) / span
-            term1 = w1 * (d2 / 2.0 - s * du)
-            term2 = alpha * (d3 / 3.0 - (a + s) * d2 / 2.0 + a * s * du)
-            return L * (term1 + term2)
+                p0 = np.array([member.start_node.X, member.start_node.Y, member.start_node.Z], dtype=float)
+                p1 = np.array([member.end_node.X, member.end_node.Y, member.end_node.Z], dtype=float)
+                path = p0[None, :] * (1.0 - x_frac[:, None]) + p1[None, :] * x_frac[:, None]
+            return path, values
 
         def _plot_reactions():
             if not show_reactions:
@@ -3336,59 +2919,18 @@ class FERS:
             peak_abs_by_member: dict[int, float] = {}
 
             for member in self.get_all_members():
-                curve = _fetch_member_line_curve(member.id, plot_bending_moment)
-                if curve is None:
-                    curve = _fetch_member_end_forces(member.id, plot_bending_moment)
-                if curve is None:
-                    curve = _fallback_single_cantilever(member, plot_bending_moment)
-                if curve is None:
+                diagram = _diagram_path(member, plot_bending_moment)
+                if diagram is None:
                     continue
-
-                s_raw, m_raw = curve
-                enriched = _enrich_with_loads(
-                    member,
-                    plot_bending_moment,
-                    np.asarray(s_raw, float),
-                    np.asarray(m_raw, float),
-                    moment_num_points,
-                )
-                if enriched is not None:
-                    s_raw, m_raw = enriched
-                m_resampled = _resample(moment_num_points, np.asarray(s_raw, float), np.asarray(m_raw, float))
-
-                if diagram_on_deformed_centerline:
-                    d0_gl, r0_gl = node_displacements.get(member.start_node.id, (np.zeros(3), np.zeros(3)))
-                    d1_gl, r1_gl = node_displacements.get(member.end_node.id, (np.zeros(3), np.zeros(3)))
-                    _, def_curve = centerline_path_points(
-                        member,
-                        d0_gl,
-                        r0_gl,
-                        d1_gl,
-                        r1_gl,
-                        moment_num_points,
-                        displacement_scale,
-                    )
-                    path_points = np.ascontiguousarray(
-                        pv.Spline(def_curve, moment_num_points).points,
-                        dtype=float,
-                    )
-                    path_points[0] = def_curve[0]
-                    path_points[-1] = def_curve[-1]
-                else:
-                    p0 = np.array(
-                        [member.start_node.X, member.start_node.Y, member.start_node.Z], dtype=float
-                    )
-                    p1 = np.array([member.end_node.X, member.end_node.Y, member.end_node.Z], dtype=float)
-                    t = np.linspace(0.0, 1.0, moment_num_points)[:, None]
-                    path_points = p0[None, :] * (1.0 - t) + p1[None, :] * t
+                path_points, m_resampled = diagram
 
                 axis = _offset_axis(member, plot_bending_moment)
 
                 poly = pv.PolyData(path_points.copy())
                 poly.lines = np.hstack(
                     [
-                        np.array([moment_num_points], dtype=np.int32),
-                        np.arange(moment_num_points, dtype=np.int32),
+                        np.array([len(path_points)], dtype=np.int32),
+                        np.arange(len(path_points), dtype=np.int32),
                     ]
                 )
                 diagram_polys.append(poly)
@@ -3706,55 +3248,17 @@ class FERS:
             off_axes = []
 
             for member in self.get_all_members():
-                curve = _fetch_member_line_curve(member.id, comp)
-                if curve is None:
-                    curve = _fetch_member_end_forces(member.id, comp)
-                if curve is None:
-                    curve = _fallback_single_cantilever(member, comp)
-                if curve is None:
+                diagram = _diagram_path(member, comp)
+                if diagram is None:
                     continue
-
-                s_raw, m_raw = curve
-                enriched = _enrich_with_loads(
-                    member,
-                    comp,
-                    np.asarray(s_raw, float),
-                    np.asarray(m_raw, float),
-                    moment_num_points,
-                )
-                if enriched is not None:
-                    s_raw, m_raw = enriched
-                m_resampled = _resample(moment_num_points, np.asarray(s_raw, float), np.asarray(m_raw, float))
-
-                if diagram_on_deformed_centerline:
-                    d0, r0 = node_displacements.get(member.start_node.id, (np.zeros(3), np.zeros(3)))
-                    d1, r1 = node_displacements.get(member.end_node.id, (np.zeros(3), np.zeros(3)))
-                    _, dc = centerline_path_points(
-                        member,
-                        d0,
-                        r0,
-                        d1,
-                        r1,
-                        moment_num_points,
-                        displacement_scale,
-                    )
-                    pp = np.ascontiguousarray(pv.Spline(dc, moment_num_points).points, dtype=float)
-                    pp[0] = dc[0]
-                    pp[-1] = dc[-1]
-                else:
-                    p0 = np.array(
-                        [member.start_node.X, member.start_node.Y, member.start_node.Z], dtype=float
-                    )
-                    p1 = np.array([member.end_node.X, member.end_node.Y, member.end_node.Z], dtype=float)
-                    t = np.linspace(0.0, 1.0, moment_num_points)[:, None]
-                    pp = p0[None, :] * (1.0 - t) + p1[None, :] * t
+                pp, m_resampled = diagram
 
                 axis = _offset_axis(member, comp)
                 poly = pv.PolyData(pp.copy())
                 poly.lines = np.hstack(
                     [
-                        np.array([moment_num_points], dtype=np.int32),
-                        np.arange(moment_num_points, dtype=np.int32),
+                        np.array([len(pp)], dtype=np.int32),
+                        np.arange(len(pp), dtype=np.int32),
                     ]
                 )
                 polys.append(poly)
@@ -3819,7 +3323,7 @@ class FERS:
 
         # Internal-force diagram layers
         _diagram_defs = [
-            ("N (Axial)", "fx", "#E65100"),
+            ("N (Axial)", "N", "#E65100"),
             ("Vy (Shear)", "fy", "#1B5E20"),
             ("Vz (Shear)", "fz", "#0D47A1"),
             ("Mx (Torsion)", "mx", "#FF6F00"),
