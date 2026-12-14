@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.74
+
+- Section factories mesh a profile alike in m, mm and in: a section in mm builds in under a second, not over a minute,
+  and is no longer turned 90° to principal axes. **Meshed values move slightly**: J by up to -1.7% in m (catalogue
+  too) and +0.7% in in, shear areas by up to 1.2%, i_w by 0.3%; area, I and moduli do not move.
+
 ## 0.2.73
 
 - Engine 0.2.139: a buckling analysis finds lateral torsional buckling, so **α_cr can drop** for a beam free to twist;
