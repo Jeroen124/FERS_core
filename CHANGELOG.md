@@ -1,10 +1,16 @@
 # Changelog
 
-## 0.2.69
+## 0.2.70
 
 - `plot_results_2d` and `plot_results_3d` draw member forces with the values of `plot_diagram`: no sign flip at the
   member's end, and the curve runs through every station the solver gives. The interactive `N` layer is tension
   positive.
+
+## 0.2.69
+
+- `create_ipe_section`, `create_he` and `create_welded_i_section` take `length_unit`, the model's lengthUnit (default m):
+  Table 6.2 picks the buckling curve by flange thickness in mm, and a section in mm or in got a lower curve than it
+  should. **A model in another unit than m refuses such a section made without it.**
 
 ## 0.2.68
 

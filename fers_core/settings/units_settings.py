@@ -8,6 +8,8 @@ PRESSURE_TO_PA = {
     "ksi": 4448.2216152605 / 0.0254**2,
 }
 
+LENGTH_TO_M = {"mm": 1.0e-3, "cm": 1.0e-2, "m": 1.0, "in": 0.0254, "ft": 0.3048}
+
 
 def pressure_symbol(token: str) -> str:
     """The engine's symbol for a pressureUnit token: it also reads pa, kpa, mpa and gpa."""
@@ -26,7 +28,9 @@ class UnitSettings:
     m/s², nodal masses are in kg and rotation angles in degrees. Library sections
     and ``MaterialLibrary`` presets are SI: a model that uses them must be in m, Pa
     and kg/m3. A ``Material`` in other units than Pa takes ``pressure_unit``, so the
-    section factories read its yield stress right when they classify a section.
+    section factories read its yield stress right when they classify a section. The
+    I-section factories take ``length_unit``: their buckling curves depend on the
+    flange thickness in mm.
     """
 
     def __init__(
@@ -92,7 +96,8 @@ class UnitSettings:
         """Raise ValueError if a section or material is in other units than the model:
         a library section or ``MaterialLibrary`` preset (SI), a ``Material`` whose
         ``pressure_unit`` differs, or a section a factory classified with its
-        material's yield stress read in another unit."""
+        material's yield stress read in another unit, or given its buckling curves for
+        dimensions in another length unit."""
         pressure = pressure_symbol(self.pressure_unit)
         for section in sections:
             if section.si_library and self.length_unit != "m":
@@ -121,4 +126,11 @@ class UnitSettings:
                     f"Section '{section.name}' was classified with its material's yield stress read "
                     f"in {read_in}; this model's pressureUnit is '{self.pressure_unit}'. Create the "
                     f"Material with pressure_unit='{pressure}', then the section."
+                )
+            curves_in = section.curve_length_unit
+            if curves_in is not None and curves_in != self.length_unit:
+                raise ValueError(
+                    f"Section '{section.name}' got its buckling curves for dimensions in {curves_in}; "
+                    f"this model's lengthUnit is '{self.length_unit}'. Create the section with "
+                    f"length_unit='{self.length_unit}'."
                 )
