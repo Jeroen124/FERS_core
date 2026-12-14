@@ -15,7 +15,7 @@ from .components import (
     _normalize_enum,
     normalize_plate_behavior,
 )
-from .mesh import triangulate_surface_polygon
+from .mesh import densified_ring, triangulate_surface_polygon
 
 if TYPE_CHECKING:
     from .plate import PlateElement
@@ -44,6 +44,12 @@ class PlateSurface:
     The outer boundary references model nodes by id (counter-clockwise). The
     solver meshes the surface into ``PlateElement``s; a local mesher
     (:meth:`generate_plate_elements`) is also provided for client-side meshing.
+
+    ``mesh_group_id``: surfaces with the same group share the mesh nodes along the
+    edges they have in common, so meshes of different sizes still join along the
+    whole edge (engine >= 0.2.140, and :meth:`FERS.generate_plate_meshes`). Two
+    surfaces outside one group whose edge nodes do not match are joined at the
+    shared nodes only, which makes them too soft there: both meshers warn.
     """
 
     _plate_surface_counter = 1
@@ -64,6 +70,7 @@ class PlateSurface:
         name: Optional[str] = None,
         classification: Optional[str] = None,
         local_x_direction: Optional[tuple[float, float, float]] = None,
+        # Surfaces with one group share the nodes along their common edges (engine >= 0.2.140).
         mesh_group_id: Optional[int] = None,
         generated_plate_element_ids: Optional[list[int]] = None,
         id: Optional[int] = None,
@@ -179,17 +186,27 @@ class PlateSurface:
         )
         return surface
 
+    def boundary_points(self) -> list[tuple[float, float, float]]:
+        """The points on this surface's boundary that its mesh has: the corners and the edge divisions."""
+        target_size = self.mesh.target_size if self.mesh is not None else None
+        return densified_ring([(node.X, node.Y, node.Z) for node in self.boundary_nodes], target_size)
+
     def generate_plate_elements(
         self,
         *,
         next_element_id: int = 1,
         next_node_id: int = 1,
+        edge_points=(),
+        node_cache: Optional[dict] = None,
     ) -> tuple[list["PlateElement"], int, int]:
         """
         Triangulate the surface into ``PlateElement``s (client-side meshing).
 
         Reuses the existing boundary nodes where a generated vertex coincides
-        with one, and creates interior nodes as needed.
+        with one, and creates interior nodes as needed. ``edge_points`` that lie
+        inside an edge go on it (a neighbour's edge nodes, see
+        :meth:`FERS.generate_plate_meshes`); ``node_cache``, keyed by coordinates
+        rounded to 9 decimals, shares nodes between surfaces.
         """
         from .plate import PlateElement
 
@@ -197,9 +214,11 @@ class PlateSurface:
         triangles = triangulate_surface_polygon(
             [(node.X, node.Y, node.Z) for node in self.boundary_nodes],
             mesh_size=target_size,
+            edge_points=edge_points,
         )
 
-        node_cache: dict[tuple[float, float, float], Node] = {}
+        if node_cache is None:
+            node_cache = {}
         for node in self.boundary_nodes:
             node_cache[(round(node.X, 9), round(node.Y, 9), round(node.Z, 9))] = node
 

@@ -1723,16 +1723,49 @@ class FERS:
         return list(by_id.keys()) if ids_only else list(by_id.values())
 
     def generate_plate_meshes(self) -> list[PlateElement]:
-        """Client-side meshing: triangulate every plate surface into plate elements."""
+        """Client-side meshing: triangulate every plate surface into plate elements.
+
+        As the engine meshes: a point at a node's coordinates is that node, for every
+        surface, and surfaces that share a ``mesh_group_id`` take each other's edge
+        points, so their meshes join along the whole edge. Surfaces outside one group
+        whose edge points do not match warn (hanging nodes).
+        """
+        from ..plates.mesh import points_inside_edges
+
         retained_plates = [plate for plate in self.plates if plate.source_surface_id is None]
         next_element_id = max([plate.id for plate in retained_plates], default=0) + 1
         next_node_id = max([node.id for node in self.get_all_nodes()], default=0) + 1
+        node_cache = {(round(n.X, 9), round(n.Y, 9), round(n.Z, 9)): n for n in self.get_all_nodes()}
+
+        surfaces = list(self.plate_surfaces)
+        rings = {s.id: s.boundary_points() for s in surfaces}
+
+        def grouped(a, b) -> bool:
+            return a is not b and a.mesh_group_id is not None and a.mesh_group_id == b.mesh_group_id
+
+        hanging = []
+        for s in surfaces:
+            for t in surfaces:
+                if t is not s and not grouped(s, t):
+                    count = len(points_inside_edges(rings[s.id], rings[t.id]))
+                    if count:
+                        hanging.append(f"{count} of surface {t.id} on an edge of surface {s.id}")
+        if hanging:
+            warnings.warn(
+                "Plate surfaces meet along an edge where mesh points of one have no partner in the "
+                f"other ({'; '.join(hanging)}): they are joined at the shared points only, which "
+                "makes the plates too soft there. Give them the same mesh_group_id.",
+                stacklevel=2,
+            )
 
         generated_plates: list[PlateElement] = []
-        for plate_surface in self.plate_surfaces:
+        for plate_surface in surfaces:
+            mates = [p for t in surfaces if grouped(plate_surface, t) for p in rings[t.id]]
             elements, next_element_id, next_node_id = plate_surface.generate_plate_elements(
                 next_element_id=next_element_id,
                 next_node_id=next_node_id,
+                edge_points=mates,
+                node_cache=node_cache,
             )
             generated_plates.extend(elements)
 
