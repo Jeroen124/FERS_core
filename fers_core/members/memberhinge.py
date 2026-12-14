@@ -1,10 +1,23 @@
 from __future__ import annotations
 
+import re
+import warnings
 from typing import Optional
 
 from ..supports.stiffness_curve import StiffnessCurveConfig
 from .moment_rotation import MomentRotationCurve
 from .releaseaxes import ReleaseAxes
+
+
+def _label_kind(label: str) -> str:
+    """'pin' or 'rigid' where the label's first word says so, as the engine reads it."""
+    words = re.findall(r"[A-Za-z0-9]+", label or "")
+    first = words[0].lower() if words else ""
+    if first in ("pinned", "pin", "hinged"):
+        return "pin"
+    if first in ("rigid", "fixed"):
+        return "rigid"
+    return ""
 
 
 class MemberHinge:
@@ -45,6 +58,13 @@ class MemberHinge:
         capacities, and optional non-linear stiffness curves per DOF.
 
         Args:
+            hinge_type: A label. Each DOF is set by its own release value: ``None`` is
+                rigid, ``0`` free, above ``0`` a spring. A label whose first word is
+                ``pinned``, ``pin`` or ``hinged``, given with no release value, curve
+                or diagram, makes the pin it names: ``rotational_release_my`` and
+                ``_mz`` 0, with a warning (the engine does the same from 0.2.140). A
+                pin label that frees neither bending rotation, or a ``rigid``/``fixed``
+                label with a release of 0, warns: the values decide.
             translational_release_vx: Translational Spring Constant X.
             translational_release_vy: Translational Spring Constant Y.
             translational_release_vz: Translational Spring Constant Z.
@@ -117,6 +137,60 @@ class MemberHinge:
         self.moment_rotation_my = moment_rotation_my
         self.moment_rotation_mz = moment_rotation_mz
         self.rotation_axes = rotation_axes
+        self._apply_label()
+
+    def _apply_label(self) -> None:
+        kind = _label_kind(self.hinge_type)
+        releases = [
+            self.translational_release_vx,
+            self.translational_release_vy,
+            self.translational_release_vz,
+            self.rotational_release_mx,
+            self.rotational_release_my,
+            self.rotational_release_mz,
+            self.rotational_release_warp,
+        ]
+        curves = [
+            self.stiffness_curve_vx,
+            self.stiffness_curve_vy,
+            self.stiffness_curve_vz,
+            self.stiffness_curve_mx,
+            self.stiffness_curve_my,
+            self.stiffness_curve_mz,
+            self.moment_rotation_mx,
+            self.moment_rotation_my,
+            self.moment_rotation_mz,
+        ]
+        if all(v is None for v in releases + curves):
+            if kind == "pin":
+                self.rotational_release_my = 0.0
+                self.rotational_release_mz = 0.0
+                warnings.warn(
+                    f"MemberHinge {self.id} ({self.hinge_type!r}) gives no release value: it is "
+                    "made the pin its label names, rotational_release_my and rotational_release_mz "
+                    "0 (free). Give them to say so.",
+                    stacklevel=3,
+                )
+            return
+        bending_free = (
+            self.rotational_release_my == 0.0
+            or self.rotational_release_mz == 0.0
+            or self.moment_rotation_my is not None
+            or self.moment_rotation_mz is not None
+        )
+        if kind == "pin" and not bending_free:
+            warnings.warn(
+                f"MemberHinge {self.id} ({self.hinge_type!r}) frees neither rotational_release_my "
+                "nor rotational_release_mz: it is solved by its values, not its label (None is "
+                "rigid, 0 free, above 0 a spring).",
+                stacklevel=3,
+            )
+        elif kind == "rigid" and any(v == 0.0 for v in releases):
+            warnings.warn(
+                f"MemberHinge {self.id} ({self.hinge_type!r}) frees a release of 0: it is solved by "
+                "its values, not its label.",
+                stacklevel=3,
+            )
 
     @classmethod
     def reset_counter(cls):

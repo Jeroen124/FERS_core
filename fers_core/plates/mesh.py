@@ -13,13 +13,19 @@ def triangulate_surface_polygon(
     polygon: Iterable[Point3],
     *,
     mesh_size: float | None = None,
+    edge_points: Iterable[Point3] = (),
 ) -> List[List[Point3]]:
+    """Triangulate a planar polygon, its edges divided to ``mesh_size``.
+
+    Each of ``edge_points`` that lies inside an edge is put on it too: a
+    neighbour's edge nodes, so that the two meshes share them.
+    """
     vertices = _remove_duplicate_tail([_coerce_point3(vertex) for vertex in polygon])
     if len(vertices) < 3:
         raise ValueError("PlateSurface requires at least three vertices.")
 
     origin, axis_u, axis_v, normal = _build_plane_basis(vertices)
-    densified = _densify_edges(vertices, mesh_size)
+    densified = insert_edge_points(_densify_edges(vertices, mesh_size), edge_points)
     vertices_2d = [_project_to_2d(point, origin, axis_u, axis_v) for point in densified]
 
     if _signed_area(vertices_2d) < 0.0:
@@ -29,6 +35,56 @@ def triangulate_surface_polygon(
 
     triangles = _ear_clip(vertices_2d)
     return [[densified[i], densified[j], densified[k]] for i, j, k in triangles]
+
+
+def densified_ring(polygon: Iterable[Point3], mesh_size: float | None = None) -> List[Point3]:
+    """The polygon's ring with its edges divided to ``mesh_size``: the boundary points of its mesh."""
+    vertices = _remove_duplicate_tail([_coerce_point3(vertex) for vertex in polygon])
+    return _densify_edges(vertices, mesh_size)
+
+
+def _inside_edge(point: Point3, a: Point3, b: Point3, tol: float) -> float | None:
+    """Where ``point`` lies inside the edge a-b, as a fraction of it, or None."""
+    edge = _sub3(b, a)
+    length = _norm3(edge)
+    if length <= 0.0:
+        return None
+    t = _dot3(_sub3(point, a), edge) / (length * length)
+    if t * length <= tol or (1.0 - t) * length <= tol:
+        return None
+    foot = (a[0] + t * edge[0], a[1] + t * edge[1], a[2] + t * edge[2])
+    return t if _distance3(point, foot) <= tol else None
+
+
+def points_inside_edges(ring: Sequence[Point3], points: Iterable[Point3]) -> List[Point3]:
+    """The points that lie inside an edge of ``ring`` and are not one of its vertices."""
+    tol = 1.0e-9 * max(1.0, max((_distance3(ring[0], p) for p in ring), default=1.0))
+    found = []
+    for point in points:
+        if any(_distance3(point, q) <= tol for q in ring):
+            continue
+        n = len(ring)
+        if any(_inside_edge(point, ring[i], ring[(i + 1) % n], tol) is not None for i in range(n)):
+            found.append(point)
+    return found
+
+
+def insert_edge_points(ring: List[Point3], points: Iterable[Point3]) -> List[Point3]:
+    """``ring`` with each of ``points`` that lies inside one of its edges put on that edge."""
+    inside = points_inside_edges(ring, points)
+    if not inside:
+        return ring
+    tol = 1.0e-9 * max(1.0, max((_distance3(ring[0], p) for p in ring), default=1.0))
+    out: List[Point3] = []
+    n = len(ring)
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        out.append(a)
+        on = sorted((t, p) for p in inside if (t := _inside_edge(p, a, b, tol)) is not None)
+        for t, p in on:
+            if _distance3(p, out[-1]) > tol:
+                out.append(p)
+    return out
 
 
 def _coerce_point3(point: Sequence[float]) -> Point3:
