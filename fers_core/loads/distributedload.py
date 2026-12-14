@@ -1,7 +1,16 @@
 # distributed_load.py
-from typing import Optional, Dict, Any, Tuple
+from typing import Optional, Dict, Any, Sequence, Tuple
 from ..members.member import Member
 from ..loads.loadcase import LoadCase
+
+
+def load_offset(offset: Optional[Sequence[float]]) -> Optional[Tuple[float, float]]:
+    if offset is None:
+        return None
+    pair = tuple(float(v) for v in offset)
+    if len(pair) != 2:
+        raise ValueError(f"offset is (y, z) from the member's axis: got {offset!r}")
+    return pair
 
 
 class DistributedLoad:
@@ -23,6 +32,9 @@ class DistributedLoad:
             global coordinate system.
         start_frac (float): The start position along the member's length as a fraction (default 0.0).
         end_frac (float): The end position along the member's length as a fraction (default 1.0).
+        offset (Tuple[float, float] | None): Where the load acts in the cross-section, ``(y, z)`` from the
+            member's axis along its local axes, in length units (engine >= 0.2.139). A solve carries the
+            load to the axis with its torque; a buckling analysis counts its height above the shear centre.
     """
 
     _distributed_load_counter = 1
@@ -41,6 +53,7 @@ class DistributedLoad:
         start_frac: float = 0.0,
         end_frac: float = 1.0,
         id: Optional[int] = None,
+        offset: Optional[Tuple[float, float]] = None,
     ) -> None:
         """
         Initialize a distributed load along a member.
@@ -76,6 +89,7 @@ class DistributedLoad:
         self.direction = direction
         self.start_frac = start_frac
         self.end_frac = end_frac
+        self.offset = load_offset(offset)
 
         self.load_case.add_distributed_load(self)
 
@@ -83,7 +97,7 @@ class DistributedLoad:
         """
         Serialize the distributed load into a dictionary for JSON output.
         """
-        return {
+        data = {
             "id": self.id,
             "member": self.member.id,
             "magnitude": self.magnitude,
@@ -92,6 +106,9 @@ class DistributedLoad:
             "start_frac": self.start_frac,
             "end_frac": self.end_frac,
         }
+        if self.offset is not None:
+            data["offset"] = list(self.offset)
+        return data
 
     @classmethod
     def from_dict(
@@ -124,6 +141,7 @@ class DistributedLoad:
             start_frac=start_frac,
             end_frac=end_frac,
             id=load_id,
+            offset=data.get("offset"),
         )
 
         if load_id is not None and load_id >= cls._distributed_load_counter:
