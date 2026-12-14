@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.72
+
+- `NodalLoad(load_type="moment")` returns a `NodalMoment`, so the moment reaches the rotations. It was written as a
+  nodal load, which the engine applied as a force of the same number. An unknown `load_type` is refused.
+
 ## 0.2.71
 
 - `plot_results_2d` and `plot_results_3d` draw a moment on its tension side, both alike and whichever way a member

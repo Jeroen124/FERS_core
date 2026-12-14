@@ -1,11 +1,26 @@
 from typing import Dict, Any
 
 from fers_core.loads.loadcase import LoadCase
+from fers_core.loads.nodalmoment import NodalMoment
 from fers_core.nodes.node import Node
+
+
+def _load_kind(load_type) -> str:
+    kind = getattr(load_type, "value", load_type)
+    if kind not in ("force", "moment"):
+        raise ValueError(f"NodalLoad: load_type must be 'force' or 'moment', not {load_type!r}.")
+    return kind
 
 
 class NodalLoad:
     _nodal_load_counter = 1
+
+    # Defaults, because copy and pickle call __new__ without arguments.
+    def __new__(cls, node=None, load_case=None, magnitude=0.0, direction=None, load_type="force"):
+        # Older engines apply every nodal_loads entry as a force, whatever its load_type.
+        if _load_kind(load_type) == "moment":
+            return NodalMoment(node=node, load_case=load_case, magnitude=magnitude, direction=direction)
+        return super().__new__(cls)
 
     def __init__(self, node, load_case, magnitude: float, direction: tuple, load_type: str = "force"):
         """
@@ -16,7 +31,7 @@ class NodalLoad:
             load_case (LoadCase): The load case this load belongs to.
             magnitude (float): The magnitude of the load.
             direction (tuple): The direction of the load in global reference frame as a tuple (X, Y, Z).
-            load_type (str, optional): The type of the load ('force' or 'moment'). Defaults to 'force'.
+            load_type (str, optional): 'force' (the default), or 'moment', which returns a NodalMoment.
         """
         self.id = NodalLoad._nodal_load_counter
         NodalLoad._nodal_load_counter += 1
@@ -24,7 +39,7 @@ class NodalLoad:
         self.load_case = load_case
         self.magnitude = magnitude
         self.direction = direction
-        self.load_type = load_type
+        self.load_type = _load_kind(load_type)
 
         # Automatically add this nodal load to the load case upon creation
         self.load_case.add_nodal_load(self)
@@ -60,6 +75,8 @@ class NodalLoad:
         magnitude = data.get("magnitude", 0.0)
         direction = tuple(data.get("direction", (0.0, 0.0, 0.0)))
         load_type = data.get("load_type", "force")
+        if _load_kind(load_type) == "moment":
+            return NodalMoment.from_dict(data, nodes=nodes, load_case=load_case)
 
         obj = cls(
             node=node, load_case=load_case, magnitude=magnitude, direction=direction, load_type=load_type
