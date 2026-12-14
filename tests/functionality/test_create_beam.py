@@ -49,3 +49,16 @@ def test_invalid_inputs_raise():
         create_beam(-1.0, _ipe180())
     with pytest.raises(ValueError):
         create_beam(3.0, _ipe180(), support="floating")
+
+
+def test_a_2d_beam_stays_in_its_plane():
+    # Engine 0.2.139 held only the supports: 1 kN across the span moved mid-span 5.3 mm out of plane.
+    from fers_core import NodalLoad
+    from fers_core.cli import _assess
+
+    beam = create_beam(6.0, _ipe180(), support="simply_supported", udl=10_000.0)
+    mid = min(beam.get_all_nodes(), key=lambda n: abs(n.X - 3.0))
+    NodalLoad(mid, beam.load_cases[0], 1_000.0, (0, 0, 1))
+    beam.run_analysis()
+    assert all(n.dz == 0.0 for n in beam.resultsbundle.loadcases["Load"].displacement_nodes.values())
+    assert "dimensionality_2d_out_of_plane_load" in _assess(beam.resultsbundle)["warning_codes"]
