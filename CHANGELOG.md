@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.73
+
+- Engine 0.2.139: a buckling analysis finds lateral torsional buckling, so **α_cr can drop** for a beam free to twist;
+  `add_buckling_analysis(include_moment_terms=False)` gives the old factors. `DistributedLoad` and `MemberPointLoad`
+  take `offset=(y, z)`, where the load acts from the member's axis.
+
 ## 0.2.72
 
 - `NodalLoad(load_type="moment")` returns a `NodalMoment`, so the moment reaches the rotations. It was written as a
