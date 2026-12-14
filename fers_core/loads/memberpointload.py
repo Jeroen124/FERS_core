@@ -1,6 +1,7 @@
 from typing import Dict, Any, Optional, Tuple
 
 from fers_core.loads.loadcase import LoadCase
+from fers_core.loads.distributedload import load_offset
 from fers_core.members.member import Member
 
 
@@ -16,6 +17,8 @@ class MemberPointLoad:
         direction (Tuple[float, float, float]): Load direction unit vector.
         position (float): Fractional position along the member (0.0 = start, 1.0 = end).
         axes (str): Coordinate axes for the direction: "global" or "local".
+        offset (Tuple[float, float] | None): ``(y, z)`` from the member's axis along its local axes, as on a
+            ``DistributedLoad``.
     """
 
     _member_point_load_counter = 1
@@ -33,6 +36,7 @@ class MemberPointLoad:
         position: float = 0.5,
         axes: str = "global",
         id: Optional[int] = None,
+        offset: Optional[Tuple[float, float]] = None,
     ) -> None:
         if not (0.0 <= position <= 1.0):
             raise ValueError(f"position must be between 0 and 1: got {position}")
@@ -47,11 +51,12 @@ class MemberPointLoad:
         self.direction = direction
         self.position = position
         self.axes = axes
+        self.offset = load_offset(offset)
 
         self.load_case.add_member_point_load(self)
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        data = {
             "id": self.id,
             "member": self.member.id,
             "magnitude": self.magnitude,
@@ -59,6 +64,9 @@ class MemberPointLoad:
             "position": self.position,
             "axes": self.axes,
         }
+        if self.offset is not None:
+            data["offset"] = list(self.offset)
+        return data
 
     @classmethod
     def from_dict(
@@ -89,6 +97,7 @@ class MemberPointLoad:
             position=position,
             axes=axes,
             id=load_id,
+            offset=data.get("offset"),
         )
 
         if load_id is not None and load_id >= cls._member_point_load_counter:

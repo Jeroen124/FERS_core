@@ -391,9 +391,16 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         direction=(0.0, -1.0, 0.0),
         start_frac=0.1,
         end_frac=0.9,
+        offset=(0.0, 0.15),
     )
     MemberPointLoad(
-        member=column, load_case=live, magnitude=10.0, direction=(1.0, 0.0, 0.0), position=0.25, axes="local"
+        member=column,
+        load_case=live,
+        magnitude=10.0,
+        direction=(1.0, 0.0, 0.0),
+        position=0.25,
+        axes="local",
+        offset=(0.1, 0.0),
     )
     MemberPointMoment(
         member=column, load_case=live, magnitude=5.0, direction=(0.0, 0.0, 1.0), position=0.75, axes="local"
@@ -477,6 +484,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         member_effective_lengths=True,
         participation_threshold=0.1,
         elements_per_member=4,
+        include_moment_terms=False,
         **reference_forms[buckling],
     )
     model.add_seismic_analysis(

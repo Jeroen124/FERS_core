@@ -345,6 +345,35 @@ def test_buckling_elements_per_member_brings_a_cantilever_column_to_euler():
     assert one.get("mesh_refinement") is None
 
 
+def test_buckling_without_moment_terms_gives_the_axial_factor_back():
+    try:
+        import fers_calculations  # noqa: F401
+    except ImportError:
+        pytest.skip("fers_calculations wheel is not installed")
+
+    def factors(include_moment_terms):
+        steel = build_steel_s235()
+        m = FERS()
+        n1 = Node(0.0, 0.0, 0.0)
+        n2 = Node(2.0, 0.0, 0.0)
+        n1.nodal_support = NodalSupport()
+        m.add_member_set(MemberSet(members=[Member(start_node=n1, end_node=n2, section=build_ipe180(steel))]))
+        lc = m.create_load_case(name="Q")
+        NodalLoad(node=n2, load_case=lc, magnitude=1000.0, direction=(-1.0, 0.0, 0.0))
+        NodalLoad(node=n2, load_case=lc, magnitude=10_000.0, direction=(0.0, -1.0, 0.0))
+        m.analysis.buckling = BucklingAnalysisSettings(
+            reference=lc, num_modes=1, elements_per_member=8, include_moment_terms=include_moment_terms
+        )
+        assert m.to_dict()["analysis"]["buckling"].get("include_moment_terms") == include_moment_terms
+        m.run_analysis()
+        return m.resultsbundle.buckling["modes"][0]["critical_load_factor"]
+
+    # Cantilever under 1 kN compression and a 10 kN tip load bending it about its strong axis.
+    euler = math.pi**2 * 210e9 * 1.01e-6 / (2 * 2.0) ** 2 / 1000.0
+    assert factors(False) == pytest.approx(euler, rel=1e-3)
+    assert factors(None) < 0.1 * euler  # lateral torsional buckling comes first
+
+
 def test_buckling_lifts_a_one_way_prop_under_its_own_reference():
     """Engines up to 0.2.123 kept the prop in the state the last load case solved
     had left it in: held here, so the column buckled at 8.2 times its load."""

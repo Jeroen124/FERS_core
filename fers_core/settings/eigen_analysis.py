@@ -202,6 +202,9 @@ class BucklingAnalysisSettings:
             tension-only, compression-only, cable and rigid members, members
             released at both ends and members in tension under the reference
             stay whole. Omitted, every result is as before.
+        include_moment_terms: ``False`` leaves the beams' bending moments and torque out of the geometric
+            stiffness, so no lateral torsional buckling: the factors of engine 0.2.137 (engine >= 0.2.139).
+            Omitted or ``True``: in.
     """
 
     # Kept as a class attribute for backwards compatibility; the shared
@@ -219,6 +222,7 @@ class BucklingAnalysisSettings:
         member_effective_lengths: Optional[bool] = None,
         participation_threshold: Optional[float] = None,
         elements_per_member: Optional[int] = None,
+        include_moment_terms: Optional[bool] = None,
     ):
         if int(num_modes) < 1:
             raise ValueError(f"num_modes must be >= 1, got {num_modes}")
@@ -226,6 +230,7 @@ class BucklingAnalysisSettings:
         if elements_per_member is not None and not 1 <= int(elements_per_member) <= 16:
             raise ValueError(f"elements_per_member must be 1 to 16, got {elements_per_member}")
         self.elements_per_member = int(elements_per_member) if elements_per_member is not None else None
+        self.include_moment_terms = include_moment_terms
 
         # Exactly one reference form. The solver applies a precedence
         # (all_combinations > references > reference) but specifying two here
@@ -309,6 +314,8 @@ class BucklingAnalysisSettings:
             data["max_iterations"] = self.max_iterations
         if self.elements_per_member is not None:
             data["elements_per_member"] = self.elements_per_member
+        if self.include_moment_terms is not None:
+            data["include_moment_terms"] = bool(self.include_moment_terms)
         return data
 
     @classmethod
@@ -334,6 +341,7 @@ class BucklingAnalysisSettings:
             member_effective_lengths=data.get("member_effective_lengths"),
             participation_threshold=data.get("participation_threshold"),
             elements_per_member=data.get("elements_per_member"),
+            include_moment_terms=data.get("include_moment_terms"),
         )
 
 
