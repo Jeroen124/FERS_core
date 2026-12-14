@@ -114,7 +114,7 @@ def _drawn_3d(model, component):
     model.plot_results_3d(
         loadcase="P", plot_bending_moment=component, show_supports=False, show_reactions=False
     )
-    (ribbon,) = [mesh for mesh, kwargs in _Plotter.made[-1].meshes if kwargs.get("opacity") == 0.35]
+    (ribbon,) = [mesh for mesh, kwargs in _Plotter.made[-1].meshes if kwargs.get("scalars") == "shown"]
     n = ribbon.n_points // 2
     return np.asarray(ribbon.points)[:n, 0], np.asarray(ribbon.point_data["moment"])[:n]
 

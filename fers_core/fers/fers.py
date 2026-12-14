@@ -23,6 +23,7 @@ from fers_core.fers.deformation_utils import (
 )
 from fers_core.results._json_stream import JsonStream
 from fers_core.results._loader import bundle_from_mapping, read_document, results_from_engine_output
+from fers_core.results.member import MemberResult
 from fers_core.supports.support_utils import (
     format_support_label,
     get_condition_type,
@@ -1416,22 +1417,73 @@ class FERS:
 
     @staticmethod
     def _member_diagram(
-        results, member_id: int, component: str, num_points: int
+        results, member: Member, component: str, num_points: int
     ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
         """``(x_frac, value)`` of one member's force diagram: the stations ``MemberResult.plot_diagram``
         draws, filled up with ``num_points`` even fractions."""
-        member_result = (getattr(results, "member_results", None) or {}).get(str(member_id))
+        member_result = (getattr(results, "member_results", None) or {}).get(str(member.id))
         if member_result is None:
             return None
-        stations, values = member_result._diagram_values(component.replace("_", ""))
+        key = component.replace("_", "")
+        stations, values = member_result._diagram_values(key)
         stations, values = np.asarray(stations, dtype=float), np.asarray(values, dtype=float)
         # Keep every station: a point load leaves two at one x_frac (the jump), and a peak between
         # even fractions would otherwise be cut off.
         grid = np.linspace(0.0, 1.0, max(2, num_points))
         grid = grid[~np.isin(grid, stations)]
+        filled = np.interp(grid, stations, values)
+        # The engine sends five stations; between them a moment follows its shear (dMz/dx = -Vy,
+        # dMy/dx = Vz), which makes the curve exact under a uniform or linearly varying load. Only on
+        # the engine's own series, which puts a station on each side of a point load.
+        shear = {"mz": ("Vy", -1.0), "my": ("Vz", 1.0)}.get(key.lower())
+        if shear is not None and member_result.internal_force_series and len(grid) and len(stations) > 1:
+            _, shear_values = member_result._diagram_values(shear[0])
+            if len(shear_values) == len(stations):
+                slopes = shear[1] * member.length() * np.asarray(shear_values, dtype=float)
+                filled = _hermite_between(stations, values, slopes, grid)
         x_frac = np.concatenate([stations, grid])
         order = np.argsort(x_frac, kind="stable")
-        return x_frac[order], np.concatenate([values, np.interp(grid, stations, values)])[order]
+        return x_frac[order], np.concatenate([values, filled])[order]
+
+    def _diagram_plane_normal(self) -> Optional[np.ndarray]:
+        """The global axis normal to a planar structure; None for a 3D structure or a single line."""
+        min_coords, max_coords = self.get_structure_bounds()
+        if min_coords is None or max_coords is None:
+            return None
+        spans = np.array(max_coords, dtype=float) - np.array(min_coords, dtype=float)
+        thin = spans < 0.01 * float(np.linalg.norm(spans))
+        if int(thin.sum()) != 1:
+            return None
+        normal = np.zeros(3)
+        normal[int(np.argmax(thin))] = 1.0
+        return normal
+
+    def _view_normal(self) -> Optional[np.ndarray]:
+        """The axis to look along for a planar structure or a line (Z, or X for a line along Z);
+        None for a 3D structure."""
+        normal = self._diagram_plane_normal()
+        if normal is not None:
+            return normal
+        min_coords, max_coords = self.get_structure_bounds()
+        if min_coords is None or max_coords is None:
+            return None
+        spans = np.array(max_coords, dtype=float) - np.array(min_coords, dtype=float)
+        thin = spans < 0.01 * float(np.linalg.norm(spans))
+        if int(thin.sum()) < 2:
+            return None
+        return np.array([1.0, 0.0, 0.0]) if not thin[2] else np.array([0.0, 0.0, 1.0])
+
+    def _auto_plane_2d(self) -> str:
+        """The global plane a 2D plot shows: the one the structure spans most, keeping Y (up) in view
+        for a single line."""
+        normal = self._view_normal()
+        if normal is None:
+            min_coords, max_coords = self.get_structure_bounds()
+            if min_coords is None or max_coords is None:
+                return "xy"
+            spans = np.array(max_coords, dtype=float) - np.array(min_coords, dtype=float)
+            normal = np.eye(3)[int(np.argmin(spans))]
+        return {0: "yz", 1: "xz", 2: "xy"}[int(np.argmax(np.abs(normal)))]
 
     def get_structure_bounds(self):
         """
@@ -2092,7 +2144,7 @@ class FERS:
                     label = None
                     # One legend item per condition type
                     if ctype not in legend_types:
-                        label = f"Support {axis_name} – {ctype.title()}"
+                        label = f"Support: {ctype}"
                         legend_types.add(ctype)
                     plotter.add_arrows(pos, axis_vec * support_arrow_scale, color=color_val, label=label)
 
@@ -2135,20 +2187,20 @@ class FERS:
     def plot_results_2d(
         self,
         *,
-        plane: str = "yz",
+        plane: str = "auto",
         loadcase: Optional[Union[int, str]] = None,
         loadcombination: Optional[Union[int, str]] = None,
-        # Deformation options (default: only deformations shown)
-        show_deformations: bool = True,
+        # Deformation options (default: shown unless a diagram is asked for)
+        show_deformations: Optional[bool] = None,
         deformation_scale: float = 100.0,
         deformation_num_points: int = 41,
         show_original_shape: bool = True,
         original_line_width: float = 1.5,
         deformed_line_width: float = 2.0,
-        original_color: str = "tab:blue",
-        deformed_color: str = "tab:red",
+        original_color: str = "#4b5563",
+        deformed_color: str = "#dc2626",
         show_nodes: bool = True,
-        node_point_size: int = 10,
+        node_point_size: int = 12,
         node_color: str = "black",
         show_supports: bool = False,  # keep False by default to keep the plot clean
         annotate_supports: bool = False,
@@ -2167,19 +2219,20 @@ class FERS:
         title: Optional[str] = None,
     ):
         """
-        Show 2D results in a global projection plane ("xy", "xz", or "yz").
+        Show 2D results in a global projection plane ("xy", "xz" or "yz"; "auto" picks the
+        structure's own plane).
 
         Default behavior:
-            - Plots only deformations (projected from 3D to the chosen plane).
-            - Does not plot bending moments unless 'plot_local_bending_moment' is set.
+            - Plots the deformed shape, or with 'plot_local_bending_moment' set, that diagram
+            on the undeformed structure.
 
         Notes:
             - Deformed centerlines are computed using 'centerline_path_points' in 3D,
             then projected to the chosen plane.
             - Local bending moments (M_x, M_y, M_z) are read from the results, with the
-            same values as ``MemberResult.plot_diagram``. The diagram is offset within
-            the chosen plane, to the left of the projected member direction for positive
-            values (classic 2D convention).
+            same values as ``MemberResult.plot_diagram``. A moment is drawn on the tension
+            side; other components along local y (V_z along local z). Labels give the end
+            values and the extremes.
         """
         import numpy as np
 
@@ -2187,6 +2240,10 @@ class FERS:
 
         chosen_results, selected_key, _ = self._pick_result_set(loadcase, loadcombination)
         chosen_title = getattr(chosen_results, "name", None) or str(selected_key)
+        if plane.lower() == "auto":
+            plane = self._auto_plane_2d()
+        if show_deformations is None:
+            show_deformations = plot_local_bending_moment is None
 
         # Plane helpers
         def project_xyz_to_plane(
@@ -2231,10 +2288,15 @@ class FERS:
 
         # Prepare plotting
 
+        unit_settings = self.settings.unit_settings if self.settings else None
+        length_unit = getattr(unit_settings, "length_unit", None) or "m"
+        force_unit = getattr(unit_settings, "force_unit", None) or "N"
+
         figure, axes = plt.subplots()
         x_label, y_label = axis_labels_for_plane(plane)
-        axes.set_xlabel(x_label)
-        axes.set_ylabel(y_label)
+        axes.set_xlabel(f"{x_label} [{length_unit}]")
+        axes.set_ylabel(f"{y_label} [{length_unit}]")
+        drawn_points: list[np.ndarray] = []
 
         # Compute structure span in the plotted plane for auto scaling
         min_coords, max_coords = self.get_structure_bounds()
@@ -2282,6 +2344,7 @@ class FERS:
                 )
 
                 if show_original_shape:
+                    drawn_points.append(original_xy)
                     axes.plot(
                         original_xy[:, 0],
                         original_xy[:, 1],
@@ -2292,6 +2355,7 @@ class FERS:
                     )
 
                 if show_deformations:
+                    drawn_points.append(deformed_xy)
                     axes.plot(
                         deformed_xy[:, 0],
                         deformed_xy[:, 1],
@@ -2310,9 +2374,8 @@ class FERS:
                     [p[1] for p in node_points_projected],
                     s=node_point_size,
                     c=node_color,
-                    zorder=5,
+                    zorder=6,
                     edgecolors="none",
-                    label="Nodes",
                 )
 
         # Optional: draw supports in 2D (very compact, plane-aware)
@@ -2379,109 +2442,120 @@ class FERS:
                         zorder=7,
                     )
 
-        # Optional: local bending moment diagrams in the 2D plane
-
+        # Optional: a member force diagram in the 2D plane
+        diagram_unit = None
         if plot_local_bending_moment is not None:
             component = str(plot_local_bending_moment)
-            all_moment_arrays_abs_maxima: list[float] = []
-            per_member_plot_items: list[dict] = []
-
+            per_member: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
             for member in self.get_all_members():
-                curve = self._member_diagram(chosen_results, member.id, component, moment_num_points)
+                curve = self._member_diagram(chosen_results, member, component, moment_num_points)
                 if curve is None:
                     continue
-                parameter, moment_values = curve
-
-                # Baseline points along the member projected to the plane
-                start_point_projected = project_xyz_to_plane(
-                    member.start_node.X, member.start_node.Y, member.start_node.Z, plane
+                x_frac, values = curve
+                start_point = np.array(
+                    project_xyz_to_plane(member.start_node.X, member.start_node.Y, member.start_node.Z, plane)
                 )
-                end_point_projected = project_xyz_to_plane(
-                    member.end_node.X, member.end_node.Y, member.end_node.Z, plane
+                end_point = np.array(
+                    project_xyz_to_plane(member.end_node.X, member.end_node.Y, member.end_node.Z, plane)
                 )
-                baseline_x = start_point_projected[0] * (1.0 - parameter) + end_point_projected[0] * parameter
-                baseline_y = start_point_projected[1] * (1.0 - parameter) + end_point_projected[1] * parameter
-
-                # In-plane left normal for positive offset
-                delta_x = end_point_projected[0] - start_point_projected[0]
-                delta_y = end_point_projected[1] - start_point_projected[1]
-                member_length_in_plane = float(np.hypot(delta_x, delta_y)) or 1.0
-                tangent_x = delta_x / member_length_in_plane
-                tangent_y = delta_y / member_length_in_plane
-                normal_x = -tangent_y
-                normal_y = tangent_x
-
-                per_member_plot_items.append(
-                    {
-                        "baseline_x": baseline_x,
-                        "baseline_y": baseline_y,
-                        "normal_x": normal_x,
-                        "normal_y": normal_y,
-                        "moment_values": moment_values,
-                    }
+                baseline = (
+                    start_point[None, :] * (1.0 - x_frac[:, None]) + end_point[None, :] * x_frac[:, None]
                 )
-                all_moment_arrays_abs_maxima.append(
-                    float(np.max(np.abs(moment_values))) if moment_values.size else 0.0
-                )
+                side = np.array(project_xyz_to_plane(*MemberResult._offset_axis(member, component), plane))
+                if np.hypot(*side) < 1e-9:
+                    # The axis points out of the plane: draw beside the member instead.
+                    along = end_point - start_point
+                    side = np.array([-along[1], along[0]])
+                side = side / (np.hypot(*side) or 1.0)
+                per_member.append((baseline, side, values))
 
-            if per_member_plot_items:
-                global_abs_max_moment = max(all_moment_arrays_abs_maxima) or 1.0
+            if per_member:
+                peak = max(float(np.max(np.abs(values))) for _, _, values in per_member) or 1.0
                 effective_moment_scale = (
                     moment_scale
                     if (moment_scale is not None and moment_scale > 0.0)
-                    else (0.08 * structure_span_in_plane / global_abs_max_moment)
+                    else (0.08 * structure_span_in_plane / peak)
                 )
-
-                for item in per_member_plot_items:
-                    baseline_x = item["baseline_x"]
-                    baseline_y = item["baseline_y"]
-                    normal_x = item["normal_x"]
-                    normal_y = item["normal_y"]
-                    moment_values = item["moment_values"]
-
-                    offset_x = baseline_x + effective_moment_scale * moment_values * normal_x
-                    offset_y = baseline_y + effective_moment_scale * moment_values * normal_y
-
+                factor, diagram_unit = _display_unit(component, peak, force_unit, length_unit)
+                collections = require("matplotlib.collections", "plot")
+                labelled: set = set()
+                for baseline, side, values in per_member:
+                    drawn = baseline + effective_moment_scale * values[:, None] * side[None, :]
+                    drawn_points.extend([baseline, drawn])
                     if moment_diagram_style.lower() == "filled":
-                        axes.fill_between(
-                            baseline_x,
-                            baseline_y,
-                            offset_y,
-                            alpha=moment_face_alpha,
-                            edgecolor="none",
+                        positive, negative = _signed_pieces(baseline, drawn, values)
+                        for pieces, colour in ((positive, "#dc2626"), (negative, "#2563eb")):
+                            if pieces:
+                                axes.add_collection(
+                                    collections.PolyCollection(
+                                        pieces,
+                                        facecolors=colour,
+                                        edgecolors="none",
+                                        alpha=moment_face_alpha,
+                                        zorder=3,
+                                    )
+                                )
+                    axes.add_collection(
+                        collections.LineCollection(
+                            [[baseline[0], drawn[0]], [baseline[-1], drawn[-1]]],
+                            colors="#374151",
+                            linewidths=0.8,
                             zorder=4,
                         )
-                        axes.plot(offset_x, offset_y, linewidth=1.0, color="black", zorder=5)
-                    else:
-                        axes.plot(offset_x, offset_y, linewidth=2.0, color="black", zorder=5)
+                    )
+                    axes.plot(drawn[:, 0], drawn[:, 1], linewidth=1.2, color="#111827", zorder=5)
+                    for i in _labelled_indices(values, peak):
+                        key = (round(float(drawn[i, 0]), 6), round(float(drawn[i, 1]), 6))
+                        if key in labelled:
+                            continue
+                        labelled.add(key)
+                        away = side * (1.0 if values[i] >= 0 else -1.0)
+                        axes.annotate(
+                            _format_value(values[i] * factor),
+                            xy=(drawn[i, 0], drawn[i, 1]),
+                            xytext=(9 * away[0], 9 * away[1]),
+                            textcoords="offset points",
+                            ha="center",
+                            va="center",
+                            fontsize=8,
+                            color="#111827",
+                            zorder=7,
+                            bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.8},
+                        )
 
         # Final formatting
-        if min_coords is not None and max_coords is not None:
-            if plane.lower() == "xy":
-                min_x, max_x = min_coords[0], max_coords[0]
-                min_y, max_y = min_coords[1], max_coords[1]
-            elif plane.lower() == "xz":
-                min_x, max_x = min_coords[0], max_coords[0]
-                min_y, max_y = min_coords[2], max_coords[2]
-            else:  # "yz"
-                min_x, max_x = min_coords[1], max_coords[1]
-                min_y, max_y = min_coords[2], max_coords[2]
-            span_x = max(1e-9, max_x - min_x)
-            span_y = max(1e-9, max_y - min_y)
-            margin_x = 0.04 * span_x
-            margin_y = 0.04 * span_y
-            axes.set_xlim(min_x - margin_x, max_x + margin_x)
-            axes.set_ylim(min_y - margin_y, max_y + margin_y)
+        if show_nodes:
+            drawn_points.append(
+                np.array([project_xyz_to_plane(n.X, n.Y, n.Z, plane) for n in self.get_all_nodes()])
+            )
+        drawn_points = [points for points in drawn_points if len(points)]
+        if drawn_points:
+            every_point = np.vstack(drawn_points)
+            low, high = every_point.min(axis=0), every_point.max(axis=0)
+            margin = 0.08 * max(float(np.max(high - low)), 1e-9)
+            axes.set_xlim(low[0] - margin, high[0] + margin)
+            axes.set_ylim(low[1] - margin, high[1] + margin)
+            width, height = high - low + 2 * margin
+            figure.set_size_inches(10.0, float(np.clip(10.0 * height / max(width, 1e-9), 3.5, 8.0)))
 
         if equal_aspect:
             axes.set_aspect("equal", adjustable="box")
+        axes.grid(True, color="#e5e7eb", linewidth=0.6)
+        axes.set_axisbelow(True)
+        for spine in axes.spines.values():
+            spine.set_color("#9ca3af")
+        axes.tick_params(colors="#4b5563", labelsize=8)
 
-        legend_needed = show_original_shape or show_deformations or show_nodes or show_supports
-        if legend_needed:
-            axes.legend(loc="best")
+        if (show_original_shape and show_deformations) or show_supports:
+            axes.legend(loc="best", fontsize=8, frameon=False)
 
-        final_title = title if title is not None else f"Results 2D – {chosen_title} ({plane.upper()} view)"
-        axes.set_title(final_title)
+        if title is not None:
+            final_title = title
+        elif plot_local_bending_moment is not None:
+            final_title = f"{plot_local_bending_moment} [{diagram_unit or force_unit}] · {chosen_title}"
+        else:
+            final_title = f"Deformed shape ×{deformation_scale:g} · {chosen_title}"
+        axes.set_title(final_title, fontsize=11)
         figure.tight_layout()
         plt.show()
 
@@ -2529,12 +2603,10 @@ class FERS:
 
         Args:
             diagram_plane: Controls which plane diagrams are drawn in.
-                ``"auto"`` (default) detects the thinnest global dimension
-                and draws all diagrams in the dominant plane.
-                ``"XY"``, ``"XZ"``, ``"YZ"`` force a specific plane.
-                ``"local"`` uses the member's local coordinate system axes
-                (correct for full 3-D structures but may look odd for
-                planar frames).
+                ``"auto"`` (default) draws them in a planar structure's own
+                plane; ``"XY"``, ``"XZ"``, ``"YZ"`` force a plane; ``"local"``
+                uses the member's local axes. A moment is drawn on its tension
+                side in every mode. A planar structure is shown face on.
             interactive_diagrams: If True, show all diagram layers with toggle
                 checkboxes.  ``plot_bending_moment`` is ignored in this mode.
             show_node_values: If True, display displacement values at nodes.
@@ -2565,14 +2637,7 @@ class FERS:
         if dp_lower in _plane_map:
             _plane_normal = _plane_map[dp_lower]
         elif dp_lower == "auto":
-            if min_coordinates and max_coordinates:
-                spans = np.array(max_coordinates) - np.array(min_coordinates)
-                thin_axis = int(np.argmin(spans))
-                # If thinnest dimension is < 1 % of structure size → planar
-                if spans[thin_axis] < 0.01 * structure_size:
-                    normal = np.zeros(3)
-                    normal[thin_axis] = 1.0
-                    _plane_normal = normal
+            _plane_normal = self._diagram_plane_normal()
         # dp_lower == "local" or auto didn't detect a plane → _plane_normal stays None
 
         # Unit labels
@@ -2585,50 +2650,40 @@ class FERS:
 
         # Helpers
         def _offset_axis(member: Member, component_name: str) -> np.ndarray:
-            """Return the axis along which the diagram is offset.
-
-            When a *plane normal* has been detected (or set via
-            ``diagram_plane``), every diagram is drawn perpendicular to
-            the member axis **within that plane**, which is the standard
-            engineering convention for planar frames.
-
-            When no plane is active (``diagram_plane="local"`` or a true
-            3-D structure) the member's local coordinate system is used:
-            - My → local z, Mz → local y, etc.
-            """
+            """The direction a positive value is drawn in: ``MemberResult._offset_axis`` (a moment on
+            its tension side), turned into the diagram plane when one is active."""
+            side = np.asarray(MemberResult._offset_axis(member, component_name), dtype=float)
             if _plane_normal is not None:
-                # In-plane perpendicular: cross(member_axis, plane_normal)
-                p0 = np.array([member.start_node.X, member.start_node.Y, member.start_node.Z], dtype=float)
-                p1 = np.array([member.end_node.X, member.end_node.Y, member.end_node.Z], dtype=float)
-                lx = p1 - p0
-                length = float(np.linalg.norm(lx))
-                if length > 1e-12:
-                    lx /= length
-                perp = np.cross(lx, _plane_normal)
-                norm = float(np.linalg.norm(perp))
-                if norm > 1e-12:
-                    return perp / norm
-                # Member is parallel to the plane normal (unlikely but
-                # fall through to local axes)
+                in_plane = side - float(np.dot(side, _plane_normal)) * _plane_normal
+                if np.linalg.norm(in_plane) > 1e-9:
+                    return in_plane / np.linalg.norm(in_plane)
+                # Bending out of the plane: draw beside the member, in the plane.
+                along = np.array(
+                    [
+                        member.end_node.X - member.start_node.X,
+                        member.end_node.Y - member.start_node.Y,
+                        member.end_node.Z - member.start_node.Z,
+                    ],
+                    dtype=float,
+                )
+                beside = np.cross(along, _plane_normal)
+                if np.linalg.norm(beside) > 1e-12:
+                    return beside / np.linalg.norm(beside)
+            return side / (np.linalg.norm(side) or 1.0)
 
-            # Full 3-D fallback: use local coordinate system
-            lx, ly, lz = member.local_coordinate_system()
-            lower = component_name.lower().replace("_", "")
-            if lower in ("my",):
-                return np.asarray(lz, dtype=float)
-            if lower in ("mz",):
-                return np.asarray(ly, dtype=float)
-            if lower in ("vy", "fy"):
-                return np.asarray(ly, dtype=float)
-            if lower in ("vz", "fz"):
-                return np.asarray(lz, dtype=float)
-            if lower in ("mx", "n", "fx"):
-                return np.asarray(ly, dtype=float)
-            return np.asarray(ly, dtype=float)  # fallback
+        def _set_view() -> None:
+            normal = _plane_normal if _plane_normal is not None else self._view_normal()
+            if normal is None:
+                plotter.view_isometric()
+                plotter.set_viewup((0.0, 1.0, 0.0))
+                return
+            {0: plotter.view_yz, 1: plotter.view_xz, 2: plotter.view_xy}[int(np.argmax(np.abs(normal)))]()
+            plotter.enable_parallel_projection()
+            plotter.zoom_camera(1.3)
 
         def _diagram_path(member: Member, comp: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
             """Points along the member (or its deformed centerline) and the diagram value at each."""
-            curve = self._member_diagram(chosen, member.id, comp, moment_num_points)
+            curve = self._member_diagram(chosen, member, comp, moment_num_points)
             if curve is None:
                 return None
             x_frac, values = curve
@@ -2678,7 +2733,7 @@ class FERS:
                 forces = reaction.nodal_forces
                 fv = np.array([forces.fx, forces.fy, forces.fz], dtype=float)
                 mag = float(np.linalg.norm(fv))
-                if mag <= 0.0:
+                if mag <= 1e-6 * max_force_magnitude:
                     continue
 
                 try:
@@ -2703,16 +2758,21 @@ class FERS:
                     label="Reaction forces" if not added_legend else None,
                 )
                 if show_reaction_labels:
-                    label_text = (
-                        f"Rx={forces.fx:.2f} {force_unit}, "
-                        f"Ry={forces.fy:.2f} {force_unit}, "
-                        f"Rz={forces.fz:.2f} {force_unit}"
-                    )
+                    factor, unit = _display_unit("F", max_force_magnitude, force_unit, length_unit)
+                    parts = [
+                        f"{name} {_format_value(value * factor)}"
+                        for name, value in (("Rx", forces.fx), ("Ry", forces.fy), ("Rz", forces.fz))
+                        if abs(value) > 1e-6 * max_force_magnitude
+                    ]
                     plotter.add_point_labels(
                         pos + arrow_vec * 0.6,
-                        [label_text],
-                        font_size=16,
-                        text_color="magenta",
+                        [f"{'  '.join(parts)} {unit}"],
+                        font_size=11,
+                        bold=False,
+                        text_color="#86198f",
+                        shape_color="white",
+                        shape_opacity=0.7,
+                        show_points=False,
                         always_visible=True,
                     )
                 added_legend = True
@@ -2877,7 +2937,7 @@ class FERS:
                             color_value = color_for_condition_type(condition_type)
                             label = None
                             if condition_type not in legend_added_for_type:
-                                label = f"Support {axis_name} – {condition_type.title()}"
+                                label = f"Support: {condition_type}"
                                 legend_added_for_type.add(condition_type)
                             plotter.add_arrows(
                                 node_position,
@@ -2899,14 +2959,16 @@ class FERS:
                             )
 
                 _plot_reactions()
-                plotter.add_legend()
+                plotter.add_legend(bcolor="white", size=(0.16, 0.2), face=None)
+                plotter.enable_anti_aliasing("fxaa")
                 plotter.show_grid(
                     color="gray",
+                    font_size=10,
                     xtitle=f"X [{length_unit}]",
                     ytitle=f"Y [{length_unit}]",
                     ztitle=f"Z [{length_unit}]",
                 )
-                plotter.view_isometric()
+                _set_view()
                 plotter.show(
                     title=f'3D Results: "{chosen.name}"  (displacement scale: {displacement_scale}×)'
                 )
@@ -2960,6 +3022,11 @@ class FERS:
                     if (moment_scale is not None and moment_scale > 0.0)
                     else (0.06 * structure_size / global_abs_max)
                 )
+                factor, shown_unit = _display_unit(
+                    plot_bending_moment, global_abs_max, force_unit, length_unit
+                )
+                colour_range = [-factor * global_abs_max, factor * global_abs_max]
+                coloured_actor = None
                 if moment_style.lower() == "tube":
                     for polydata, values, off_axis in zip(diagram_polys, diagram_vals, offset_axes_list):
                         centerline_pts = polydata.points.copy()
@@ -2974,8 +3041,15 @@ class FERS:
                             faces.extend([3, i + 1, n + i + 1, n + i])
                         ribbon = pv.PolyData(ribbon_pts, np.array(faces, dtype=np.int32))
                         ribbon.point_data["moment"] = np.concatenate([values, values]).astype(float)
-                        plotter.add_mesh(
-                            ribbon, scalars="moment", opacity=0.35, show_edges=False, show_scalar_bar=False
+                        ribbon.point_data["shown"] = factor * ribbon.point_data["moment"]
+                        coloured_actor = plotter.add_mesh(
+                            ribbon,
+                            scalars="shown",
+                            cmap="coolwarm",
+                            clim=colour_range,
+                            opacity=0.6,
+                            show_edges=False,
+                            show_scalar_bar=False,
                         )
                         # Outline
                         outline_pts = np.vstack([centerline_pts[0:1], diagram_pts, centerline_pts[-1:]])
@@ -2992,21 +3066,51 @@ class FERS:
                             [values[0:1], values, values[-1:]]
                         ).astype(float)
                         plotter.add_mesh(
-                            outline_poly, scalars="moment", line_width=2.5, show_scalar_bar=False
+                            outline_poly, color="#111827", line_width=3, render_lines_as_tubes=True
                         )
                 elif moment_style.lower() == "line":
                     for polydata, values in zip(diagram_polys, diagram_vals):
                         polydata["moment"] = values.astype(float)
-                        plotter.add_mesh(
+                        polydata["shown"] = factor * polydata["moment"]
+                        coloured_actor = plotter.add_mesh(
                             polydata,
-                            scalars="moment",
+                            scalars="shown",
+                            cmap="coolwarm",
+                            clim=colour_range,
                             line_width=diagram_line_width_pixels,
                             show_scalar_bar=False,
                         )
                 else:
                     raise ValueError("moment_style must be 'tube' or 'line'")
-                if show_moment_colorbar:
-                    plotter.add_scalar_bar(title=f"{plot_bending_moment} [{moment_unit}]")
+                mapper = getattr(coloured_actor, "mapper", None)
+                if show_moment_colorbar and mapper is not None:
+                    plotter.add_scalar_bar(
+                        title=f"{plot_bending_moment} [{shown_unit}]",
+                        mapper=mapper,
+                        fmt="%.1f",
+                        n_labels=5,
+                        color="#111827",
+                    )
+                label_points, label_texts = [], []
+                for polydata, values, off_axis in zip(diagram_polys, diagram_vals, offset_axes_list):
+                    drawn = (
+                        np.asarray(polydata.points) + (effective_moment_scale * values[:, None]) * off_axis
+                    )
+                    for i in _labelled_indices(values, global_abs_max):
+                        label_points.append(drawn[i])
+                        label_texts.append(_format_value(values[i] * factor))
+                if label_points:
+                    plotter.add_point_labels(
+                        np.array(label_points, dtype=float),
+                        label_texts,
+                        font_size=13,
+                        bold=False,
+                        text_color="#111827",
+                        shape_color="white",
+                        shape_opacity=0.7,
+                        show_points=False,
+                        always_visible=True,
+                    )
 
                 # Member centerlines
                 all_points = []
@@ -3034,7 +3138,7 @@ class FERS:
                                 title=f"Peak |{plot_bending_moment}| [{moment_unit}] per member"
                             )
                     else:
-                        plotter.add_mesh(lines_poly, color="blue", line_width=2.0, label="Members")
+                        plotter.add_mesh(lines_poly, color="#374151", line_width=2.5, label="Members")
 
             if show_nodes:
                 node_positions = np.array([(n.X, n.Y, n.Z) for n in self.get_all_nodes()], dtype=np.float32)
@@ -3063,7 +3167,7 @@ class FERS:
                         color_value = color_for_condition_type(condition_type)
                         label = None
                         if condition_type not in legend_added_for_type:
-                            label = f"Support {axis_name} – {condition_type.title()}"
+                            label = f"Support: {condition_type}"
                             legend_added_for_type.add(condition_type)
                         plotter.add_arrows(
                             node_position,
@@ -3085,14 +3189,17 @@ class FERS:
                         )
 
             _plot_reactions()
-            plotter.add_legend()
+            plotter.add_legend(bcolor="white", size=(0.14, 0.1), face=None)
+            plotter.enable_anti_aliasing("ssaa")
             plotter.show_grid(
                 color="gray",
+                font_size=10,
                 xtitle=f"X [{length_unit}]",
                 ytitle=f"Y [{length_unit}]",
                 ztitle=f"Z [{length_unit}]",
             )
-            plotter.view_isometric()
+            plotter.add_text(f'{plot_bending_moment} · "{chosen.name}"', font_size=11, color="#111827")
+            _set_view()
             plotter.show(title=f'Bending Moment Diagram: {plot_bending_moment} – "{chosen.name}"')
             return
 
@@ -3144,7 +3251,7 @@ class FERS:
                     color_value = color_for_condition_type(condition_type)
                     label = None
                     if condition_type not in legend_added_for_type:
-                        label = f"Support {axis_name} – {condition_type.title()}"
+                        label = f"Support: {condition_type}"
                         legend_added_for_type.add(condition_type)
                     plotter.add_arrows(
                         node_position,
@@ -3413,14 +3520,16 @@ class FERS:
                 color=color,
             )
 
-        plotter.add_legend(loc="lower right")
+        plotter.add_legend(loc="lower right", bcolor="white", size=(0.16, 0.14), face=None)
+        plotter.enable_anti_aliasing("fxaa")
         plotter.show_grid(
             color="gray",
+            font_size=10,
             xtitle=f"X [{length_unit}]",
             ytitle=f"Y [{length_unit}]",
             ztitle=f"Z [{length_unit}]",
         )
-        plotter.view_isometric()
+        _set_view()
         plotter.show(
             title=(f'Interactive 3D Results: "{chosen.name}"  (displacement scale: {displacement_scale}×)')
         )
@@ -4000,3 +4109,53 @@ def _defined_then_used(defined, used):
             seen.add(item.id)
             merged.append(in_use.get(item.id, item))
     return merged
+
+
+def _hermite_between(stations, values, slopes, grid):
+    """Cubic Hermite values at ``grid`` from the values and slopes (per unit ``x_frac``) at the
+    stations, interval by interval; every grid point lies strictly between two stations."""
+    t, m, dm = (np.asarray(a, dtype=float) for a in (stations, values, slopes))
+    i = np.clip(np.searchsorted(t, grid, side="right") - 1, 0, len(t) - 2)
+    h = t[i + 1] - t[i]
+    u = (grid - t[i]) / np.where(h > 0, h, 1.0)
+    return (
+        (2 * u**3 - 3 * u**2 + 1) * m[i]
+        + (u**3 - 2 * u**2 + u) * h * dm[i]
+        + (-2 * u**3 + 3 * u**2) * m[i + 1]
+        + (u**3 - u**2) * h * dm[i + 1]
+    )
+
+
+def _display_unit(component: str, peak: float, force_unit: str, length_unit: str):
+    """``(factor, unit)`` to label a diagram with: kN rather than N once values reach a thousand."""
+    factor, force = (1e-3, "kN") if force_unit == "N" and peak >= 1e3 else (1.0, force_unit)
+    is_moment = component.lower().replace("_", "") in ("mx", "my", "mz", "t")
+    return factor, f"{force}·{length_unit}" if is_moment else force
+
+
+def _format_value(value: float) -> str:
+    size = abs(value)
+    return f"{value:.0f}" if size >= 100 else f"{value:.1f}" if size >= 10 else f"{value:.2f}"
+
+
+def _labelled_indices(values, peak: float) -> list:
+    """The ends and the largest and smallest value inside, skipping values that read as zero."""
+    values = np.asarray(values, dtype=float)
+    picks = {0, len(values) - 1, int(np.argmax(values)), int(np.argmin(values))}
+    return sorted(i for i in picks if abs(values[i]) > 0.02 * peak)
+
+
+def _signed_pieces(base, drawn, values):
+    """Fill polygons between the member line and its diagram, split where the value changes sign:
+    ``(positive, negative)`` lists of point arrays."""
+    positive, negative = [], []
+    for i in range(len(values) - 1):
+        v0, v1 = values[i], values[i + 1]
+        if v0 * v1 < 0:
+            cut = base[i] + v0 / (v0 - v1) * (base[i + 1] - base[i])
+            (positive if v0 > 0 else negative).append(np.array([base[i], cut, drawn[i]]))
+            (positive if v1 > 0 else negative).append(np.array([cut, base[i + 1], drawn[i + 1]]))
+        elif v0 or v1:
+            piece = np.array([base[i], base[i + 1], drawn[i + 1], drawn[i]])
+            (positive if v0 + v1 > 0 else negative).append(piece)
+    return positive, negative
