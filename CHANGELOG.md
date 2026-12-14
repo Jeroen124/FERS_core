@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.74
+
+- `MemberHinge(hinge_type="PINNED")` with no release value is the pin it names (`rotational_release_my`/`_mz` 0) and
+  warns; `UnitSettings(system="imperial")` with every unit metric is refused. `system` left out follows the units.
+- `generate_plate_meshes` shares nodes between surfaces, and surfaces with one `mesh_group_id` share their edge
+  nodes; hanging nodes warn. Engine 0.2.140 does the same, and holds a `2D` model out of its plane.
+
 ## 0.2.73
 
 - Engine 0.2.139: a buckling analysis finds lateral torsional buckling, so **α_cr can drop** for a beam free to twist;

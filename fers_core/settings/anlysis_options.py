@@ -77,6 +77,14 @@ class AnalysisOptions:
     ratio makes the links softer, in torsion too, so leave it unset unless a
     result's ``solver_diagnostics.rounding_bound`` points at the rigid members.
 
+    Dimensionality (engine >= 0.2.140): ``Dimensionality.TWO_DIMENSIONAL`` holds
+    every node out of the model's plane, so a frame need not be held out of plane
+    by hand. The plane is read off the nodes: all at one Z is the XY plane (Z, RX
+    and RY held), one Y the XZ plane, one X the YZ plane; nodes on one line along
+    X or Y count as XY. Nodes in no such plane are solved in 3D with a warning, and
+    so is a load out of the plane, which the holds take. An older engine holds
+    nothing: hold Z, RX and RY at every node yourself.
+
     Loading a document whose options name a value this version does not know,
     such as a newer solver's ``nonlinear_method``, keeps that value as a string,
     so saving the model again does not swap it for a default. Validation
