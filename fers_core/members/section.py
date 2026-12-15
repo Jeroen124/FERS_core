@@ -28,6 +28,44 @@ _SYMMETRY_ZEROS = {
     "cee_section": ("y_s", "centroid_z"),
 }
 
+# sectionproperties reads a mesh size as the largest element AREA, so b/1000 in model
+# units meshed a section in mm a thousand times finer than in m. A generator is meshed
+# scaled to its reference length 1 instead: one mesh in every length unit.
+_MESH_SIZE = 1e-3
+# Generator arguments that count points rather than measure a length.
+_POINT_COUNTS = ("n", "n_r")
+# The power of length each meshed property carries.
+_LENGTH_POWER = {
+    "area": 2,
+    "i_y": 4,
+    "i_z": 4,
+    "j": 4,
+    "i_w": 6,
+    "y_s": 1,
+    "z_s": 1,
+    "wagner_coeff": 2,
+    "a_sy": 2,
+    "a_sz": 2,
+    "i_yz": 4,
+    "principal_axis_angle": 0,
+    "centroid_y": 1,
+    "centroid_z": 1,
+    "wel_y": 3,
+    "wel_z": 3,
+    "wpl_y": 3,
+    "wpl_z": 3,
+}
+
+
+def _scaled(props: dict, length: float) -> dict:
+    out = {}
+    for k, v in props.items():
+        if isinstance(v, dict):
+            out[k] = _scaled(v, length)
+        else:
+            out[k] = None if v is None else v * length ** _LENGTH_POWER[k]
+    return out
+
 
 class Section:
     _section_counter = 1
@@ -161,20 +199,22 @@ class Section:
         return self
 
     @staticmethod
-    def _meshed(shape: str, params: dict, shift: Optional[tuple], mesh_size: float) -> dict:
+    def _meshed(shape: str, params: dict, shift: Optional[tuple], length: float) -> dict:
         """Area, i_y, i_z, j and the advanced props of a sectionproperties profile.
 
         `shape` names the sectionproperties steel_sections generator and `params`
         its arguments; the geometry is moved by `shift` (x, y) before meshing.
+        `length` is the profile's reference length, which the mesh is sized by.
         """
-        k = _mesh_table.key(shape, params, shift, mesh_size)
+        k = _mesh_table.key(shape, params, shift, length**2 * _MESH_SIZE)
         hit = _mesh_table.lookup(k)
         if hit is not None:
             return hit
-        geometry = getattr(_sp_library, shape)(**params)
+        unit_params = {n: v if n in _POINT_COUNTS else v / length for n, v in params.items()}
+        geometry = getattr(_sp_library, shape)(**unit_params)
         if shift is not None:
-            geometry = geometry.shift_section(x_offset=shift[0], y_offset=shift[1])
-        geometry.create_mesh(mesh_sizes=[mesh_size])
+            geometry = geometry.shift_section(x_offset=shift[0] / length, y_offset=shift[1] / length)
+        geometry.create_mesh(mesh_sizes=[_MESH_SIZE])
         analysis_section = _sp_analysis.Section(geometry, time_info=False)
         analysis_section.calculate_geometric_properties()
         analysis_section.calculate_warping_properties()
@@ -189,6 +229,8 @@ class Section:
         zeros = _SYMMETRY_ZEROS.get(shape)
         if zeros:
             props.update(dict.fromkeys(zeros, 0.0))
+        props = _scaled(props, length)
+        if props["wagner_coeff"] is not None:
             props["wagner_coeff"] = Section._wagner_coeff(
                 props["i_y"], props["i_z"], props["area"], props["y_s"], props["z_s"]
             )
@@ -478,7 +520,7 @@ class Section:
             "i_section",
             {"d": h, "b": b, "t_f": t_f, "t_w": t_w, "r": r, "n_r": 16},
             (-b / 2, -h / 2),
-            b / 1000,
+            b,
         )
 
         _ec3, _ = section_ec3(
@@ -540,7 +582,7 @@ class Section:
             "channel_section",
             {"d": h, "b": b, "t_f": t_f, "t_w": t_w, "r": r, "n_r": 16},
             (-b / 2.0, -h / 2.0),
-            b / 1000.0,
+            b,
         )
 
         _ec3, _ = section_ec3(
@@ -601,7 +643,7 @@ class Section:
             "circular_hollow_section",
             {"d": diameter, "t": thickness, "n": n},
             (-diameter / 2.0, -diameter / 2.0),
-            diameter / 1000.0,
+            diameter,
         )
 
         _ec3, _ = section_ec3(
@@ -674,7 +716,7 @@ class Section:
             "i_section",
             {"d": h, "b": b, "t_f": t_f, "t_w": t_w, "r": r, "n_r": 16},
             (-b / 2.0, -h / 2.0),
-            b / 1000.0,
+            b,
         )
 
         _ec3, _ = section_ec3(
@@ -752,7 +794,7 @@ class Section:
             "rectangular_hollow_section",
             {"d": h, "b": b, "t": t, "r_out": r_out, "n_r": 16},
             (-b / 2.0, -h / 2.0),
-            max(b, h) / 1000.0,
+            max(b, h),
         )
 
         _ec3, _ = section_ec3(
@@ -906,7 +948,7 @@ class Section:
             "angle_section",
             {"d": h, "b": b, "t": t, "r_r": r_root, "r_t": r_toe, "n_r": 16},
             None,
-            max(h, b) / 1000.0,
+            max(h, b),
         )
 
         _ec3, _ = section_ec3(
@@ -970,7 +1012,7 @@ class Section:
             "i_section",
             {"d": h, "b": b, "t_f": t_f, "t_w": t_w, "r": 0.0, "n_r": 1},
             (-b / 2.0, -h / 2.0),
-            b / 1000.0,
+            b,
         )
 
         _ec3, _ = section_ec3(
@@ -1035,7 +1077,7 @@ class Section:
             "cee_section",
             {"d": h, "b": b, "l": lip, "t": t, "r_out": r_out, "n_r": 16},
             (-b / 2.0, -h / 2.0),
-            max(h, b) / 1000.0,
+            max(h, b),
         )
 
         _ec3, _ = section_ec3(
@@ -1103,7 +1145,7 @@ class Section:
             "zed_section",
             {"d": h, "b_l": b_bot, "b_r": b_top, "l": lip, "t": t, "r_out": r_out, "n_r": 16},
             (-max(b_top, b_bot) / 2.0, -h / 2.0),
-            max(h, b_top, b_bot) / 1000.0,
+            max(h, b_top, b_bot),
         )
 
         return Section(

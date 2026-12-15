@@ -33,20 +33,6 @@ CASES = {
 }
 
 
-@pytest.fixture(autouse=True)
-def _no_meshing(monkeypatch):
-    # The curves do not read the mesh, and a mesh sized b/1000 is very fine in mm.
-    def meshed(shape, p, shift, mesh_size):
-        return {
-            "area": 2 * p["b"] * p["t_f"] + (p["d"] - 2 * p["t_f"]) * p["t_w"],
-            "i_y": 1.0,
-            "i_z": 1.0,
-            "j": 1.0,
-        }
-
-    monkeypatch.setattr(Section, "_meshed", staticmethod(meshed))
-
-
 def _curves(section):
     return tuple(section.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt"))
 

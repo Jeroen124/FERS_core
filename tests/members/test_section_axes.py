@@ -138,18 +138,21 @@ def test_a_turned_section_sends_principal_moduli_and_keeps_the_leg_axis_ones():
         "L 100x65x7", S235, h=0.100, b=0.065, t=0.007, r_root=0.010, r_toe=0.005
     )
 
-    geometry = angle_section(d=0.100, b=0.065, t=0.007, r_r=0.010, r_t=0.005, n_r=16)
-    geometry.create_mesh(mesh_sizes=[0.100 / 1000.0])
+    # Meshed as the factory meshes it, scaled to the longer leg L.
+    L = 0.100
+    dims = dict(d=0.100, b=0.065, t=0.007, r_r=0.010, r_t=0.005)
+    geometry = angle_section(**{k: v / L for k, v in dims.items()}, n_r=16)
+    geometry.create_mesh(mesh_sizes=[1e-3])
     sp = SPSection(geometry, time_info=False)
     sp.calculate_geometric_properties()
     sp.calculate_warping_properties()
     sp.calculate_plastic_properties()
-    z11p, z11m, z22p, z22m = sp.get_zp()
-    s11, s22 = sp.get_sp()
-    as11, as22 = sp.get_as_p()
-    zxxp, zxxm, zyyp, zyym = sp.get_z()
-    sxx, syy = sp.get_s()
-    asx, asy = sp.get_as()
+    z11p, z11m, z22p, z22m = (v * L**3 for v in sp.get_zp())
+    s11, s22 = (v * L**3 for v in sp.get_sp())
+    as11, as22 = (v * L**2 for v in sp.get_as_p())
+    zxxp, zxxm, zyyp, zyym = (v * L**3 for v in sp.get_z())
+    sxx, syy = (v * L**3 for v in sp.get_s())
+    asx, asy = (v * L**2 for v in sp.get_as())
 
     assert sec.wel_y == pytest.approx(min(abs(z11p), abs(z11m)), rel=1e-9)
     assert sec.wel_z == pytest.approx(min(abs(z22p), abs(z22m)), rel=1e-9)
@@ -169,8 +172,8 @@ def test_a_turned_section_sends_principal_moduli_and_keeps_the_leg_axis_ones():
     )
     # y' really is the major axis the moduli were taken about.
     i_major, i_minor = solver_resolves_principal(sec)
-    assert i_major == pytest.approx(sp.get_ip()[0], rel=1e-9)
-    assert i_minor == pytest.approx(sp.get_ip()[1], rel=1e-9)
+    assert i_major == pytest.approx(sp.get_ip()[0] * L**4, rel=1e-9)
+    assert i_minor == pytest.approx(sp.get_ip()[1] * L**4, rel=1e-9)
     assert "geometric" not in sec.to_dict(), "the solver does not take it"
 
 
