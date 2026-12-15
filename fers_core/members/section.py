@@ -824,6 +824,11 @@ class Section:
         shape_commands = ShapePath.create_rhs_profile(h=h, b=b, t=t, r_out=r_out, r_in=r_in)
         shape_path = ShapePath(name=name, shape_commands=shape_commands)
 
+        if r_in is not None and (r_in < 0.0 or r_out - r_in >= (2.0 + math.sqrt(2.0)) * t):
+            raise ValueError(
+                f"r_in={r_in} with r_out={r_out} and t={t}: the hole's corner would cut through the "
+                "outer corner. Keep r_in >= 0 and r_out - r_in below 3.414 t."
+            )
         params = {"d": h, "b": b, "t": t, "r_out": r_out, "n_r": 16}
         concentric = max(r_out - t, 0.0)
         if r_in is None or math.isclose(r_in, concentric, rel_tol=1e-12, abs_tol=1e-15):
@@ -833,8 +838,6 @@ class Section:
                 "rhs_two_radii", {**params, "r_in": r_in}, (-b / 2.0, -h / 2.0), max(b, h)
             )
 
-        # r_out, not r_in: the walls' c is then h - 3t for a hot-finished tube, the
-        # c/t its product tables print.
         _ec3, _ = section_ec3(
             "rhs",
             material.yield_stress_pa,

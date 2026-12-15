@@ -64,3 +64,8 @@ def test_only_an_en_hollow_section_has_a_standard():
     assert hollow_standard("CHS 168.3x5") == "EN 10210-2"
     assert hollow_standard("IPE200") is None
     assert hollow_standard("HSS6X4X1/4") is None
+
+
+def test_an_inner_radius_that_cuts_through_the_corner_is_refused():
+    with pytest.raises(ValueError, match="cut through"):
+        Section.create_rhs("RHS", S235, h=0.200, b=0.200, t=0.005, r_out=0.020, r_in=0.0)

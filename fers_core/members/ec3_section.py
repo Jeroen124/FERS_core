@@ -475,7 +475,9 @@ def i_plates(h: float, b: float, t_f: float, t_w: float, r: float = 0.0) -> List
 
 def rhs_plates(h: float, b: float, t: float, r_out: float = 0.0) -> List[PlateElement]:
     """A rectangular/square hollow section: four internal walls."""
-    r_in = max(r_out - t, 0.0)
+    # c is at least h - 3t, the width EN 10210-2 and EN 10219-2 tables (and AISC B4.1b)
+    # take: a hot-finished or cold-formed tube's real flat is narrower.
+    r_in = min(max(r_out - t, 0.0), 0.5 * t)
     c_h = h - 2.0 * t - 2.0 * r_in
     c_b = b - 2.0 * t - 2.0 * r_in
     zz = 0.5 * (b - t)

@@ -40,7 +40,8 @@ rhs = Section.create_rhs(
     h=0.200,
     b=0.100,
     t=0.008,
-    r_out=0.016,  # typically 2·t for hot-finished
+    r_out=0.016,  # 2t: a cold-formed tube (EN 10219-2); hot-finished is 1.5t outside, 1.0t inside
+    fabrication="cold_formed",
 )
 
 # Square Hollow Section 120×120×6
