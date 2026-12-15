@@ -28,8 +28,26 @@ _TABULATED = (british_steel, aisc)
 # Keys vary per family; the resolve_section() dispatcher knows which factory
 # to call and how to unpack.
 #
-# Source: EN 10365:2017 (hot-rolled IPE/HE/UPE), EN 10210-2 (CHS/RHS/SHS)
+# Source: EN 10365:2017 (hot-rolled IPE/HE/UPE), EN 10210-2 (hot-finished CHS/RHS/SHS),
+# EN 10219-2 (the cold-formed RHS/SHS rows)
 # Values converted from mm → m.
+
+_EN10210 = "EN 10210-2"
+_EN10219 = "EN 10219-2"
+_FABRICATION = {_EN10210: "hot_finished", _EN10219: "cold_formed"}
+
+
+def _corner_radii(standard: str, t: float) -> tuple[float, float]:
+    """(r_out, r_in) a tube's properties are worked out with, wall ``t`` in m.
+
+    EN 10210-2: 1.5t outside, 1.0t inside. EN 10219-2: 2t, 2.5t or 3t outside for a
+    wall up to 6 mm, up to 10 mm or thicker, and 1.0t less inside.
+    """
+    if standard == _EN10210:
+        return 1.5 * t, t
+    k = 2.0 if t <= 0.006 else 2.5 if t <= 0.010 else 3.0
+    return k * t, (k - 1.0) * t
+
 
 # IPE series
 # fmt: off
@@ -226,137 +244,138 @@ _CHS: dict[str, dict] = {
 }
 # fmt: on
 
-# RHS series (Rectangular Hollow Sections, EN 10210-2)
+# RHS series (Rectangular Hollow Sections). EN 10210-2 makes no 3.0 or 6.0 mm wall (it has
+# 3.2 and 6.3), so those rows are cold-formed, EN 10219-2.
 # fmt: off
 _RHS: dict[str, dict] = {
-    "RHS 50x30x3":     {"h": 0.050, "b": 0.030, "t": 0.003},
-    "RHS 60x40x3":     {"h": 0.060, "b": 0.040, "t": 0.003},
-    "RHS 60x40x4":     {"h": 0.060, "b": 0.040, "t": 0.004},
-    "RHS 80x40x3":     {"h": 0.080, "b": 0.040, "t": 0.003},
-    "RHS 80x40x4":     {"h": 0.080, "b": 0.040, "t": 0.004},
-    "RHS 80x40x5":     {"h": 0.080, "b": 0.040, "t": 0.005},
-    "RHS 100x50x3":    {"h": 0.100, "b": 0.050, "t": 0.003},
-    "RHS 100x50x4":    {"h": 0.100, "b": 0.050, "t": 0.004},
-    "RHS 100x50x5":    {"h": 0.100, "b": 0.050, "t": 0.005},
-    "RHS 100x50x6":    {"h": 0.100, "b": 0.050, "t": 0.006},
-    "RHS 100x60x3":    {"h": 0.100, "b": 0.060, "t": 0.003},
-    "RHS 100x60x4":    {"h": 0.100, "b": 0.060, "t": 0.004},
-    "RHS 100x60x5":    {"h": 0.100, "b": 0.060, "t": 0.005},
-    "RHS 100x60x6":    {"h": 0.100, "b": 0.060, "t": 0.006},
-    "RHS 120x60x4":    {"h": 0.120, "b": 0.060, "t": 0.004},
-    "RHS 120x60x5":    {"h": 0.120, "b": 0.060, "t": 0.005},
-    "RHS 120x60x6":    {"h": 0.120, "b": 0.060, "t": 0.006},
-    "RHS 120x60x6.3":  {"h": 0.120, "b": 0.060, "t": 0.0063},
-    "RHS 120x80x5":    {"h": 0.120, "b": 0.080, "t": 0.005},
-    "RHS 120x80x6":    {"h": 0.120, "b": 0.080, "t": 0.006},
-    "RHS 120x80x6.3":  {"h": 0.120, "b": 0.080, "t": 0.0063},
-    "RHS 120x80x8":    {"h": 0.120, "b": 0.080, "t": 0.008},
-    "RHS 150x100x5":   {"h": 0.150, "b": 0.100, "t": 0.005},
-    "RHS 150x100x6":   {"h": 0.150, "b": 0.100, "t": 0.006},
-    "RHS 150x100x6.3": {"h": 0.150, "b": 0.100, "t": 0.0063},
-    "RHS 150x100x8":   {"h": 0.150, "b": 0.100, "t": 0.008},
-    "RHS 150x100x10":  {"h": 0.150, "b": 0.100, "t": 0.010},
-    "RHS 160x80x5":    {"h": 0.160, "b": 0.080, "t": 0.005},
-    "RHS 160x80x6":    {"h": 0.160, "b": 0.080, "t": 0.006},
-    "RHS 160x80x6.3":  {"h": 0.160, "b": 0.080, "t": 0.0063},
-    "RHS 160x80x8":    {"h": 0.160, "b": 0.080, "t": 0.008},
-    "RHS 200x100x5":   {"h": 0.200, "b": 0.100, "t": 0.005},
-    "RHS 200x100x6":   {"h": 0.200, "b": 0.100, "t": 0.006},
-    "RHS 200x100x6.3": {"h": 0.200, "b": 0.100, "t": 0.0063},
-    "RHS 200x100x8":   {"h": 0.200, "b": 0.100, "t": 0.008},
-    "RHS 200x100x10":  {"h": 0.200, "b": 0.100, "t": 0.010},
-    "RHS 200x120x6":   {"h": 0.200, "b": 0.120, "t": 0.006},
-    "RHS 200x120x6.3": {"h": 0.200, "b": 0.120, "t": 0.0063},
-    "RHS 200x120x8":   {"h": 0.200, "b": 0.120, "t": 0.008},
-    "RHS 200x120x10":  {"h": 0.200, "b": 0.120, "t": 0.010},
-    "RHS 250x150x6":   {"h": 0.250, "b": 0.150, "t": 0.006},
-    "RHS 250x150x6.3": {"h": 0.250, "b": 0.150, "t": 0.0063},
-    "RHS 250x150x8":   {"h": 0.250, "b": 0.150, "t": 0.008},
-    "RHS 250x150x10":  {"h": 0.250, "b": 0.150, "t": 0.010},
-    "RHS 250x150x12.5":{"h": 0.250, "b": 0.150, "t": 0.0125},
-    "RHS 300x200x6":   {"h": 0.300, "b": 0.200, "t": 0.006},
-    "RHS 300x200x6.3": {"h": 0.300, "b": 0.200, "t": 0.0063},
-    "RHS 300x200x8":   {"h": 0.300, "b": 0.200, "t": 0.008},
-    "RHS 300x200x10":  {"h": 0.300, "b": 0.200, "t": 0.010},
-    "RHS 300x200x12.5":{"h": 0.300, "b": 0.200, "t": 0.0125},
-    "RHS 400x200x8":   {"h": 0.400, "b": 0.200, "t": 0.008},
-    "RHS 400x200x10":  {"h": 0.400, "b": 0.200, "t": 0.010},
-    "RHS 400x200x12.5":{"h": 0.400, "b": 0.200, "t": 0.0125},
-    "RHS 400x200x16":  {"h": 0.400, "b": 0.200, "t": 0.016},
-    "RHS 500x300x10":  {"h": 0.500, "b": 0.300, "t": 0.010},
-    "RHS 500x300x12.5":{"h": 0.500, "b": 0.300, "t": 0.0125},
-    "RHS 500x300x16":  {"h": 0.500, "b": 0.300, "t": 0.016},
+    "RHS 50x30x3":     {"h": 0.050, "b": 0.030, "t": 0.003, "standard": _EN10219},
+    "RHS 60x40x3":     {"h": 0.060, "b": 0.040, "t": 0.003, "standard": _EN10219},
+    "RHS 60x40x4":     {"h": 0.060, "b": 0.040, "t": 0.004, "standard": _EN10210},
+    "RHS 80x40x3":     {"h": 0.080, "b": 0.040, "t": 0.003, "standard": _EN10219},
+    "RHS 80x40x4":     {"h": 0.080, "b": 0.040, "t": 0.004, "standard": _EN10210},
+    "RHS 80x40x5":     {"h": 0.080, "b": 0.040, "t": 0.005, "standard": _EN10210},
+    "RHS 100x50x3":    {"h": 0.100, "b": 0.050, "t": 0.003, "standard": _EN10219},
+    "RHS 100x50x4":    {"h": 0.100, "b": 0.050, "t": 0.004, "standard": _EN10210},
+    "RHS 100x50x5":    {"h": 0.100, "b": 0.050, "t": 0.005, "standard": _EN10210},
+    "RHS 100x50x6":    {"h": 0.100, "b": 0.050, "t": 0.006, "standard": _EN10219},
+    "RHS 100x60x3":    {"h": 0.100, "b": 0.060, "t": 0.003, "standard": _EN10219},
+    "RHS 100x60x4":    {"h": 0.100, "b": 0.060, "t": 0.004, "standard": _EN10210},
+    "RHS 100x60x5":    {"h": 0.100, "b": 0.060, "t": 0.005, "standard": _EN10210},
+    "RHS 100x60x6":    {"h": 0.100, "b": 0.060, "t": 0.006, "standard": _EN10219},
+    "RHS 120x60x4":    {"h": 0.120, "b": 0.060, "t": 0.004, "standard": _EN10210},
+    "RHS 120x60x5":    {"h": 0.120, "b": 0.060, "t": 0.005, "standard": _EN10210},
+    "RHS 120x60x6":    {"h": 0.120, "b": 0.060, "t": 0.006, "standard": _EN10219},
+    "RHS 120x60x6.3":  {"h": 0.120, "b": 0.060, "t": 0.0063, "standard": _EN10210},
+    "RHS 120x80x5":    {"h": 0.120, "b": 0.080, "t": 0.005, "standard": _EN10210},
+    "RHS 120x80x6":    {"h": 0.120, "b": 0.080, "t": 0.006, "standard": _EN10219},
+    "RHS 120x80x6.3":  {"h": 0.120, "b": 0.080, "t": 0.0063, "standard": _EN10210},
+    "RHS 120x80x8":    {"h": 0.120, "b": 0.080, "t": 0.008, "standard": _EN10210},
+    "RHS 150x100x5":   {"h": 0.150, "b": 0.100, "t": 0.005, "standard": _EN10210},
+    "RHS 150x100x6":   {"h": 0.150, "b": 0.100, "t": 0.006, "standard": _EN10219},
+    "RHS 150x100x6.3": {"h": 0.150, "b": 0.100, "t": 0.0063, "standard": _EN10210},
+    "RHS 150x100x8":   {"h": 0.150, "b": 0.100, "t": 0.008, "standard": _EN10210},
+    "RHS 150x100x10":  {"h": 0.150, "b": 0.100, "t": 0.010, "standard": _EN10210},
+    "RHS 160x80x5":    {"h": 0.160, "b": 0.080, "t": 0.005, "standard": _EN10210},
+    "RHS 160x80x6":    {"h": 0.160, "b": 0.080, "t": 0.006, "standard": _EN10219},
+    "RHS 160x80x6.3":  {"h": 0.160, "b": 0.080, "t": 0.0063, "standard": _EN10210},
+    "RHS 160x80x8":    {"h": 0.160, "b": 0.080, "t": 0.008, "standard": _EN10210},
+    "RHS 200x100x5":   {"h": 0.200, "b": 0.100, "t": 0.005, "standard": _EN10210},
+    "RHS 200x100x6":   {"h": 0.200, "b": 0.100, "t": 0.006, "standard": _EN10219},
+    "RHS 200x100x6.3": {"h": 0.200, "b": 0.100, "t": 0.0063, "standard": _EN10210},
+    "RHS 200x100x8":   {"h": 0.200, "b": 0.100, "t": 0.008, "standard": _EN10210},
+    "RHS 200x100x10":  {"h": 0.200, "b": 0.100, "t": 0.010, "standard": _EN10210},
+    "RHS 200x120x6":   {"h": 0.200, "b": 0.120, "t": 0.006, "standard": _EN10219},
+    "RHS 200x120x6.3": {"h": 0.200, "b": 0.120, "t": 0.0063, "standard": _EN10210},
+    "RHS 200x120x8":   {"h": 0.200, "b": 0.120, "t": 0.008, "standard": _EN10210},
+    "RHS 200x120x10":  {"h": 0.200, "b": 0.120, "t": 0.010, "standard": _EN10210},
+    "RHS 250x150x6":   {"h": 0.250, "b": 0.150, "t": 0.006, "standard": _EN10219},
+    "RHS 250x150x6.3": {"h": 0.250, "b": 0.150, "t": 0.0063, "standard": _EN10210},
+    "RHS 250x150x8":   {"h": 0.250, "b": 0.150, "t": 0.008, "standard": _EN10210},
+    "RHS 250x150x10":  {"h": 0.250, "b": 0.150, "t": 0.010, "standard": _EN10210},
+    "RHS 250x150x12.5":{"h": 0.250, "b": 0.150, "t": 0.0125, "standard": _EN10210},
+    "RHS 300x200x6":   {"h": 0.300, "b": 0.200, "t": 0.006, "standard": _EN10219},
+    "RHS 300x200x6.3": {"h": 0.300, "b": 0.200, "t": 0.0063, "standard": _EN10210},
+    "RHS 300x200x8":   {"h": 0.300, "b": 0.200, "t": 0.008, "standard": _EN10210},
+    "RHS 300x200x10":  {"h": 0.300, "b": 0.200, "t": 0.010, "standard": _EN10210},
+    "RHS 300x200x12.5":{"h": 0.300, "b": 0.200, "t": 0.0125, "standard": _EN10210},
+    "RHS 400x200x8":   {"h": 0.400, "b": 0.200, "t": 0.008, "standard": _EN10210},
+    "RHS 400x200x10":  {"h": 0.400, "b": 0.200, "t": 0.010, "standard": _EN10210},
+    "RHS 400x200x12.5":{"h": 0.400, "b": 0.200, "t": 0.0125, "standard": _EN10210},
+    "RHS 400x200x16":  {"h": 0.400, "b": 0.200, "t": 0.016, "standard": _EN10210},
+    "RHS 500x300x10":  {"h": 0.500, "b": 0.300, "t": 0.010, "standard": _EN10210},
+    "RHS 500x300x12.5":{"h": 0.500, "b": 0.300, "t": 0.0125, "standard": _EN10210},
+    "RHS 500x300x16":  {"h": 0.500, "b": 0.300, "t": 0.016, "standard": _EN10210},
 }
 # fmt: on
 
-# SHS series (Square Hollow Sections, EN 10210-2)
+# SHS series (Square Hollow Sections), standards as for RHS
 # fmt: off
 _SHS: dict[str, dict] = {
-    "SHS 40x40x3":    {"b": 0.040, "t": 0.003},
-    "SHS 40x40x4":    {"b": 0.040, "t": 0.004},
-    "SHS 50x50x3":    {"b": 0.050, "t": 0.003},
-    "SHS 50x50x4":    {"b": 0.050, "t": 0.004},
-    "SHS 50x50x5":    {"b": 0.050, "t": 0.005},
-    "SHS 60x60x3":    {"b": 0.060, "t": 0.003},
-    "SHS 60x60x4":    {"b": 0.060, "t": 0.004},
-    "SHS 60x60x5":    {"b": 0.060, "t": 0.005},
-    "SHS 70x70x4":    {"b": 0.070, "t": 0.004},
-    "SHS 70x70x5":    {"b": 0.070, "t": 0.005},
-    "SHS 70x70x6":    {"b": 0.070, "t": 0.006},
-    "SHS 80x80x4":    {"b": 0.080, "t": 0.004},
-    "SHS 80x80x5":    {"b": 0.080, "t": 0.005},
-    "SHS 80x80x6":    {"b": 0.080, "t": 0.006},
-    "SHS 80x80x6.3":  {"b": 0.080, "t": 0.0063},
-    "SHS 90x90x4":    {"b": 0.090, "t": 0.004},
-    "SHS 90x90x5":    {"b": 0.090, "t": 0.005},
-    "SHS 90x90x6":    {"b": 0.090, "t": 0.006},
-    "SHS 90x90x6.3":  {"b": 0.090, "t": 0.0063},
-    "SHS 100x100x4":  {"b": 0.100, "t": 0.004},
-    "SHS 100x100x5":  {"b": 0.100, "t": 0.005},
-    "SHS 100x100x6":  {"b": 0.100, "t": 0.006},
-    "SHS 100x100x6.3":{"b": 0.100, "t": 0.0063},
-    "SHS 100x100x8":  {"b": 0.100, "t": 0.008},
-    "SHS 120x120x5":  {"b": 0.120, "t": 0.005},
-    "SHS 120x120x6":  {"b": 0.120, "t": 0.006},
-    "SHS 120x120x6.3":{"b": 0.120, "t": 0.0063},
-    "SHS 120x120x8":  {"b": 0.120, "t": 0.008},
-    "SHS 120x120x10": {"b": 0.120, "t": 0.010},
-    "SHS 140x140x5":  {"b": 0.140, "t": 0.005},
-    "SHS 140x140x6":  {"b": 0.140, "t": 0.006},
-    "SHS 140x140x6.3":{"b": 0.140, "t": 0.0063},
-    "SHS 140x140x8":  {"b": 0.140, "t": 0.008},
-    "SHS 140x140x10": {"b": 0.140, "t": 0.010},
-    "SHS 150x150x5":  {"b": 0.150, "t": 0.005},
-    "SHS 150x150x6":  {"b": 0.150, "t": 0.006},
-    "SHS 150x150x6.3":{"b": 0.150, "t": 0.0063},
-    "SHS 150x150x8":  {"b": 0.150, "t": 0.008},
-    "SHS 150x150x10": {"b": 0.150, "t": 0.010},
-    "SHS 160x160x5":  {"b": 0.160, "t": 0.005},
-    "SHS 160x160x6":  {"b": 0.160, "t": 0.006},
-    "SHS 160x160x6.3":{"b": 0.160, "t": 0.0063},
-    "SHS 160x160x8":  {"b": 0.160, "t": 0.008},
-    "SHS 160x160x10": {"b": 0.160, "t": 0.010},
-    "SHS 180x180x6":  {"b": 0.180, "t": 0.006},
-    "SHS 180x180x6.3":{"b": 0.180, "t": 0.0063},
-    "SHS 180x180x8":  {"b": 0.180, "t": 0.008},
-    "SHS 180x180x10": {"b": 0.180, "t": 0.010},
-    "SHS 200x200x6":  {"b": 0.200, "t": 0.006},
-    "SHS 200x200x6.3":{"b": 0.200, "t": 0.0063},
-    "SHS 200x200x8":  {"b": 0.200, "t": 0.008},
-    "SHS 200x200x10": {"b": 0.200, "t": 0.010},
-    "SHS 200x200x12.5":{"b": 0.200, "t": 0.0125},
-    "SHS 250x250x6":  {"b": 0.250, "t": 0.006},
-    "SHS 250x250x6.3":{"b": 0.250, "t": 0.0063},
-    "SHS 250x250x8":  {"b": 0.250, "t": 0.008},
-    "SHS 250x250x10": {"b": 0.250, "t": 0.010},
-    "SHS 250x250x12.5":{"b": 0.250, "t": 0.0125},
-    "SHS 300x300x8":  {"b": 0.300, "t": 0.008},
-    "SHS 300x300x10": {"b": 0.300, "t": 0.010},
-    "SHS 300x300x12.5":{"b": 0.300, "t": 0.0125},
-    "SHS 300x300x16": {"b": 0.300, "t": 0.016},
-    "SHS 400x400x10": {"b": 0.400, "t": 0.010},
-    "SHS 400x400x12.5":{"b": 0.400, "t": 0.0125},
-    "SHS 400x400x16": {"b": 0.400, "t": 0.016},
+    "SHS 40x40x3":    {"b": 0.040, "t": 0.003, "standard": _EN10219},
+    "SHS 40x40x4":    {"b": 0.040, "t": 0.004, "standard": _EN10210},
+    "SHS 50x50x3":    {"b": 0.050, "t": 0.003, "standard": _EN10219},
+    "SHS 50x50x4":    {"b": 0.050, "t": 0.004, "standard": _EN10210},
+    "SHS 50x50x5":    {"b": 0.050, "t": 0.005, "standard": _EN10210},
+    "SHS 60x60x3":    {"b": 0.060, "t": 0.003, "standard": _EN10219},
+    "SHS 60x60x4":    {"b": 0.060, "t": 0.004, "standard": _EN10210},
+    "SHS 60x60x5":    {"b": 0.060, "t": 0.005, "standard": _EN10210},
+    "SHS 70x70x4":    {"b": 0.070, "t": 0.004, "standard": _EN10210},
+    "SHS 70x70x5":    {"b": 0.070, "t": 0.005, "standard": _EN10210},
+    "SHS 70x70x6":    {"b": 0.070, "t": 0.006, "standard": _EN10219},
+    "SHS 80x80x4":    {"b": 0.080, "t": 0.004, "standard": _EN10210},
+    "SHS 80x80x5":    {"b": 0.080, "t": 0.005, "standard": _EN10210},
+    "SHS 80x80x6":    {"b": 0.080, "t": 0.006, "standard": _EN10219},
+    "SHS 80x80x6.3":  {"b": 0.080, "t": 0.0063, "standard": _EN10210},
+    "SHS 90x90x4":    {"b": 0.090, "t": 0.004, "standard": _EN10210},
+    "SHS 90x90x5":    {"b": 0.090, "t": 0.005, "standard": _EN10210},
+    "SHS 90x90x6":    {"b": 0.090, "t": 0.006, "standard": _EN10219},
+    "SHS 90x90x6.3":  {"b": 0.090, "t": 0.0063, "standard": _EN10210},
+    "SHS 100x100x4":  {"b": 0.100, "t": 0.004, "standard": _EN10210},
+    "SHS 100x100x5":  {"b": 0.100, "t": 0.005, "standard": _EN10210},
+    "SHS 100x100x6":  {"b": 0.100, "t": 0.006, "standard": _EN10219},
+    "SHS 100x100x6.3":{"b": 0.100, "t": 0.0063, "standard": _EN10210},
+    "SHS 100x100x8":  {"b": 0.100, "t": 0.008, "standard": _EN10210},
+    "SHS 120x120x5":  {"b": 0.120, "t": 0.005, "standard": _EN10210},
+    "SHS 120x120x6":  {"b": 0.120, "t": 0.006, "standard": _EN10219},
+    "SHS 120x120x6.3":{"b": 0.120, "t": 0.0063, "standard": _EN10210},
+    "SHS 120x120x8":  {"b": 0.120, "t": 0.008, "standard": _EN10210},
+    "SHS 120x120x10": {"b": 0.120, "t": 0.010, "standard": _EN10210},
+    "SHS 140x140x5":  {"b": 0.140, "t": 0.005, "standard": _EN10210},
+    "SHS 140x140x6":  {"b": 0.140, "t": 0.006, "standard": _EN10219},
+    "SHS 140x140x6.3":{"b": 0.140, "t": 0.0063, "standard": _EN10210},
+    "SHS 140x140x8":  {"b": 0.140, "t": 0.008, "standard": _EN10210},
+    "SHS 140x140x10": {"b": 0.140, "t": 0.010, "standard": _EN10210},
+    "SHS 150x150x5":  {"b": 0.150, "t": 0.005, "standard": _EN10210},
+    "SHS 150x150x6":  {"b": 0.150, "t": 0.006, "standard": _EN10219},
+    "SHS 150x150x6.3":{"b": 0.150, "t": 0.0063, "standard": _EN10210},
+    "SHS 150x150x8":  {"b": 0.150, "t": 0.008, "standard": _EN10210},
+    "SHS 150x150x10": {"b": 0.150, "t": 0.010, "standard": _EN10210},
+    "SHS 160x160x5":  {"b": 0.160, "t": 0.005, "standard": _EN10210},
+    "SHS 160x160x6":  {"b": 0.160, "t": 0.006, "standard": _EN10219},
+    "SHS 160x160x6.3":{"b": 0.160, "t": 0.0063, "standard": _EN10210},
+    "SHS 160x160x8":  {"b": 0.160, "t": 0.008, "standard": _EN10210},
+    "SHS 160x160x10": {"b": 0.160, "t": 0.010, "standard": _EN10210},
+    "SHS 180x180x6":  {"b": 0.180, "t": 0.006, "standard": _EN10219},
+    "SHS 180x180x6.3":{"b": 0.180, "t": 0.0063, "standard": _EN10210},
+    "SHS 180x180x8":  {"b": 0.180, "t": 0.008, "standard": _EN10210},
+    "SHS 180x180x10": {"b": 0.180, "t": 0.010, "standard": _EN10210},
+    "SHS 200x200x6":  {"b": 0.200, "t": 0.006, "standard": _EN10219},
+    "SHS 200x200x6.3":{"b": 0.200, "t": 0.0063, "standard": _EN10210},
+    "SHS 200x200x8":  {"b": 0.200, "t": 0.008, "standard": _EN10210},
+    "SHS 200x200x10": {"b": 0.200, "t": 0.010, "standard": _EN10210},
+    "SHS 200x200x12.5":{"b": 0.200, "t": 0.0125, "standard": _EN10210},
+    "SHS 250x250x6":  {"b": 0.250, "t": 0.006, "standard": _EN10219},
+    "SHS 250x250x6.3":{"b": 0.250, "t": 0.0063, "standard": _EN10210},
+    "SHS 250x250x8":  {"b": 0.250, "t": 0.008, "standard": _EN10210},
+    "SHS 250x250x10": {"b": 0.250, "t": 0.010, "standard": _EN10210},
+    "SHS 250x250x12.5":{"b": 0.250, "t": 0.0125, "standard": _EN10210},
+    "SHS 300x300x8":  {"b": 0.300, "t": 0.008, "standard": _EN10210},
+    "SHS 300x300x10": {"b": 0.300, "t": 0.010, "standard": _EN10210},
+    "SHS 300x300x12.5":{"b": 0.300, "t": 0.0125, "standard": _EN10210},
+    "SHS 300x300x16": {"b": 0.300, "t": 0.016, "standard": _EN10210},
+    "SHS 400x400x10": {"b": 0.400, "t": 0.010, "standard": _EN10210},
+    "SHS 400x400x12.5":{"b": 0.400, "t": 0.0125, "standard": _EN10210},
+    "SHS 400x400x16": {"b": 0.400, "t": 0.016, "standard": _EN10210},
 }
 # fmt: on
 
@@ -532,6 +551,15 @@ def section_source(name: str) -> str:
     return source.__name__.rsplit(".", 1)[-1] if source else "en"
 
 
+def hollow_standard(name: str) -> Optional[str]:
+    """The product standard of an EN CHS, RHS or SHS: ``"EN 10210-2"`` (hot-finished) or
+    ``"EN 10219-2"`` (cold-formed). None for any other section."""
+    family, _, params = _lookup(name)
+    if family == "CHS":
+        return _EN10210
+    return params.get("standard") if family in ("RHS", "SHS") else None
+
+
 def _build_tabulated(source, family: str, name: str, material: Material) -> Section:
     d = source.dimensions(name)
     kind = source.kind_of(name) if source is aisc else "I"
@@ -682,21 +710,18 @@ def _resolve(name: str, material: Material) -> Section:
             thickness=params["t"],
         )
 
-    if family == "RHS":
+    if family in ("RHS", "SHS"):
+        standard = params["standard"]
+        r_out, r_in = _corner_radii(standard, params["t"])
         return Section.create_rhs(
             name=name,
             material=material,
-            h=params["h"],
+            h=params.get("h", params["b"]),
             b=params["b"],
             t=params["t"],
-        )
-
-    if family == "SHS":
-        return Section.create_shs(
-            name=name,
-            material=material,
-            b=params["b"],
-            t=params["t"],
+            r_out=r_out,
+            r_in=r_in,
+            fabrication=_FABRICATION[standard],
         )
 
     if family == "L":
