@@ -103,3 +103,24 @@ def test_c1_reaches_the_ltb_check():
     assert steeper["LTB (6.3.2)"] < rows["LTB (6.3.2)"]
     with pytest.raises(ValueError, match="c1"):
         check_beam(6.0, "IPE200", udl=10000.0, c1=0.0)
+
+
+def test_a_check_without_a_number_is_not_checked():
+    # Engine 0.2.141: max() no longer drops a NaN, so this read Green with 0.2.140.
+    from fers_core.unity_checks import generic_check, var, member_force, material, all_members
+
+    beam = check_beam(6.0, "IPE300", udl=10000.0)
+    beam.add_unity_check(
+        generic_check(
+            "nan",
+            "No number",
+            variables=[var("M", member_force("My", "MaxAbs")), var("fy", material("Fy"))],
+            demand="max(M, sqrt(-1))",
+            capacity="fy",
+            applies_to=all_members(),
+            limit_state="ULS",
+        )
+    )
+    beam.run_analysis()
+    u = next(u for u in beam.unity_check_results() if u["check_id"] == "nan")
+    assert getattr(u["status"], "value", u["status"]) == "NotChecked"
