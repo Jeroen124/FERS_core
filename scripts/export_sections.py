@@ -9,7 +9,7 @@ Python round-trip. The Python library stays the single source of the data.
 
 One file per catalogue, named as FERS_cloud's ``src/data`` expects them:
 
-    en  steel_sections.json        EN 10365 / EN 10210 (IPE, HEA, RHS, L, ...)
+    en  steel_sections.json        EN 10365 / EN 10210 / EN 10219 (IPE, HEA, RHS, L, ...)
     uk  steel_sections_uk.json     British Steel UB, UC, PFC
     us  steel_sections_us.json     British Steel ASTM W, HP; AISC W, HP, HSS, pipe
         steel_sections_us.meta.json
@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fers_core import list_sections, Section, Material  # noqa: E402
 from fers_core.sections import aisc, british_steel  # noqa: E402
-from fers_core.sections.steel_sections_en import section_catalogue, section_source  # noqa: E402
+from fers_core.sections.steel_sections_en import hollow_standard, section_catalogue, section_source  # noqa: E402
 
 # f_y only moves the EC3 section class; geometry is the same for every grade.
 _STEEL = Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
@@ -132,7 +132,9 @@ def _payload(catalogue: str, sections: dict) -> dict:
                 "clause has a formula) derived by fers_core.members.ec3_section. "
                 "Where the section has a product of inertia (an angle), wel/wpl and "
                 "a_sy/a_sz are about its principal axes, as the solver reads them, and "
-                "`geometric` holds the leg-axis values."
+                "`geometric` holds the leg-axis values. A hollow section's `standard` is EN 10210-2 "
+                "(hot-finished; corners 1.5t outside, 1.0t inside) or EN 10219-2 (cold-formed; 2t to 3t "
+                "outside, 1.0t less inside), and its properties are worked out with those corners."
             ),
             "sections": sections,
         }
@@ -180,6 +182,8 @@ def main() -> int:
                 entry["geometric"] = {k: v for k, v in section.geometric.items() if v is not None}
             if catalogue != "en":
                 entry.update(_tabulated_extras(name))
+            elif hollow_standard(name):
+                entry["standard"] = hollow_standard(name)
             result[catalogue][name] = entry
         except Exception as exc:  # noqa: BLE001 - report and continue
             skipped.append(name)

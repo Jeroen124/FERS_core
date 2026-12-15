@@ -45,7 +45,9 @@ def _wagner_follows_the_offsets(props: dict) -> bool:
     return math.isclose(props["wagner_coeff"], expected, rel_tol=1e-15)
 
 
-@pytest.mark.parametrize("shape", ["i_section", "rectangular_hollow_section", "circular_hollow_section"])
+@pytest.mark.parametrize(
+    "shape", ["i_section", "rectangular_hollow_section", "rhs_two_radii", "circular_hollow_section"]
+)
 def test_a_doubly_symmetric_geometry_has_exactly_zero_offsets(shape):
     for key, props in _rows(shape).items():
         for field in ("y_s", "z_s", "centroid_y", "centroid_z"):

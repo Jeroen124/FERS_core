@@ -466,7 +466,9 @@ class ShapePath:
         ]
 
     @staticmethod
-    def create_rhs_profile(h: float, b: float, t: float, r_out: float = 0.0) -> List[ShapeCommand]:
+    def create_rhs_profile(
+        h: float, b: float, t: float, r_out: float = 0.0, r_in: Optional[float] = None
+    ) -> List[ShapeCommand]:
         """
         Rectangular Hollow Section (RHS / SHS) outline.
         Outer rectangle with optional corner radii, inner rectangle as hole.
@@ -477,11 +479,14 @@ class ShapePath:
             b: Total width (z-direction).
             t: Wall thickness.
             r_out: Outer corner radius (0 for sharp corners).
+            r_in: Inner corner radius. None gives r_out - t, the concentric corner of a
+                cold-formed tube; a hot-finished one (EN 10210-2) is 1.5t outside, 1.0t inside.
         """
         commands: List[ShapeCommand] = []
         half_h = h / 2.0
         half_b = b / 2.0
-        r_in = max(0.0, r_out - t)
+        if r_in is None:
+            r_in = max(0.0, r_out - t)
 
         # Outer contour (CCW)
         if r_out > 0.0:

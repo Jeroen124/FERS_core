@@ -151,6 +151,15 @@ def test_rhs_walls_are_all_internal():
     assert es.section_class == 1
 
 
+def test_rhs_walls_have_the_c_over_t_the_tube_tables_print():
+    # Hot-finished RHS 200x100x8 (corners 1.5t) prints c_w/t 22.0 and c_f/t 9.5; cold-formed
+    # RHS 100x50x3 (corners 2t) prints c_w/t 30.3. Both take c = h - 3t.
+    hot = rhs_plates(h=0.200, b=0.100, t=0.008, r_out=0.012)
+    cold = rhs_plates(h=0.100, b=0.050, t=0.003, r_out=0.006)
+    assert (hot[0].c / 0.008, hot[2].c / 0.008) == pytest.approx((22.0, 9.5))
+    assert cold[0].c / 0.003 == pytest.approx(30.3, abs=0.05)
+
+
 def test_tube_and_angle_use_their_own_table_5_2_sheets():
     # CHS: class boundaries at 50 / 70 / 90 eps^2.
     assert tube_class(d=0.1143, t=0.005, f_y=235.0e6) == 1  # d/t = 22.9

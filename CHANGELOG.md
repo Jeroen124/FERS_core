@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.77
+
+- Library SHS and RHS have the rounded corners their product standards work them out with, so **A drops 0.7–6 %
+  and I and W 1–11 %**: 93 are hot-finished (EN 10210-2), the 29 with a 3 or 6 mm wall cold-formed (EN 10219-2,
+  curve c). `hollow_standard(name)` says which; `create_rhs` takes `r_in`; a tube's c/t is at least (h − 3t)/t.
+
 ## 0.2.76
 
 - Section factories mesh a profile alike in m, mm and in: a section in mm builds in under a second, not over a minute,
