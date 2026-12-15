@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.78
+
+- Pins engine 0.2.141: a unity check that cannot form a number (no value, NaN, an evaluation error) reads
+  `NotChecked`, not Green, and plate checks see elements meshed from surfaces.
+
 ## 0.2.77
 
 - Library SHS and RHS have the rounded corners their product standards work them out with, so **A drops 0.7–6 %
