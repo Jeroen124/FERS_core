@@ -1,10 +1,22 @@
 # Changelog
 
-## 0.2.74
+## 0.2.76
 
 - Section factories mesh a profile alike in m, mm and in: a section in mm builds in under a second, not over a minute,
   and is no longer turned 90° to principal axes. **Meshed values move slightly**: J by up to -1.7% in m (catalogue
   too) and +0.7% in in, shear areas by up to 1.2%, i_w by 0.3%; area, I and moduli do not move.
+
+## 0.2.75
+
+- Pins engine 0.2.140, so a solve now does what 0.2.74 describes: a `2D` model stays in its plane, and surfaces with
+  one `mesh_group_id` share their edge nodes.
+
+## 0.2.74
+
+- `MemberHinge(hinge_type="PINNED")` with no release value is the pin it names (`rotational_release_my`/`_mz` 0) and
+  warns; `UnitSettings(system="imperial")` with every unit metric is refused. `system` left out follows the units.
+- `generate_plate_meshes` shares nodes between surfaces, and surfaces with one `mesh_group_id` share their edge
+  nodes; hanging nodes warn. Engine 0.2.140 does the same, and holds a `2D` model out of its plane.
 
 ## 0.2.73
 
