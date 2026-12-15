@@ -14,6 +14,35 @@ plt = lazy("matplotlib.pyplot", "plot")
 # only a custom one loads it, from the "sections" extra.
 _sp_library = lazy("sectionproperties.pre.library.steel_sections", "sections")
 _sp_analysis = lazy("sectionproperties.analysis.section", "sections")
+_sp_utils = lazy("sectionproperties.pre.library.utils", "sections")
+_sp_geometry = lazy("sectionproperties.pre.geometry", "sections")
+_shapely = lazy("shapely", "sections")
+
+
+def _rhs_two_radii(d: float, b: float, t: float, r_out: float, r_in: float, n_r: int):
+    """sectionproperties' rectangular_hollow_section with an inner radius of its own.
+
+    Its generator takes r_in = r_out - t. A hot-finished tube (EN 10210-2) is rounded
+    1.5t outside and 1.0t inside, so its corners are not concentric.
+    """
+    c = t + r_in
+    outer = [
+        *_sp_utils.draw_radius((r_out, r_out), r_out, math.pi, n_r),
+        *_sp_utils.draw_radius((b - r_out, r_out), r_out, 1.5 * math.pi, n_r),
+        *_sp_utils.draw_radius((b - r_out, d - r_out), r_out, 0.0, n_r),
+        *_sp_utils.draw_radius((r_out, d - r_out), r_out, 0.5 * math.pi, n_r),
+    ]
+    inner = [
+        *_sp_utils.draw_radius((c, c), r_in, math.pi, n_r),
+        *_sp_utils.draw_radius((b - c, c), r_in, 1.5 * math.pi, n_r),
+        *_sp_utils.draw_radius((b - c, d - c), r_in, 0.0, n_r),
+        *_sp_utils.draw_radius((c, d - c), r_in, 0.5 * math.pi, n_r),
+    ]
+    return _sp_geometry.Geometry(geom=_shapely.Polygon(outer) - _shapely.Polygon(inner))
+
+
+# Generators of our own, looked up before sectionproperties' steel_sections.
+_GENERATORS = {"rhs_two_radii": _rhs_two_radii}
 
 # Offsets that a generator's symmetry makes exactly zero. The mesh leaves them
 # anywhere up to 14 µm out, which no threshold can tell from a real offset, so
@@ -23,6 +52,7 @@ _ALL_OFFSETS = ("y_s", "z_s", "centroid_y", "centroid_z")
 _SYMMETRY_ZEROS = {
     "i_section": _ALL_OFFSETS,
     "rectangular_hollow_section": _ALL_OFFSETS,
+    "rhs_two_radii": _ALL_OFFSETS,
     "circular_hollow_section": _ALL_OFFSETS,
     "channel_section": ("y_s", "centroid_z"),
     "cee_section": ("y_s", "centroid_z"),
@@ -202,8 +232,8 @@ class Section:
     def _meshed(shape: str, params: dict, shift: Optional[tuple], length: float) -> dict:
         """Area, i_y, i_z, j and the advanced props of a sectionproperties profile.
 
-        `shape` names the sectionproperties steel_sections generator and `params`
-        its arguments; the geometry is moved by `shift` (x, y) before meshing.
+        `shape` names a generator in `_GENERATORS` or sectionproperties' steel_sections,
+        and `params` its arguments; the geometry is moved by `shift` (x, y) before meshing.
         `length` is the profile's reference length, which the mesh is sized by.
         """
         k = _mesh_table.key(shape, params, shift, length**2 * _MESH_SIZE)
@@ -211,7 +241,8 @@ class Section:
         if hit is not None:
             return hit
         unit_params = {n: v if n in _POINT_COUNTS else v / length for n, v in params.items()}
-        geometry = getattr(_sp_library, shape)(**unit_params)
+        generator = _GENERATORS.get(shape) or getattr(_sp_library, shape)
+        geometry = generator(**unit_params)
         if shift is not None:
             geometry = geometry.shift_section(x_offset=shift[0] / length, y_offset=shift[1] / length)
         geometry.create_mesh(mesh_sizes=[_MESH_SIZE])
@@ -772,6 +803,7 @@ class Section:
         r_out: float = 0.0,
         fabrication: str = "hot_finished",
         classify_for: Optional[str] = None,
+        r_in: Optional[float] = None,
     ) -> "Section":
         """
         Create a Rectangular Hollow Section (RHS). Also suitable for SHS when h == b.
@@ -783,20 +815,26 @@ class Section:
             b: Total width.
             t: Wall thickness.
             r_out: Outer corner radius (0 for sharp corners).
+            r_in: Inner corner radius. None gives r_out - t, the concentric corner of a
+                cold-formed tube; a hot-finished one (EN 10210-2) is 1.5t outside, 1.0t inside.
 
         Returns:
             Section: A Section object representing the RHS profile.
         """
-        shape_commands = ShapePath.create_rhs_profile(h=h, b=b, t=t, r_out=r_out)
+        shape_commands = ShapePath.create_rhs_profile(h=h, b=b, t=t, r_out=r_out, r_in=r_in)
         shape_path = ShapePath(name=name, shape_commands=shape_commands)
 
-        meshed = Section._meshed(
-            "rectangular_hollow_section",
-            {"d": h, "b": b, "t": t, "r_out": r_out, "n_r": 16},
-            (-b / 2.0, -h / 2.0),
-            max(b, h),
-        )
+        params = {"d": h, "b": b, "t": t, "r_out": r_out, "n_r": 16}
+        concentric = max(r_out - t, 0.0)
+        if r_in is None or math.isclose(r_in, concentric, rel_tol=1e-12, abs_tol=1e-15):
+            meshed = Section._meshed("rectangular_hollow_section", params, (-b / 2.0, -h / 2.0), max(b, h))
+        else:
+            meshed = Section._meshed(
+                "rhs_two_radii", {**params, "r_in": r_in}, (-b / 2.0, -h / 2.0), max(b, h)
+            )
 
+        # r_out, not r_in: the walls' c is then h - 3t for a hot-finished tube, the
+        # c/t its product tables print.
         _ec3, _ = section_ec3(
             "rhs",
             material.yield_stress_pa,
@@ -828,6 +866,7 @@ class Section:
         r_out: float = 0.0,
         fabrication: str = "hot_finished",
         classify_for: Optional[str] = None,
+        r_in: Optional[float] = None,
     ) -> "Section":
         """
         Create a Square Hollow Section (SHS). Convenience wrapper around create_rhs.
@@ -838,6 +877,7 @@ class Section:
             b: Side length.
             t: Wall thickness.
             r_out: Outer corner radius.
+            r_in: Inner corner radius; None gives r_out - t.
 
         Returns:
             Section: A Section object representing the SHS profile.
@@ -851,6 +891,7 @@ class Section:
             r_out=r_out,
             fabrication=fabrication,
             classify_for=classify_for,
+            r_in=r_in,
         )
 
     @staticmethod

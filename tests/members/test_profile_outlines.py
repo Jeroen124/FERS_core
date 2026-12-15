@@ -71,23 +71,25 @@ def _rounded_rectangle(h, b, r):
 
 
 @pytest.mark.parametrize(
-    "h, b, t, r_out",
+    "h, b, t, r_out, r_in",
     [
-        (0.060, 0.040, 0.002, 0.004),  # RHS 60x40x2
-        (0.040, 0.040, 0.002, 0.004),  # SHS 40x40x2
-        (0.100, 0.050, 0.005, 0.005),  # r_out = t: the hole has sharp corners
-        (0.200, 0.100, 0.008, 0.0),
+        (0.060, 0.040, 0.002, 0.004, None),  # RHS 60x40x2
+        (0.040, 0.040, 0.002, 0.004, None),  # SHS 40x40x2
+        (0.100, 0.050, 0.005, 0.005, None),  # r_out = t: the hole has sharp corners
+        (0.200, 0.100, 0.008, 0.0, None),
+        (0.080, 0.080, 0.005, 0.0075, 0.005),  # hot-finished, EN 10210-2: 1.5t outside, 1.0t inside
     ],
 )
-def test_rhs_outline_encloses_the_tube(h, b, t, r_out):
-    loops, pen_to_arc = _loops(ShapePath.create_rhs_profile(h=h, b=b, t=t, r_out=r_out))
+def test_rhs_outline_encloses_the_tube(h, b, t, r_out, r_in):
+    loops, pen_to_arc = _loops(ShapePath.create_rhs_profile(h=h, b=b, t=t, r_out=r_out, r_in=r_in))
     outer, hole = loops
 
     assert max(pen_to_arc, default=0.0) < 1e-12
     assert not _crosses_itself(outer)
     assert not _crosses_itself(hole)
 
-    r_in = max(0.0, r_out - t)
+    if r_in is None:
+        r_in = max(0.0, r_out - t)
     area_outer = _rounded_rectangle(h, b, r_out)
     area_hole = _rounded_rectangle(h - 2 * t, b - 2 * t, r_in)
     assert abs(_signed_area(outer)) == pytest.approx(area_outer, rel=1e-4)
