@@ -68,7 +68,7 @@ from .results.singleresults import SingleResults
 from .results.member import MemberResult
 from .results.nodes import NodeDisplacement, NodeForces, ReactionNodeResult
 from .cloud import FersCloudClient
-from .sections.steel_sections_en import resolve_section, list_sections, section_catalogue
+from .sections.steel_sections_en import resolve_section, list_sections, section_catalogue, hollow_standard
 from .builders import create_beam, check_beam, check_strut
 
 
@@ -157,6 +157,7 @@ __all__ = [
     "list_sections",
     "resolve_section",
     "section_catalogue",
+    "hollow_standard",
     "ShapePath",
     "SolveWarning",
     "SingleResults",
