@@ -384,7 +384,9 @@ class Member:
 
         reference_vector = np.array([0.0, 1.0, 0.0], dtype=float)
         cos_theta = float(np.dot(local_x, reference_vector))
-        if abs(cos_theta) > 1.0 - 1e-6:
+        # Within ~0.81 deg of Y counts as vertical, as in the engine (member.rs): a near-vertical
+        # chain with small imperfections must land on one branch, or its axes turn 90 deg apart.
+        if abs(cos_theta) > 1.0 - 1e-4:
             reference_vector = np.array([0.0, 0.0, 1.0], dtype=float)
 
         local_z = np.cross(local_x, reference_vector)
