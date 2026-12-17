@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 188 cold-formed tubes (EN 10219-2) join the library: the SCI Blue Book's CHS, SHS and RHS sizes it did not
+  name, with 2t, 2.5t or 3t corners and curve c. `hollow_standard` tells a cold-formed CHS too.
+
 ## 0.2.78
 
 - Pins engine 0.2.141: a unity check that cannot form a number (no value, NaN, an evaluation error) reads
