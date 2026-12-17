@@ -44,7 +44,7 @@ TOLERANCE = {
 def test_family_counts():
     counts = {fam: len(rows) for fam, (rows, _, _) in aisc.FAMILIES.items()}
     assert counts == {"W": 129, "HP": 11, "HSS": 525, "HSSR": 189, "PIPE": 51}
-    assert len(list_sections()) == 348 + 405 + 905
+    assert len(list_sections()) == 536 + 405 + 905
 
 
 def test_british_steel_wins_where_both_list_a_shape():

@@ -15,9 +15,14 @@ from fers_core.members.section import Section
 
 S235 = Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
 
-# Corner radii over the wall, outside and inside. EN 10219-2 takes 2t outside up to a
-# 6 mm wall, and no cold-formed row is thicker.
-RADII = {"EN 10210-2": (1.5, 1.0), "EN 10219-2": (2.0, 1.0)}
+
+# Corner radii over the wall, outside and inside: EN 10219-2 takes 2t, 2.5t or 3t outside for
+# a wall up to 6 mm, up to 10 mm or thicker.
+def _radii(standard, t):
+    if standard == "EN 10210-2":
+        return 1.5, 1.0
+    k = 2.0 if t <= 0.006 else 2.5 if t <= 0.010 else 3.0
+    return k, k - 1.0
 
 
 def _dimensions(name):
@@ -28,9 +33,7 @@ def _dimensions(name):
 @pytest.mark.parametrize("name", list_sections("RHS") + list_sections("SHS"))
 def test_a_tube_has_the_area_of_its_rounded_corners(name):
     h, b, t = _dimensions(name)
-    standard = hollow_standard(name)
-    k_out, k_in = RADII[standard]
-    assert standard == "EN 10210-2" or t <= 0.006
+    k_out, k_in = _radii(hollow_standard(name), t)
     area = 2 * t * (h + b - 2 * t) - (4 - math.pi) * ((k_out * t) ** 2 - (k_in * t) ** 2)
     # 16-point corner arcs are 0.04 % out at most; square corners 0.7 % or more.
     assert Section.from_name(name, S235).area == pytest.approx(area, rel=1e-3)
@@ -58,6 +61,28 @@ def test_a_tube_has_its_printed_properties(name):
     assert (s.wel_z * 1e6, s.wel_y * 1e6) == pytest.approx(w_el, rel=rel)
     assert (s.wpl_z * 1e6, s.wpl_y * 1e6) == pytest.approx(w_pl, rel=rel)
     assert {s.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt")} == {curve}
+
+
+# Cold-formed sizes added from the same Blue Book (BS EN 10219-2): A in cm², then (strong, weak)
+# I and I_t in cm⁴. They take 2t, 2.5t and 3t corners, and a CHS takes curve c.
+PRINTED_COLD_FORMED = {
+    "RHS 70x40x4": (7.75, (46.0, 18.9), 45.8),
+    "RHS 140x80x8": (30.4, (708, 293), 731),
+    "RHS 400x200x12": (132, (26200, 8980), 22800),
+    "SHS 350x350x10": (133, (25200, 25200), 40100),
+    "CHS 33.7x3": (2.89, (3.44, 3.44), 6.88),
+}
+
+
+@pytest.mark.parametrize("name", PRINTED_COLD_FORMED)
+def test_an_added_cold_formed_tube_has_its_printed_properties(name):
+    area, inertia, torsion = PRINTED_COLD_FORMED[name]
+    s = Section.from_name(name, S235)
+    assert hollow_standard(name) == "EN 10219-2"
+    assert s.area * 1e4 == pytest.approx(area, rel=6e-3)
+    assert (max(s.i_y, s.i_z) * 1e8, min(s.i_y, s.i_z) * 1e8) == pytest.approx(inertia, rel=6e-3)
+    assert s.j * 1e8 == pytest.approx(torsion, rel=6e-3)
+    assert {s.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt")} == {"C"}
 
 
 def test_only_an_en_hollow_section_has_a_standard():
