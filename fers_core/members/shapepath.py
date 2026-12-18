@@ -630,6 +630,57 @@ class ShapePath:
         return ShapePath.create_ipe_profile(h=h, b=b, t_f=t_f, t_w=t_w, r=0.0)
 
     @staticmethod
+    def _rounded_loop(corners: List[tuple]) -> List[ShapeCommand]:
+        """
+        A closed loop through `corners`, each a (z, y, r) with r the radius that
+        rounds it (0 keeps it sharp). Every corner of a cold-formed outline is a
+        right angle between edges along z and y, which the fillets assume.
+        """
+        n = len(corners)
+
+        def corner(i):
+            pz, py, r = corners[i]
+            if r <= 0.0:
+                return (pz, py), (pz, py), []
+            az, ay, _ = corners[i - 1]
+            bz, by, _ = corners[(i + 1) % n]
+            la, lb = math.hypot(az - pz, ay - py), math.hypot(bz - pz, by - py)
+            u1, u2 = ((az - pz) / la, (ay - py) / la), ((bz - pz) / lb, (by - py) / lb)
+            start = (pz + r * u1[0], py + r * u1[1])
+            end = (pz + r * u2[0], py + r * u2[1])
+            cz, cy = pz + r * (u1[0] + u2[0]), py + r * (u1[1] + u2[1])
+            # arc_center_angles takes z = cz + r sin(theta), y = cy + r cos(theta).
+            t0 = math.atan2(start[0] - cz, start[1] - cy)
+            t1 = math.atan2(end[0] - cz, end[1] - cy)
+            sweep = (t1 - t0 + math.pi) % (2.0 * math.pi) - math.pi
+            return start, end, ShapePath.arc_center_angles(cy, cz, r, t0, t0 + sweep)
+
+        first_start, first_end, first_arc = corner(0)
+        commands = [ShapeCommand("moveTo", z=first_end[0], y=first_end[1])]
+        for i in range(1, n):
+            start, _, arc = corner(i)
+            commands.append(ShapeCommand("lineTo", z=start[0], y=start[1]))
+            commands.extend(arc)
+        commands.append(ShapeCommand("lineTo", z=first_start[0], y=first_start[1]))
+        commands.extend(first_arc)
+        commands.append(ShapeCommand("closePath"))
+        return commands
+
+    @staticmethod
+    def _cold_formed_radii(lip: float, t: float, r_out: float):
+        """Bend radii as sectionproperties' cee and zed sections draw them.
+
+        Returns (outer, inner, outer at the lip, inner at the lip, has a lip). A
+        lip no longer than t is none; one shorter than r_out bends at its own length.
+        """
+        r_in = max(r_out - t, 0.0)
+        if lip > r_out:
+            return r_out, r_in, r_out, r_in, True
+        if lip > t:
+            return r_out, r_in, lip, max(lip - t, 0.0), True
+        return r_out, r_in, 0.0, 0.0, False
+
+    @staticmethod
     def create_cfs_c_profile(
         h: float,
         b: float,
@@ -638,45 +689,47 @@ class ShapePath:
         r_out: float = 0.0,
     ) -> List[ShapeCommand]:
         """
-        Cold-formed steel C-section (lipped channel) outline.
-        Thin-walled representation using the mid-line.
-        Centered on origin. Open on the right.
+        Cold-formed steel C-section (lipped channel) outline, one closed loop.
+        The web's outer face is on z = 0 and the flanges point to +z; y runs
+        from -h/2 to h/2. The bends are drawn at r_out outside and r_out - t
+        inside, as the meshed section has them.
 
         Parameters:
             h: Total depth.
-            b: Flange width.
-            lip: Lip length (can be 0).
+            b: Flange width, web included.
+            lip: Lip length (0 for none).
             t: Wall thickness.
             r_out: Outer bend radius.
         """
-        commands: List[ShapeCommand] = []
-        half_h = h / 2.0
-
-        # Outer contour
-        if lip > 0:
-            commands.append(ShapeCommand("moveTo", z=b, y=half_h - lip))
-            commands.append(ShapeCommand("lineTo", z=b, y=half_h))
+        y = h / 2.0
+        ro, ri, rol, ril, lipped = ShapePath._cold_formed_radii(lip, t, r_out)
+        if lipped:
+            corners = [
+                (b, y - lip, 0.0),
+                (b, y, rol),
+                (0.0, y, ro),
+                (0.0, -y, ro),
+                (b, -y, rol),
+                (b, -y + lip, 0.0),
+                (b - t, -y + lip, 0.0),
+                (b - t, -y + t, ril),
+                (t, -y + t, ri),
+                (t, y - t, ri),
+                (b - t, y - t, ril),
+                (b - t, y - lip, 0.0),
+            ]
         else:
-            commands.append(ShapeCommand("moveTo", z=b, y=half_h))
-
-        commands.append(ShapeCommand("lineTo", z=0.0, y=half_h))
-        commands.append(ShapeCommand("lineTo", z=0.0, y=-half_h))
-        commands.append(ShapeCommand("lineTo", z=b, y=-half_h))
-
-        if lip > 0:
-            commands.append(ShapeCommand("lineTo", z=b, y=-half_h + lip))
-            commands.append(ShapeCommand("lineTo", z=b - t, y=-half_h + lip))
-
-        commands.append(ShapeCommand("lineTo", z=b - t, y=-half_h + t))
-        commands.append(ShapeCommand("lineTo", z=t, y=-half_h + t))
-        commands.append(ShapeCommand("lineTo", z=t, y=half_h - t))
-        commands.append(ShapeCommand("lineTo", z=b - t, y=half_h - t))
-
-        if lip > 0:
-            commands.append(ShapeCommand("lineTo", z=b - t, y=half_h - lip))
-
-        commands.append(ShapeCommand("closePath"))
-        return commands
+            corners = [
+                (b, y, 0.0),
+                (0.0, y, ro),
+                (0.0, -y, ro),
+                (b, -y, 0.0),
+                (b, -y + t, 0.0),
+                (t, -y + t, ri),
+                (t, y - t, ri),
+                (b, y - t, 0.0),
+            ]
+        return ShapePath._rounded_loop(corners)
 
     @staticmethod
     def create_cfs_z_profile(
@@ -688,54 +741,49 @@ class ShapePath:
         r_out: float = 0.0,
     ) -> List[ShapeCommand]:
         """
-        Cold-formed steel Z-section (lipped zed) outline.
-        Flanges extend in opposite directions. Centered on origin.
+        Cold-formed steel Z-section (lipped zed) outline, one closed loop.
+        The web is centred on z = 0; the top flange points to +z, the bottom
+        one to -z; y runs from -h/2 to h/2. The bends are drawn at r_out outside
+        and r_out - t inside, as the meshed section has them.
 
         Parameters:
             h: Total depth.
-            b_top: Top flange width (extends in +z).
-            b_bot: Bottom flange width (extends in -z).
-            lip: Lip length (can be 0).
+            b_top: Top flange width, web included.
+            b_bot: Bottom flange width, web included.
+            lip: Lip length (0 for none).
             t: Wall thickness.
             r_out: Outer bend radius.
         """
-        commands: List[ShapeCommand] = []
-        half_h = h / 2.0
-        half_tw = t / 2.0
-
-        # Outer contour of Z shape
-        # Start at top-right lip
-        if lip > 0:
-            commands.append(ShapeCommand("moveTo", z=b_top, y=half_h - lip))
-            commands.append(ShapeCommand("lineTo", z=b_top, y=half_h))
+        y, w = h / 2.0, t / 2.0
+        top, bot = b_top - w, -(b_bot - w)
+        ro, ri, rol, ril, lipped = ShapePath._cold_formed_radii(lip, t, r_out)
+        if lipped:
+            corners = [
+                (top, y - lip, 0.0),
+                (top, y, rol),
+                (-w, y, ro),
+                (-w, -y + t, ri),
+                (bot + t, -y + t, ril),
+                (bot + t, -y + lip, 0.0),
+                (bot, -y + lip, 0.0),
+                (bot, -y, rol),
+                (w, -y, ro),
+                (w, y - t, ri),
+                (top - t, y - t, ril),
+                (top - t, y - lip, 0.0),
+            ]
         else:
-            commands.append(ShapeCommand("moveTo", z=b_top, y=half_h))
-
-        # Top flange left → web top
-        commands.append(ShapeCommand("lineTo", z=-half_tw, y=half_h))
-        commands.append(ShapeCommand("lineTo", z=-half_tw, y=-half_h + t))
-
-        # Bottom flange extends in -z direction
-        commands.append(ShapeCommand("lineTo", z=-b_bot, y=-half_h + t))
-
-        if lip > 0:
-            commands.append(ShapeCommand("lineTo", z=-b_bot, y=-half_h + lip))
-            commands.append(ShapeCommand("lineTo", z=-b_bot + t, y=-half_h + lip))
-
-        commands.append(ShapeCommand("lineTo", z=-b_bot + t, y=-half_h + t))
-        commands.append(ShapeCommand("lineTo", z=half_tw, y=-half_h + t))
-
-        # Web inner right → bottom flange inner
-        commands.append(ShapeCommand("lineTo", z=half_tw, y=half_h - t))
-
-        # Top flange inner
-        commands.append(ShapeCommand("lineTo", z=b_top - t, y=half_h - t))
-
-        if lip > 0:
-            commands.append(ShapeCommand("lineTo", z=b_top - t, y=half_h - lip))
-
-        commands.append(ShapeCommand("closePath"))
-        return commands
+            corners = [
+                (top, y, 0.0),
+                (-w, y, ro),
+                (-w, -y + t, ri),
+                (bot, -y + t, 0.0),
+                (bot, -y, 0.0),
+                (w, -y, ro),
+                (w, y - t, ri),
+                (top, y - t, 0.0),
+            ]
+        return ShapePath._rounded_loop(corners)
 
     @staticmethod
     def stroke_path(
