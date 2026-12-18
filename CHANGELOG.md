@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.79
 
+- Pins engine 0.2.142: an EC3 check given `z_g` with `c2 = 0` is refused (the load height did nothing), and a
+  check with a capacity of 0 reads Red instead of writing a result that cannot be read back.
 - 188 cold-formed tubes (EN 10219-2) join the library: the SCI Blue Book's CHS, SHS and RHS sizes it did not
   name, with 2t, 2.5t or 3t corners and curve c. `hollow_standard` tells a cold-formed CHS too.
 - A column leaning less than 0.81° counts as vertical in `local_coordinate_system()`, as in the engine: its plotted
