@@ -131,3 +131,90 @@ def test_other_generators_with_arcs_enclose_their_section(commands, area):
     assert not any(_crosses_itself(loop) for loop in loops)
     enclosed = abs(_signed_area(loops[0])) - sum(abs(_signed_area(loop)) for loop in loops[1:])
     assert enclosed == pytest.approx(area, rel=2e-3)
+
+
+def _bends_off(r_out, t):
+    """What rounding one right-angle bend takes off a sharp-cornered outline."""
+    r_in = max(r_out - t, 0.0)
+    return (1.0 - math.pi / 4.0) * (r_out**2 - r_in**2)
+
+
+# The cold-formed Z drew its bottom flange out and back along one line, so it had
+# no thickness: Z 200x75x20x2 enclosed 0.708 of its area. The C without lips cut
+# both flange tips at 45 degrees. Neither drew its bends.
+@pytest.mark.parametrize("r_out", [0.0, 0.004])
+@pytest.mark.parametrize(
+    "name, commands, h, b1, b2, lip, t",
+    [
+        (
+            "C lipped",
+            lambda r: ShapePath.create_cfs_c_profile(0.2, 0.075, 0.02, 0.002, r),
+            0.2,
+            0.075,
+            0.075,
+            0.02,
+            0.002,
+        ),
+        (
+            "C plain",
+            lambda r: ShapePath.create_cfs_c_profile(0.2, 0.075, 0.0, 0.002, r),
+            0.2,
+            0.075,
+            0.075,
+            0.0,
+            0.002,
+        ),
+        (
+            "Z lipped",
+            lambda r: ShapePath.create_cfs_z_profile(0.2, 0.075, 0.075, 0.02, 0.002, r),
+            0.2,
+            0.075,
+            0.075,
+            0.02,
+            0.002,
+        ),
+        (
+            "Z plain",
+            lambda r: ShapePath.create_cfs_z_profile(0.2, 0.075, 0.075, 0.0, 0.002, r),
+            0.2,
+            0.075,
+            0.075,
+            0.0,
+            0.002,
+        ),
+        (
+            "Z unequal",
+            lambda r: ShapePath.create_cfs_z_profile(0.2, 0.09, 0.06, 0.02, 0.002, r),
+            0.2,
+            0.09,
+            0.06,
+            0.02,
+            0.002,
+        ),
+    ],
+)
+def test_cold_formed_outline_encloses_the_section(name, commands, h, b1, b2, lip, t, r_out):
+    loops, pen_to_arc = _loops(commands(r_out))
+
+    assert len(loops) == 1
+    assert max(pen_to_arc, default=0.0) < 1e-12
+    assert not _crosses_itself(loops[0])
+
+    lips = 2 * (lip - t) * t if lip > t else 0.0
+    bends = 4 if lip > t else 2
+    area = h * t + (b1 - t) * t + (b2 - t) * t + lips - bends * _bends_off(r_out, t)
+    assert abs(_signed_area(loops[0])) == pytest.approx(area, rel=2e-3)
+
+
+def test_cold_formed_outline_encloses_the_meshed_area():
+    pytest.importorskip("sectionproperties")
+    from fers_core.members.material import Material
+    from fers_core.members.section import Section
+
+    steel = Material(name="S355", e_mod=210e9, g_mod=80.77e9, density=7850, yield_stress=355e6)
+    for section in (
+        Section.create_cfs_c("C", steel, h=0.2, b=0.075, lip=0.02, t=0.002, r_out=0.004),
+        Section.create_cfs_z("Z", steel, h=0.2, b_top=0.075, b_bot=0.075, lip=0.02, t=0.002, r_out=0.004),
+    ):
+        loops, _ = _loops(section.shape_path.shape_commands)
+        assert abs(_signed_area(loops[0])) == pytest.approx(section.area, rel=0.01)
