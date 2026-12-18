@@ -83,7 +83,9 @@ jobs:
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI }}
-        run: twine upload dist/*
+        # Merges without a version bump (changes listed under Unreleased) push to
+        # main too; without the flag PyPI refused the existing version and main went red.
+        run: twine upload --skip-existing dist/*
 
       # One release per SDK version, carrying the skill as the zip Claude.ai takes
       # as an upload. Tagged v* and marked latest; the mcp-v* releases of the MCP
