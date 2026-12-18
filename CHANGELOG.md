@@ -4,6 +4,8 @@
 
 - 188 cold-formed tubes (EN 10219-2) join the library: the SCI Blue Book's CHS, SHS and RHS sizes it did not
   name, with 2t, 2.5t or 3t corners and curve c. `hollow_standard` tells a cold-formed CHS too.
+- A column leaning less than 0.81° counts as vertical in `local_coordinate_system()`, as in the engine: its plotted
+  section and moment diagram no longer turn a quarter turn from what was calculated.
 
 ## 0.2.78
 
