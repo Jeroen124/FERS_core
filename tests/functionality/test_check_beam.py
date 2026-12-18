@@ -124,3 +124,33 @@ def test_a_check_without_a_number_is_not_checked():
     beam.run_analysis()
     u = next(u for u in beam.unity_check_results() if u["check_id"] == "nan")
     assert getattr(u["status"], "value", u["status"]) == "NotChecked"
+
+
+def test_a_zero_capacity_reads_red():
+    # Engine 0.2.142: the utilization was infinite, written as null, and the results did not load.
+    from fers_core.unity_checks import generic_check, var, member_force, all_members
+
+    beam = check_beam(6.0, "IPE300", udl=10000.0)
+    beam.add_unity_check(
+        generic_check(
+            "zero",
+            "Zero capacity",
+            variables=[var("M", member_force("Mz", "MaxAbs"))],
+            demand="M",
+            capacity="0",
+            applies_to=all_members(),
+            limit_state="ULS",
+        )
+    )
+    beam.run_analysis()
+    u = next(u for u in beam.unity_check_results() if u["check_id"] == "zero")
+    assert getattr(u["status"], "value", u["status"]) == "Red"
+
+
+def test_a_load_height_needs_c2():
+    from fers_core.unity_checks import ec3_steel_check
+
+    beam = check_beam(6.0, "IPE300", udl=10000.0)
+    beam.add_unity_check(ec3_steel_check("ltb", "LTB with a load height", z_g=0.15))
+    with pytest.raises(RuntimeError, match="z_g = 0.15 with c2 = 0"):
+        beam.run_analysis()
