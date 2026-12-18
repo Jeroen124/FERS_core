@@ -166,3 +166,49 @@ def test_rejects_nonsense_inputs():
         check_strut(0.0, sec, material=S390)
     with pytest.raises(ValueError):
         check_strut(1.0, sec, material=S390, axial_load=-5.0)
+
+
+def _strut_held_halfway(section, axial_load):
+    # A 3 m pin-ended strut, cut at mid-height by a support that holds it sideways and against twist.
+    from fers_core import FERS, LimitState, LoadCombination, Member, MemberSet, NodalLoad, NodalSupport, Node
+    from fers_core.unity_checks import all_members, ec3_steel_check
+
+    def fork(x_free):
+        return NodalSupport(
+            displacement_conditions={"X": "Free" if x_free else "Fixed", "Y": "Fixed", "Z": "Fixed"},
+            rotation_conditions={"X": "Fixed", "Y": "Free", "Z": "Free"},
+        )
+
+    calc = FERS()
+    nodes = [Node(x, 0.0, 0.0) for x in (0.0, 1.5, 3.0)]
+    for node, x_free in zip(nodes, (False, True, True)):
+        node.nodal_support = fork(x_free)
+    members = [Member(start_node=a, end_node=b, section=section) for a, b in zip(nodes, nodes[1:])]
+    calc.add_member_set(MemberSet(members=members))
+    lc = calc.create_load_case(name="N")
+    NodalLoad(node=nodes[-1], load_case=lc, magnitude=axial_load, direction=(-1.0, 0.0, 0.0))
+    calc.add_load_combination(
+        LoadCombination(name="ULS", load_cases_factors={lc: 1.0}, check="ULS", limit_state=LimitState.ULS)
+    )
+    calc.add_unity_check(
+        ec3_steel_check(
+            "ec3",
+            "EC3",
+            applies_to=all_members(),
+            limit_state="ULS",
+            include_buckling=True,
+            include_ltb=False,
+        )
+    )
+    return calc
+
+
+def test_a_support_halfway_up_halves_the_buckling_lengths():
+    # Engine 0.2.142 kept all three lengths at 3 m: a support inside a member set did not count.
+    short = check_strut(1.5, "HEA200", axial_load=200e3)
+    held = _strut_held_halfway(short.member_sets[0].members[0].section, 200e3)
+    held.run_analysis()
+    short.run_analysis()
+    u_held, _, _ = _rows(held)
+    u_short, _, _ = _rows(short)
+    assert _f(u_held, "max_utilization") == pytest.approx(_f(u_short, "max_utilization"), rel=1e-6)
