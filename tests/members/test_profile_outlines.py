@@ -206,7 +206,7 @@ def test_cold_formed_outline_encloses_the_section(name, commands, h, b1, b2, lip
     assert abs(_signed_area(loops[0])) == pytest.approx(area, rel=2e-3)
 
 
-def test_cold_formed_outline_matches_the_meshed_section():
+def test_cold_formed_outline_encloses_the_meshed_area():
     pytest.importorskip("sectionproperties")
     from fers_core.members.material import Material
     from fers_core.members.section import Section
