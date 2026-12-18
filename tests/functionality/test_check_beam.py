@@ -154,3 +154,39 @@ def test_a_load_height_needs_c2():
     beam.add_unity_check(ec3_steel_check("ltb", "LTB with a load height", z_g=0.15))
     with pytest.raises(RuntimeError, match="z_g = 0.15 with c2 = 0"):
         beam.run_analysis()
+
+
+def _ltb_of_a_beam_in_pieces(pieces):
+    # check_beam's 6 m IPE300 under 10 kN/m, cut into `pieces` members, with ltb_length = 3 m.
+    from fers_core import FERS, Node, Member, MemberSet, NodalSupport, DistributedLoad, LoadCombination
+    from fers_core import LimitState
+    from fers_core.settings.enums import AnalysisOrder, Dimensionality
+    from fers_core.unity_checks import ec3_steel_check, all_members
+
+    section = check_beam(6.0, "IPE300").member_sets[0].members[0].section
+    calc = FERS()
+    calc.settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL
+    calc.settings.analysis_options.order = AnalysisOrder.LINEAR
+    nodes = [Node(6.0 * i / pieces, 0.0, 0.0) for i in range(pieces + 1)]
+    nodes[0].nodal_support = NodalSupport(rotation_conditions={"Z": "Free"})
+    nodes[-1].nodal_support = NodalSupport(
+        displacement_conditions={"X": "Free"}, rotation_conditions={"Z": "Free"}
+    )
+    members = [Member(start_node=a, end_node=b, section=section) for a, b in zip(nodes, nodes[1:])]
+    calc.add_member_set(MemberSet(members=members, ltb_length=3.0))
+    lc = calc.create_load_case(name="Q")
+    for m in members:
+        DistributedLoad(member=m, load_case=lc, magnitude=10000.0, direction=(0.0, -1.0, 0.0))
+    calc.add_load_combination(
+        LoadCombination(name="ULS", load_cases_factors={lc: 1.5}, check="ULS", limit_state=LimitState.ULS)
+    )
+    calc.add_unity_check(ec3_steel_check("ec3", "EC3", applies_to=all_members(), limit_state="ULS"))
+    _u, rows = _governing_rows(calc)
+    return rows["LTB (6.3.2)"]
+
+
+def test_ltb_length_does_not_depend_on_the_mesh():
+    # Engine 0.2.142 gave LTB 0.55, 0.53 and 0.56 for 1, 2 and 3 pieces of the same beam.
+    one = _ltb_of_a_beam_in_pieces(1)
+    assert _ltb_of_a_beam_in_pieces(2) == pytest.approx(one, rel=1e-6)
+    assert _ltb_of_a_beam_in_pieces(3) == pytest.approx(one, rel=1e-6)

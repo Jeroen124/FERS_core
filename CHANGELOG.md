@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.80
+
+- Pins engine 0.2.143: an `ltb_length` gives the same LTB check however many members the set is cut into (the
+  worst stretch of that length), and a support inside a member set shortens its buckling lengths in what it holds.
+
 ## 0.2.79
 
 - Pins engine 0.2.142: an EC3 check given `z_g` with `c2 = 0` is refused (the load height did nothing), and a
