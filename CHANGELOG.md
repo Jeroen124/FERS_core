@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The drawn outlines of `Section.create_cfs_c` and `create_cfs_z` are the sections that are calculated: the Z had no
+  bottom flange (it enclosed 71 % of its area), a C without lips had its flange tips cut at 45°, and neither drew
+  its bends at `r_out`.
+
 ## 0.2.79
 
 - Pins engine 0.2.142: an EC3 check given `z_g` with `c2 = 0` is refused (the load height did nothing), and a
