@@ -701,11 +701,13 @@ def _unity_row(result: Any, model: Any = None) -> dict[str, Any]:
         "governing_combination": combination_id,
         "governing_combination_name": getattr(combination, "name", None),
         "unsolved_combinations": len(_field(result, "unsolved_combination_ids") or []),
-        # A check that selected nothing comes back Green at 0 with an empty trace.
+        # A check that selected nothing has an empty trace: NotChecked with the engine's reason
+        # in `message`, or Green at 0 from an engine before 0.2.144.
         "evaluated": any(
             isinstance(_field(step, "value"), (int, float)) and _field(step, "label") != "Governing"
             for step in _field(governing, "trace") or []
         ),
+        "message": _field(result, "message"),
         "not_checked": len(skipped),
         "not_checked_reason": _field(skipped[0], "message") if skipped else None,
     }
@@ -839,10 +841,10 @@ def _check_verdict(solve: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[s
         if r["status"] == "Indeterminate" or r["unsolved_combinations"] or r["not_checked"]:
             continue
         if not r["evaluated"]:
-            undecided.append(
-                f"{r['check']} evaluated no rule: nothing it selects was loaded or solved, "
-                "or no combination carries its limit_state"
+            reason = (r["message"] or "").removeprefix("Not checked: ").rstrip(".") or (
+                "nothing it selects was loaded or solved, or no combination carries its limit_state"
             )
+            undecided.append(f"{r['check']} evaluated no rule: {reason}")
         elif r["utilization"] == 0:
             undecided.append(
                 f"{r['check']} reads zero everywhere: "
