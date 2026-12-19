@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.81
 
 - **`Section.create_cfs_z` calculates the Z it draws.** It meshed the Z turned over, top flange down, so `i_yz` and
   `principal_axis_angle` had the wrong sign (the principal axes leaned the other way), and with unequal flanges so
