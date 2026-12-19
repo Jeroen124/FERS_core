@@ -218,3 +218,83 @@ def test_cold_formed_outline_encloses_the_meshed_area():
     ):
         loops, _ = _loops(section.shape_path.shape_commands)
         assert abs(_signed_area(loops[0])) == pytest.approx(section.area, rel=0.01)
+
+
+def _drawn_properties(loops):
+    """Area, centroid (y, z) and centroidal (i_y, i_z, i_yz) of an outline, holes taken out."""
+    a = s_y = s_z = s_yy = s_zz = s_yz = 0.0
+    for k, loop in enumerate(loops):
+        area = _signed_area(loop)
+        weight = math.copysign(1.0, area) * (1.0 if k == 0 else -1.0)
+        for (y0, z0), (y1, z1) in zip(loop, loop[1:] + loop[:1]):
+            c = weight * (y0 * z1 - y1 * z0)
+            a += c / 2.0
+            s_y += (y0 + y1) * c / 6.0
+            s_z += (z0 + z1) * c / 6.0
+            s_yy += (y0 * y0 + y0 * y1 + y1 * y1) * c / 12.0
+            s_zz += (z0 * z0 + z0 * z1 + z1 * z1) * c / 12.0
+            s_yz += (y0 * z1 + 2.0 * y0 * z0 + 2.0 * y1 * z1 + y1 * z0) * c / 24.0
+    y_c, z_c = s_y / a, s_z / a
+    return a, y_c, z_c, s_zz - a * z_c**2, s_yy - a * y_c**2, s_yz - a * y_c * z_c
+
+
+def _steel():
+    from fers_core.members.material import Material
+
+    return Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
+
+
+def _section(make):
+    pytest.importorskip("sectionproperties")
+    from fers_core.members.section import Section
+
+    return make(Section, _steel())
+
+
+# A viewer moves the outline by -(centroid_y, centroid_z) to put the centroid on the
+# member axis. The centroid was stored crossed, and the C, Z and angle were meshed
+# away from their outlines: channels, angles, Cs and Zs were drawn 18 to 47 mm off it.
+@pytest.mark.parametrize(
+    "make",
+    [
+        pytest.param(lambda S, m: S.create_u_section("U", m, 0.18, 0.075, 0.0105, 0.0055, 0.012), id="U"),
+        pytest.param(lambda S, m: S.from_name("UPE200", m), id="UPE200"),
+        pytest.param(lambda S, m: S.from_name("PFC 300x100x46", m), id="PFC"),
+        pytest.param(lambda S, m: S.from_name("L 150x90x10", m), id="L unequal"),
+        # The outline leaves the toe radii out: 0.2 mm on this one.
+        pytest.param(
+            lambda S, m: S.create_angle_section("L", m, 0.1, 0.1, 0.01, 0.012, 0.006), id="L toe radii"
+        ),
+        pytest.param(lambda S, m: S.create_cfs_c("C", m, 0.2, 0.075, 0.02, 0.002, 0.004), id="C lipped"),
+        pytest.param(lambda S, m: S.create_cfs_c("C", m, 0.2, 0.075, 0.0, 0.002, 0.004), id="C plain"),
+        pytest.param(
+            lambda S, m: S.create_cfs_z("Z", m, 0.2, 0.075, 0.075, 0.02, 0.002, 0.004), id="Z lipped"
+        ),
+        pytest.param(
+            lambda S, m: S.create_cfs_z("Z", m, 0.2, 0.09, 0.06, 0.02, 0.002, 0.004), id="Z unequal"
+        ),
+        pytest.param(lambda S, m: S.create_cfs_z("Z", m, 0.2, 0.075, 0.075, 0.0, 0.002, 0.0), id="Z plain"),
+        pytest.param(lambda S, m: S.from_name("IPE200", m), id="IPE200"),
+    ],
+)
+def test_the_stored_centroid_is_the_drawn_one(make):
+    section = _section(make)
+    loops, _ = _loops(section.shape_path.shape_commands)
+    _, y_c, z_c, *_ = _drawn_properties(loops)
+    size = max(section.h, section.b)
+    assert section.centroid_y == pytest.approx(y_c, abs=3e-3 * size)
+    assert section.centroid_z == pytest.approx(z_c, abs=3e-3 * size)
+
+
+# The Z was meshed turned over, its top flange down: i_yz and principal_axis_angle
+# had the other sign, and with unequal flanges so had y_s.
+@pytest.mark.parametrize("b_top, b_bot", [(0.075, 0.075), (0.09, 0.06)])
+def test_the_z_is_meshed_as_it_is_drawn(b_top, b_bot):
+    section = _section(lambda S, m: S.create_cfs_z("Z", m, 0.2, b_top, b_bot, 0.02, 0.002, 0.004))
+    loops, _ = _loops(section.shape_path.shape_commands)
+    _, _, _, i_y, i_z, i_yz = _drawn_properties(loops)
+
+    assert i_yz > 0.0
+    assert section.i_yz == pytest.approx(i_yz, rel=0.01)
+    mohr = math.degrees(0.5 * math.atan2(-2.0 * i_yz, i_y - i_z))
+    assert section.principal_axis_angle == pytest.approx(mohr, abs=0.5)

@@ -41,21 +41,31 @@ def _rhs_two_radii(d: float, b: float, t: float, r_out: float, r_in: float, n_r:
     return _sp_geometry.Geometry(geom=_shapely.Polygon(outer) - _shapely.Polygon(inner))
 
 
+def _zed_as_drawn(d: float, b_top: float, b_bot: float, lip: float, t: float, r_out: float, n_r: int):
+    """sectionproperties' zed_section turned the way ShapePath.create_cfs_z_profile draws it.
+
+    The library's zed points its top flange (b_l) to -x. Mirrored, the top flange points
+    to +x (local +z), and the web lies on -t <= x <= 0.
+    """
+    zed = _sp_library.zed_section(d=d, b_l=b_top, b_r=b_bot, l=lip, t=t, r_out=r_out, n_r=n_r)
+    return zed.mirror_section(axis="y", mirror_point=(0.0, 0.0))
+
+
 # Generators of our own, looked up before sectionproperties' steel_sections.
-_GENERATORS = {"rhs_two_radii": _rhs_two_radii}
+_GENERATORS = {"rhs_two_radii": _rhs_two_radii, "zed_as_drawn": _zed_as_drawn}
 
 # Offsets that a generator's symmetry makes exactly zero. The mesh leaves them
 # anywhere up to 14 µm out, which no threshold can tell from a real offset, so
-# the generator decides. A channel or cee is symmetric about local z only, and the
-# kept centroid swap stores the centroid's local-y coordinate in centroid_z.
+# the generator decides. A channel or cee is symmetric about local z only, so its
+# centroid and shear centre lie on y = 0.
 _ALL_OFFSETS = ("y_s", "z_s", "centroid_y", "centroid_z")
 _SYMMETRY_ZEROS = {
     "i_section": _ALL_OFFSETS,
     "rectangular_hollow_section": _ALL_OFFSETS,
     "rhs_two_radii": _ALL_OFFSETS,
     "circular_hollow_section": _ALL_OFFSETS,
-    "channel_section": ("y_s", "centroid_z"),
-    "cee_section": ("y_s", "centroid_z"),
+    "channel_section": ("y_s", "centroid_y"),
+    "cee_section": ("y_s", "centroid_y"),
 }
 
 # sectionproperties reads a mesh size as the largest element AREA, so b/1000 in model
@@ -351,18 +361,13 @@ class Section:
                 props["principal_axis_angle"] = math.degrees(theta)
         except (AttributeError, TypeError):
             props["principal_axis_angle"] = None
-        # Centroid coordinates within the shape path coordinate system.
-        #
-        # KNOWN: these are crossed the same way y_s/z_s were (cx belongs on
-        # centroid_z under the mapping above). Deliberately NOT corrected here.
-        # Unlike y_s/z_s the solver never reads them - they only offset the
-        # viewer's shape-path extrusion - so flipping them silently moves
-        # rendered geometry for every mono-symmetric section, which needs its own
-        # visual verification rather than riding along with a capacity fix.
-        # FERS_cloud already compensates: see the note in src/data/sectionFixtures.ts.
+        # The centroid in the ShapePath's own axes: by the mapping above, cy is its
+        # local y and cx its local z. Every factory meshes its profile where its
+        # ShapePath draws it, so a viewer that moves the outline by -centroid draws
+        # the section around its member axis. The solver does not read them.
         try:
-            props["centroid_y"] = float(sp.cx)
-            props["centroid_z"] = float(sp.cy)
+            props["centroid_y"] = float(sp.cy)
+            props["centroid_z"] = float(sp.cx)
         except (AttributeError, TypeError):
             props["centroid_y"] = None
             props["centroid_z"] = None
@@ -991,7 +996,7 @@ class Section:
         meshed = Section._meshed(
             "angle_section",
             {"d": h, "b": b, "t": t, "r_r": r_root, "r_t": r_toe, "n_r": 16},
-            None,
+            tuple(-c for c in ShapePath.angle_heel_to_centroid(h, b, t)),
             max(h, b),
         )
 
@@ -1120,7 +1125,7 @@ class Section:
         meshed = Section._meshed(
             "cee_section",
             {"d": h, "b": b, "l": lip, "t": t, "r_out": r_out, "n_r": 16},
-            (-b / 2.0, -h / 2.0),
+            (0.0, -h / 2.0),
             max(h, b),
         )
 
@@ -1186,9 +1191,9 @@ class Section:
         shape_path = ShapePath(name=name, shape_commands=shape_commands)
 
         meshed = Section._meshed(
-            "zed_section",
-            {"d": h, "b_l": b_bot, "b_r": b_top, "l": lip, "t": t, "r_out": r_out, "n_r": 16},
-            (-max(b_top, b_bot) / 2.0, -h / 2.0),
+            "zed_as_drawn",
+            {"d": h, "b_top": b_top, "b_bot": b_bot, "lip": lip, "t": t, "r_out": r_out, "n_r": 16},
+            (t / 2.0, -h / 2.0),
             max(h, b_top, b_bot),
         )
 

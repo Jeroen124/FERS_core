@@ -11,6 +11,7 @@ import pytest
 
 from fers_core import FERS, AnalysisOrder, Material, Member, MemberSet, Node, NodalLoad, NodalSupport
 from fers_core.members.section import Section
+from fers_core.members.shapepath import ShapePath
 
 S235 = Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
 
@@ -142,6 +143,8 @@ def test_a_turned_section_sends_principal_moduli_and_keeps_the_leg_axis_ones():
     L = 0.100
     dims = dict(d=0.100, b=0.065, t=0.007, r_r=0.010, r_t=0.005)
     geometry = angle_section(**{k: v / L for k, v in dims.items()}, n_r=16)
+    z_c, y_c = ShapePath.angle_heel_to_centroid(0.100, 0.065, 0.007)
+    geometry = geometry.shift_section(x_offset=-z_c / L, y_offset=-y_c / L)
     geometry.create_mesh(mesh_sizes=[1e-3])
     sp = SPSection(geometry, time_info=False)
     sp.calculate_geometric_properties()
