@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`Section.create_cfs_z` calculates the Z it draws.** It meshed the Z turned over, top flange down, so `i_yz` and
+  `principal_axis_angle` had the wrong sign (the principal axes leaned the other way), and with unequal flanges so
+  had `y_s`. Area, I_y, I_z, J and I_w are unchanged.
+- `centroid_y` and `centroid_z` are the centroid's local y and z in the section's own outline, as documented. They
+  were crossed, and the C, Z and angle were meshed away from their outlines, so a viewer that centres the outline
+  on them drew channels, angles, Cs and Zs 18 to 47 mm off the member axis. The solver does not read them.
 - The drawn outlines of `Section.create_cfs_c` and `create_cfs_z` are whole: the Z had no bottom flange (it enclosed
   71 % of its area), a C without lips had its flange tips cut at 45°, and neither drew its bends at `r_out`.
 

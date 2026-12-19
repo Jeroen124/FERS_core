@@ -552,6 +552,14 @@ class ShapePath:
         return commands
 
     @staticmethod
+    def angle_heel_to_centroid(h: float, b: float, t: float) -> tuple:
+        """(z, y) of an angle's centroid from the heel of its legs, radii left out."""
+        area = (h + b - t) * t
+        z_c = (b * t * (b / 2.0) + (h - t) * t * (t / 2.0)) / area
+        y_c = (t * h * (h / 2.0) + (b - t) * t * (t / 2.0)) / area
+        return z_c, y_c
+
+    @staticmethod
     def create_angle_profile(
         h: float,
         b: float,
@@ -573,10 +581,7 @@ class ShapePath:
         """
         commands: List[ShapeCommand] = []
 
-        # Centroid offsets for an angle with legs along +y and +z from origin
-        area = (h + b - t) * t
-        z_c = (b * t * (b / 2.0) + (h - t) * t * (t / 2.0)) / area
-        y_c = (t * h * (h / 2.0) + (b - t) * t * (t / 2.0)) / area
+        z_c, y_c = ShapePath.angle_heel_to_centroid(h, b, t)
 
         # Shift so centroid is at origin
         def p(z: float, y: float):

@@ -105,10 +105,11 @@ def test_channel_shear_centre_and_centroid():
     pfc = Section.from_name("PFC 300x100x46", S235)
     assert pfc.y_s == 0.0
     assert abs(pfc.z_s) > 0.03
-    # centroid_y carries the across-the-flange offset (see the note in section.py),
-    # and the datasheet gives it as Cy, measured from the back of the web.
+    # The outline is centred on the flange width, and the datasheet gives the
+    # across-the-flange offset as Cy, measured from the back of the web.
     c_y = bs.dimensions("PFC 300x100x46")["c_y"]
-    assert 0.100 / 2 - abs(pfc.centroid_y) == pytest.approx(c_y, abs=1e-4)
+    assert pfc.centroid_y == 0.0
+    assert 0.100 / 2 - abs(pfc.centroid_z) == pytest.approx(c_y, abs=1e-4)
 
 
 @pytest.mark.parametrize(

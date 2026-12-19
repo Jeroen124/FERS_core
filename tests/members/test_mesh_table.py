@@ -56,11 +56,10 @@ def test_a_doubly_symmetric_geometry_has_exactly_zero_offsets(shape):
 
 
 def test_a_channel_has_exactly_zero_offsets_on_its_axis_of_symmetry():
-    # Symmetric about local z; the centroid swap in Section._extract_advanced_props
-    # stores the centroid's local-y coordinate in centroid_z.
+    # Symmetric about local z: its centroid and shear centre lie on y = 0.
     for key, props in _rows("channel_section").items():
-        assert props["y_s"] == 0.0 and props["centroid_z"] == 0.0, key
-        assert props["z_s"] != 0.0 and props["centroid_y"] != 0.0, key
+        assert props["y_s"] == 0.0 and props["centroid_y"] == 0.0, key
+        assert props["z_s"] != 0.0 and props["centroid_z"] != 0.0, key
         assert _wagner_follows_the_offsets(props), key
 
 
