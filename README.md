@@ -102,7 +102,8 @@ that fails.
 has every command and exit code.
 
 For AI agents there is a skill (`fers skill --install .`), an
-[MCP server](https://ferscloud.com/mcp), and a Claude Code plugin with both:
+[MCP server](https://ferscloud.com/mcp) (source: [FERS_mcp](https://github.com/Jeroen124/FERS_mcp)), and a
+Claude Code plugin with both:
 `/plugin install fers --marketplace Jeroen124/FERS_core`.
 
 ## More
