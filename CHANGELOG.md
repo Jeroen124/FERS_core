@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.82
+
+- Pins engine 0.2.144: a check that evaluates nothing reads `NotChecked` with the reason in `message` (it read
+  Green at 0), and `fers check` quotes it. The LTB row carries its M_cr, C1, λ_LT, curve, χ_LT and M_b,Rd in `ltb`;
+  a C1 of 0 or less is refused, and a second-order solve that gives way says where.
+
 ## 0.2.81
 
 - **`Section.create_cfs_z` calculates the Z it draws.** It meshed the Z turned over, top flange down, so `i_yz` and

@@ -1,5 +1,7 @@
 """Coverage for the check_beam EC3 builder (fers_core.builders)."""
 
+import math
+
 import pytest
 
 from fers_core import check_beam
@@ -103,6 +105,58 @@ def test_c1_reaches_the_ltb_check():
     assert steeper["LTB (6.3.2)"] < rows["LTB (6.3.2)"]
     with pytest.raises(ValueError, match="c1"):
         check_beam(6.0, "IPE200", udl=10000.0, c1=0.0)
+
+
+def _ltb_row(beam):
+    beam.run_analysis()
+    trace = beam.unity_check_results()[0]["governing"]["trace"]
+    return next(step for step in trace if step["label"] == "LTB (6.3.2)")
+
+
+def test_the_ltb_row_states_what_it_was_worked_with():
+    # Engine 0.2.144: these were only in the row's text.
+    beam = check_beam(6.0, "IPE200", udl=10000.0, uls_factor=1.35, c1=1.13)
+    row = _ltb_row(beam)
+    ltb = row["ltb"]
+    section = beam.member_sets[0].members[0].section
+    e, g, length = section.material.e_mod, section.material.g_mod, 6.0
+    # Fork ends, load at the shear centre. The weak axis is local y.
+    euler = math.pi**2 * e * section.i_y / length**2
+    m_cr = 1.13 * euler * math.sqrt(section.i_w / section.i_y + g * section.j / euler)
+    assert ltb["m_cr"] == pytest.approx(m_cr, rel=1e-6)
+    assert ltb["c1"] == 1.13
+    assert getattr(ltb["curve"], "value", ltb["curve"]) == "A" and ltb["alpha_lt"] == 0.21
+    lam = ltb["lambda_lt"]
+    phi = 0.5 * (1 + 0.21 * (lam - 0.2) + lam**2)
+    assert ltb["chi_lt"] == pytest.approx(1 / (phi + math.sqrt(phi**2 - lam**2)), rel=1e-9)
+    # lambda_LT^2 M_cr = W_pl f_y, and gamma_M1 = 1.0.
+    assert ltb["mb_rd"] == pytest.approx(ltb["chi_lt"] * lam**2 * ltb["m_cr"], rel=1e-9)
+    assert ltb["mb_rd"] == pytest.approx(row["capacity"], rel=1e-9)
+
+    # Without a C1 it states the one it came to: about 1.13 for a uniform load.
+    assert _ltb_row(check_beam(6.0, "IPE200", udl=10000.0, uls_factor=1.35))["ltb"]["c1"] == pytest.approx(
+        1.13, rel=0.01
+    )
+
+
+def test_the_engine_refuses_a_c1_of_0():
+    from fers_core.unity_checks import ec3_steel_check
+
+    beam = check_beam(6.0, "IPE200", udl=10000.0)
+    beam.add_unity_check(ec3_steel_check("zero", "C1 of 0", c1=0.0))
+    with pytest.raises(RuntimeError, match="C1 is a positive factor"):
+        beam.run_analysis()
+
+
+def test_a_check_that_evaluates_nothing_says_why():
+    # Engine 0.2.144: a ULS check without a ULS combination read Green at 0.
+    beam = check_beam(6.0, "IPE300", udl=10000.0)
+    for combination in beam.load_combinations:
+        combination.limit_state = None
+    beam.run_analysis()
+    u = beam.unity_check_results()[0]
+    assert getattr(u["status"], "value", u["status"]) == "NotChecked"
+    assert u["message"] == "Not checked: no load combination has limit_state ULS."
 
 
 def test_a_check_without_a_number_is_not_checked():

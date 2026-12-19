@@ -270,10 +270,10 @@ def test_check_does_not_pass_a_check_that_read_nothing(tmp_path, capsys):
     for combination in document["analysis"]["load_combinations"]:
         combination["limit_state"] = None
     path.write_text(json.dumps(document), encoding="utf-8")
-    # The engine answers Green at utilization 0: the ULS check found no ULS combination.
+    # The engine says why: the ULS check found no ULS combination.
     code, out, _ = _run(capsys, ["check", str(path)])
     assert code == cli.EXIT_UNDECIDED
-    assert "ec3 evaluated no rule" in out and "limit_state" in out
+    assert "ec3 evaluated no rule: no load combination has limit_state ULS" in out
 
 
 def test_check_does_not_pass_members_a_steel_check_left_out(tmp_path, capsys):
