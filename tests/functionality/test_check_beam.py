@@ -159,6 +159,18 @@ def test_a_check_that_evaluates_nothing_says_why():
     assert u["message"] == "Not checked: no load combination has limit_state ULS."
 
 
+def test_a_check_does_not_read_a_combination_the_solver_flags():
+    # Engine 0.2.145: this pinned cantilever, a mechanism, read Green at 0.50.
+    from fers_core import NodalSupport
+
+    beam = check_beam(6.0, "IPE300", support="cantilever", udl=1000.0)
+    beam.get_all_members()[0].start_node.nodal_support = NodalSupport(rotation_conditions={"Z": "Free"})
+    beam.run_analysis()
+    u = beam.unity_check_results()[0]
+    assert getattr(u["status"], "value", u["status"]) == "Indeterminate"
+    assert u["unsolved_combination_ids"] == [beam.get_all_load_combinations()[0].id]
+
+
 def test_a_check_without_a_number_is_not_checked():
     # Engine 0.2.141: max() no longer drops a NaN, so this read Green with 0.2.140.
     from fers_core.unity_checks import generic_check, var, member_force, material, all_members
