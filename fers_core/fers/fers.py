@@ -498,7 +498,17 @@ class FERS:
 
         out_of_plane = ["d" + _PLANES[plane].lower(), *("r" + axis.lower() for axis in plane)]
         nodes = self.get_all_nodes()
-        size = max((abs(getattr(n, axis)) for n in nodes for axis in "XYZ"), default=0.0) or 1.0
+        size = (
+            max(
+                (
+                    max(getattr(n, axis) for n in nodes) - min(getattr(n, axis) for n in nodes)
+                    for axis in "XYZ"
+                ),
+                default=0.0,
+            )
+            if nodes
+            else 0.0
+        ) or 1.0
 
         def reach(moves: list, axes) -> float:
             # A rotation counts as the movement it gives across the model.
