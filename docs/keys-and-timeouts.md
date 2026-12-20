@@ -30,7 +30,7 @@ import fers_calculations
 try:
     model.run_analysis(api_key=KEY, license_timeout=60)
 except fers_calculations.FersTimeoutError:
-    ...   # the licence server stalled or was down; retry or skip this model
+    ...   # the licence server stalled, or answered only with temporary errors; retry or skip
 except RuntimeError:
     ...   # a bad key or a rejected model; retrying fails the same way
 ```
