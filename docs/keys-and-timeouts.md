@@ -17,10 +17,12 @@ offline: Premium limits on a machine that cannot reach ferscloud.com.
 
 ## Licence timeouts
 
-With a key, each solve first verifies the licence with ferscloud.com. If the
-licence server does not answer within `license_timeout` seconds (default 30),
-the call raises `FersTimeoutError` before the solve starts, so retrying is
-always safe:
+With a key, each solve first verifies the licence with ferscloud.com. A
+temporary answer (HTTP 429, or a 5xx such as the 502 of a server restart) is
+asked again within the same budget. If the licence server does not answer
+within `license_timeout` seconds (default 30), or answers only with temporary
+errors for that long, the call raises `FersTimeoutError` before the solve
+starts, so retrying is always safe:
 
 ```python
 import fers_calculations
@@ -28,7 +30,7 @@ import fers_calculations
 try:
     model.run_analysis(api_key=KEY, license_timeout=60)
 except fers_calculations.FersTimeoutError:
-    ...   # the licence server stalled; retry or skip this model
+    ...   # the licence server stalled or was down; retry or skip this model
 except RuntimeError:
     ...   # a bad key or a rejected model; retrying fails the same way
 ```
