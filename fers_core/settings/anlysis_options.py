@@ -103,9 +103,6 @@ class AnalysisOptions:
         # a cantilever at 0.63 of its critical load swayed 3.6 % too little.
         tolerance: Optional[float] = 1e-6,
         max_iterations: Optional[int] = 30,
-        # None leaves it to the engine (10). Each halving of a failing second-order step doubles what it
-        # costs; at a structure's limit load 3 gave the same failures as 10 in a tenth of the time.
-        max_step_halvings: Optional[int] = None,
         dimensionality: Optional[Dimensionality] = Dimensionality.THREE_DIMENSIONAL,
         order: Optional[AnalysisOrder] = AnalysisOrder.NONLINEAR,
         rigid_strategy: Optional[RigidStrategy] = RigidStrategy.RIGID_MEMBER,
@@ -129,6 +126,9 @@ class AnalysisOptions:
         include_report_html: Optional[bool] = None,
         render_unity_reports: Optional[bool] = None,
         rigid_stiffness_ratio: Optional[float] = None,
+        # None leaves it to the engine (10). Each halving of a failing second-order step doubles what the
+        # solve costs; a lower number gives up sooner. Read by engine 0.2.148 and later.
+        max_step_halvings: Optional[int] = None,
     ):
         self.analysis_options_id = id or AnalysisOptions._analysis_options_counter
         if id is None:

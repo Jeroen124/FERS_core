@@ -18,8 +18,8 @@ offline: Premium limits on a machine that cannot reach ferscloud.com.
 ## Licence timeouts
 
 With a key, each solve first verifies the licence with ferscloud.com. A
-temporary answer (HTTP 429, or a 5xx such as the 502 of a server restart) is
-asked again within the same budget. If the licence server does not answer
+temporary answer (HTTP 429, 500, 502, 503 or 504, such as the 502 of a server
+restart) is asked again within the same budget. If the licence server does not answer
 within `license_timeout` seconds (default 30), or answers only with temporary
 errors for that long, the call raises `FersTimeoutError` before the solve
 starts, so retrying is always safe:
