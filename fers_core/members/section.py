@@ -3,6 +3,7 @@ import math
 from .._optional import lazy
 from typing import Any, Dict, Optional
 from ..members.material import Material, is_steel_like
+from ..members.reinforcement import SectionReinforcement
 from ..members.shapepath import ShapePath
 from . import _mesh_table
 from .ec3_section import section_ec3
@@ -146,6 +147,7 @@ class Section:
         centroid_z: Optional[float] = None,
         ec3: Optional[Dict[str, Any]] = None,
         geometric: Optional[Dict[str, Optional[float]]] = None,
+        reinforcement: Optional[SectionReinforcement] = None,
     ):
         """
         Initializes a Section object representing a structural element.
@@ -222,6 +224,8 @@ class Section:
         # infers class 1 from the presence of `wpl_y`, which is wrong for a
         # channel (curve c) and unsafe for anything class 4.
         self.ec3 = ec3
+        # Bars and links of a concrete section, for the EN 1992-1-1 check only.
+        self.reinforcement = reinforcement
         self.centroid_y = centroid_y
         self.centroid_z = centroid_z
         self.geometric = geometric
@@ -478,6 +482,8 @@ class Section:
             d["centroid_z"] = self.centroid_z
         if self.ec3:
             d["ec3"] = dict(self.ec3)
+        if self.reinforcement is not None:
+            d["reinforcement"] = self.reinforcement.to_dict()
         return d
 
     @classmethod
@@ -520,6 +526,7 @@ class Section:
             centroid_y=data.get("centroid_y"),
             centroid_z=data.get("centroid_z"),
             ec3=dict(data["ec3"]) if data.get("ec3") else None,
+            reinforcement=SectionReinforcement.from_dict(data.get("reinforcement")),
         )
 
     @staticmethod
@@ -903,8 +910,14 @@ class Section:
         )
 
     @staticmethod
-    def create_rectangular_section(name: str, material: Material, h: float, b: float) -> "Section":
-        """A solid rectangle: a timber joist, a glulam beam or a steel flat bar.
+    def create_rectangular_section(
+        name: str,
+        material: Material,
+        h: float,
+        b: float,
+        reinforcement: Optional[SectionReinforcement] = None,
+    ) -> "Section":
+        """A solid rectangle: a timber joist, a glulam beam, a concrete beam or column, a steel flat bar.
 
         Closed-form properties, no mesh. h is the depth, along local y, so bending
         about local z is the strong axis (i_z = b·h³/12), as for the library I-sections.
@@ -916,6 +929,9 @@ class Section:
             material: Material used for the section.
             h: Depth (m).
             b: Width (m).
+            reinforcement: Bars and links of a concrete section, which
+                ``unity_checks.ec2_concrete_check`` reads
+                (``SectionReinforcement.rectangular(h, b, ...)`` places them).
         """
         if not (h > 0 and b > 0):
             raise ValueError("a rectangle needs a positive depth h and width b.")
@@ -945,6 +961,7 @@ class Section:
             centroid_z=0.0,
             shape_path=ShapePath(name=name, shape_commands=ShapePath.create_rectangle_profile(h=h, b=b)),
             ec3=ec3,
+            reinforcement=reinforcement,
         )
 
     @staticmethod

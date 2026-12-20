@@ -15,8 +15,17 @@ def is_steel_like(material: "Material") -> bool:
     """The engine's `Material::is_steel_like`: whether its EN 1993 check reads this material."""
     if material.family is not None:
         return material.family == "Steel"
+    if material.timber is not None or material.concrete is not None:
+        return False
     low, high = TIMBER_E_OVER_G
     return not (low <= material.e_mod / material.g_mod < high)
+
+
+def is_concrete_like(material: "Material") -> bool:
+    """The engine's `Material::is_concrete_like`: whether its EN 1992 check reads this material."""
+    if material.family is not None:
+        return material.family == "Concrete"
+    return material.concrete is not None
 
 
 class OrthotropicPlateMaterial:
@@ -117,6 +126,50 @@ class TimberProperties:
         return cls(**{k: data.get(k) for k in ("strength_class", "product") + _TIMBER_VALUES})
 
 
+CEMENT_CLASSES = ("S", "N", "R")
+_CONCRETE_VALUES = ("f_ck", "f_ctm", "e_cm")
+
+
+class ConcreteProperties:
+    """What the engine's EN 1992-1-1 check reads of a concrete.
+
+    A strength class ("C30/37": Table 3.1, C12/15 to C90/105) gives every value; a
+    value given here replaces the table's. Stresses are in the model's pressure
+    unit. ``cement_class`` ("S", "N" or "R"; omitted: N) sets how fast the concrete
+    creeps and shrinks (Annex B).
+    """
+
+    def __init__(
+        self,
+        strength_class: Optional[str] = None,
+        f_ck: Optional[float] = None,
+        f_ctm: Optional[float] = None,
+        e_cm: Optional[float] = None,
+        cement_class: Optional[str] = None,
+    ):
+        if cement_class is not None and cement_class not in CEMENT_CLASSES:
+            raise ValueError(f"Unknown cement class '{cement_class}'. Known: {', '.join(CEMENT_CLASSES)}.")
+        self.strength_class = strength_class
+        self.f_ck = f_ck
+        self.f_ctm = f_ctm
+        self.e_cm = e_cm
+        self.cement_class = cement_class
+
+    def to_dict(self) -> dict:
+        data = {}
+        for key in ("strength_class",) + _CONCRETE_VALUES + ("cement_class",):
+            value = getattr(self, key)
+            if value is not None:
+                data[key] = value
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Optional[dict]) -> Optional["ConcreteProperties"]:
+        if data is None:
+            return None
+        return cls(**{k: data.get(k) for k in ("strength_class",) + _CONCRETE_VALUES + ("cement_class",)})
+
+
 class Material:
     _material_counter = 1
     # Set on a MaterialLibrary preset: its values are in Pa and kg/m3.
@@ -134,6 +187,7 @@ class Material:
         family: Optional[str] = None,
         timber: Optional[TimberProperties] = None,
         pressure_unit: Optional[str] = None,
+        concrete: Optional[ConcreteProperties] = None,
     ):
         # The unit e_mod, g_mod and yield_stress are in, when it is not Pa. Not sent to
         # the solver: the section factories read it to classify with f_y in Pa, and
@@ -161,6 +215,7 @@ class Material:
         self.orthotropic_plate = orthotropic_plate
         self.family = family
         self.timber = timber
+        self.concrete = concrete
         self.pressure_unit = pressure_unit
 
     @property
@@ -182,6 +237,8 @@ class Material:
             data["family"] = self.family
         if self.timber is not None:
             data["timber"] = self.timber.to_dict()
+        if self.concrete is not None:
+            data["concrete"] = self.concrete.to_dict()
         return data
 
     @classmethod
@@ -196,6 +253,7 @@ class Material:
             orthotropic_plate=OrthotropicPlateMaterial.from_dict(data.get("orthotropic_plate")),
             family=data.get("family"),
             timber=TimberProperties.from_dict(data.get("timber")),
+            concrete=ConcreteProperties.from_dict(data.get("concrete")),
         )
 
     @classmethod
