@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.84
+
+- Pins engine 0.2.146: P-Delta reads each beam's axial force as its solve carries it, so a column's sway no longer
+  grows as it shortens (+1.8 % for a column a hundred times thinner at 0.63 of its critical load). LinearMpc holds the
+  supports of nodes only plates use; a tie's pretension is no seismic mass; a concave or crossed plate quad is
+  refused; buckling at a small reference load scales; a past-critical stop carries `code` and `past_critical` on its
+  failure entry.
+- `hold_out_of_plane()` is suggested only when a flagged result leaves its plane, moving along its normal or turning
+  about an axis in it. A 7 m cantilever whose large linear deflection stayed in its plane was told to hold what its
+  members held.
+
 ## 0.2.83
 
 - Pins engine 0.2.145: a unity check does not read a combination the solver flags (`singular_model`,
