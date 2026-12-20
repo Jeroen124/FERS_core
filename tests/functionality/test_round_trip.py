@@ -35,7 +35,9 @@ from fers_core import (
     NodalMoment,
     NodalSupport,
     Node,
+    ConcreteProperties,
     OrthotropicPlateMaterial,
+    SectionReinforcement,
     TimberProperties,
     PlateElement,
     PlateMeshDivisions,
@@ -188,6 +190,28 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
             "a_v_z": 1.5e-3,
         },
     )
+    concrete = Material(
+        name="C32/40",
+        e_mod=33.3e9,
+        g_mod=13.9e9,
+        density=2400.0,
+        yield_stress=32e6,
+        family="Concrete",
+        concrete=ConcreteProperties(
+            strength_class="C32/40", f_ck=32e6, f_ctm=3.0e6, e_cm=33.3e9, cement_class="R"
+        ),
+    )
+    strut_section = Section.create_rectangular_section(
+        "Strut 300x300",
+        concrete,
+        h=0.3,
+        b=0.3,
+        reinforcement=SectionReinforcement(
+            [(-0.1, -0.1, 0.016), (-0.1, 0.1, 0.016), (0.1, -0.1, 0.016), (0.1, 0.1, 0.016)],
+            links={"diameter": 0.008, "spacing": 0.15, "legs_y": 3, "legs_z": 4},
+            f_yk=450e6,
+        ),
+    )
 
     fixed_base = NodalSupport(
         classification="base",
@@ -270,7 +294,9 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
     column = Member(start_node=base, end_node=knee, section=beam_section, member_type=MemberType.NORMAL)
     truss = Member(start_node=foot, end_node=apex, section=beam_section, member_type=MemberType.TRUSS)
     tie = Member(start_node=base, end_node=foot, section=beam_section, member_type=MemberType.TENSION)
-    strut = Member(start_node=foot, end_node=anchor, section=beam_section, member_type=MemberType.COMPRESSION)
+    strut = Member(
+        start_node=foot, end_node=anchor, section=strut_section, member_type=MemberType.COMPRESSION
+    )
     cable = Member(
         start_node=apex,
         end_node=anchor,

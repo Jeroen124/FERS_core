@@ -36,7 +36,7 @@ from __future__ import annotations
 import functools
 from typing import Callable, Dict, List
 
-from .material import Material, TimberProperties
+from .material import ConcreteProperties, Material, TimberProperties
 
 
 class MaterialLibrary:
@@ -216,14 +216,21 @@ class MaterialLibrary:
     # Concrete - EN 1992-1-1 / EN 206
     # Ecm (secant modulus) computed from Ecm = 22000·(fcm/10)^0.3 [MPa]
     # Poisson's ratio ν ≈ 0.20  →  G = Ecm / 2.4
-    # yield_stress = fck (characteristic cylinder compressive strength)
+    # yield_stress = fck (characteristic cylinder compressive strength), for display;
+    # the strength class is what the EN 1992 check reads (unity_checks.ec2_concrete_check).
 
     @staticmethod
     def concrete_C20_25() -> Material:
         """Normal-weight concrete C20/25 (EN 206).
         Ecm = 30 GPa, fck = 20 MPa (cylinder)."""
         return Material(
-            "Concrete C20/25", e_mod=30.0e9, g_mod=12.5e9, density=2400, yield_stress=20e6, family="Concrete"
+            "Concrete C20/25",
+            e_mod=30.0e9,
+            g_mod=12.5e9,
+            density=2400,
+            yield_stress=20e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C20/25"),
         )
 
     @staticmethod
@@ -231,7 +238,13 @@ class MaterialLibrary:
         """Normal-weight concrete C25/30 (EN 206).
         Ecm = 31 GPa, fck = 25 MPa (cylinder)."""
         return Material(
-            "Concrete C25/30", e_mod=31.0e9, g_mod=12.9e9, density=2400, yield_stress=25e6, family="Concrete"
+            "Concrete C25/30",
+            e_mod=31.0e9,
+            g_mod=12.9e9,
+            density=2400,
+            yield_stress=25e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C25/30"),
         )
 
     @staticmethod
@@ -239,7 +252,13 @@ class MaterialLibrary:
         """Normal-weight concrete C30/37 (EN 206).
         Ecm = 33 GPa, fck = 30 MPa (cylinder)."""
         return Material(
-            "Concrete C30/37", e_mod=33.0e9, g_mod=13.8e9, density=2400, yield_stress=30e6, family="Concrete"
+            "Concrete C30/37",
+            e_mod=33.0e9,
+            g_mod=13.8e9,
+            density=2400,
+            yield_stress=30e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C30/37"),
         )
 
     @staticmethod
@@ -247,7 +266,41 @@ class MaterialLibrary:
         """Normal-weight concrete C35/45 (EN 206).
         Ecm = 34 GPa, fck = 35 MPa (cylinder)."""
         return Material(
-            "Concrete C35/45", e_mod=34.0e9, g_mod=14.2e9, density=2400, yield_stress=35e6, family="Concrete"
+            "Concrete C35/45",
+            e_mod=34.0e9,
+            g_mod=14.2e9,
+            density=2400,
+            yield_stress=35e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C35/45"),
+        )
+
+    @staticmethod
+    def concrete_C40_50() -> Material:
+        """Normal-weight concrete C40/50 (EN 206).
+        Ecm = 35 GPa, fck = 40 MPa (cylinder)."""
+        return Material(
+            "Concrete C40/50",
+            e_mod=35.0e9,
+            g_mod=14.6e9,
+            density=2400,
+            yield_stress=40e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C40/50"),
+        )
+
+    @staticmethod
+    def concrete_C45_55() -> Material:
+        """Normal-weight concrete C45/55 (EN 206).
+        Ecm = 36 GPa, fck = 45 MPa (cylinder)."""
+        return Material(
+            "Concrete C45/55",
+            e_mod=36.0e9,
+            g_mod=15.0e9,
+            density=2400,
+            yield_stress=45e6,
+            family="Concrete",
+            concrete=ConcreteProperties("C45/55"),
         )
 
     # Timber - EN 338 (solid softwood) / EN 14080 (glulam)

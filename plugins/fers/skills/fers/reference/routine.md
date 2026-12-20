@@ -92,10 +92,11 @@ the solver's output: it should come to the number another way.
 
 ## 8. Code check
 
-`check_beam` for a single steel or timber beam; `add_unity_check` and `run_unity_checks`, or
-`fers check`, for a model. A check decides only when it reads `pass` or `fail`. Undecided
-means it evaluated nothing, left members out, or a combination did not solve: the reasons
-name which, and the note says the check is open.
+`check_beam` for a single steel, timber or concrete beam; `add_unity_check` and
+`run_unity_checks`, or `fers check`, for a model. From Python a concrete beam or column takes
+`ec2_concrete_check` and the bars on its section. A check decides only when it reads `pass`
+or `fail`. Undecided means it evaluated nothing, left members out, or a combination did not
+solve: the reasons name which, and the note says the check is open.
 
 An EC3 check takes each member set's length as its buckling length unless you set
 `effective_length_factor_y`/`_z`. Write the buckling lengths it used in the note.

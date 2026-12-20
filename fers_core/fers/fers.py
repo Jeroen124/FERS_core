@@ -974,8 +974,8 @@ class FERS:
         factors the case factors the self-weight with it. Use it for the
         permanent-load case, G. Only one case can take the self-weight.
 
-        ``load_duration`` and ``psi_2`` are for an EN 1995 timber check: see
-        :class:`LoadCase`.
+        ``load_duration`` and ``psi_2`` are for an EN 1995 timber check, ``psi_2``
+        for an EN 1992 concrete check too: see :class:`LoadCase`.
         """
         options = self.settings.analysis_options
         if self_weight and options.self_weight_load_case_id is not None:

@@ -46,6 +46,8 @@ ALL_FACTORIES = [
     MaterialLibrary.concrete_C25_30,
     MaterialLibrary.concrete_C30_37,
     MaterialLibrary.concrete_C35_45,
+    MaterialLibrary.concrete_C40_50,
+    MaterialLibrary.concrete_C45_55,
     # cast iron
     MaterialLibrary.cast_iron_grey,
     MaterialLibrary.cast_iron_ductile,
@@ -56,7 +58,7 @@ ALL_FACTORIES = [
     MaterialLibrary.glulam_GL28h,
 ]
 
-EXPECTED_TOTAL = 26  # update this when new materials are added
+EXPECTED_TOTAL = 28  # update this when new materials are added
 
 
 # Return type and completeness
@@ -242,6 +244,8 @@ class TestConcreteProperties:
             MaterialLibrary.concrete_C25_30().yield_stress,
             MaterialLibrary.concrete_C30_37().yield_stress,
             MaterialLibrary.concrete_C35_45().yield_stress,
+            MaterialLibrary.concrete_C40_50().yield_stress,
+            MaterialLibrary.concrete_C45_55().yield_stress,
         ]
         assert fck_values == sorted(fck_values)
 
@@ -252,6 +256,8 @@ class TestConcreteProperties:
             MaterialLibrary.concrete_C25_30().e_mod,
             MaterialLibrary.concrete_C30_37().e_mod,
             MaterialLibrary.concrete_C35_45().e_mod,
+            MaterialLibrary.concrete_C40_50().e_mod,
+            MaterialLibrary.concrete_C45_55().e_mod,
         ]
         assert e_values == sorted(e_values)
 
@@ -262,6 +268,8 @@ class TestConcreteProperties:
             MaterialLibrary.concrete_C25_30,
             MaterialLibrary.concrete_C30_37,
             MaterialLibrary.concrete_C35_45,
+            MaterialLibrary.concrete_C40_50,
+            MaterialLibrary.concrete_C45_55,
         ]:
             assert factory().density == pytest.approx(2400)
 
