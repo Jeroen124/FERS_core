@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.83
+
+- Pins engine 0.2.145: a unity check does not read a combination the solver flags (`singular_model`,
+  `second_order_instability`). It reads Indeterminate and names it in `unsolved_combination_ids`, or Red when what it
+  did read already fails; a mechanism could read Green. A stiff rigid link no longer hides a second-order
+  instability, a plate surface with a member point load and a modal analysis of an unsupported frame solve, and a
+  rigid member is rigid in twist, so buckling factors of models with rigid members rise slightly.
+
 ## 0.2.82
 
 - Pins engine 0.2.144: a check that evaluates nothing reads `NotChecked` with the reason in `message` (it read
