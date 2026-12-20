@@ -130,6 +130,25 @@ def test_held_in_its_plane_it_solves_to_the_beam_column_formula():
     assert base.fx == pytest.approx(-PUSH, abs=0.1)
 
 
+def test_a_p_delta_sway_does_not_grow_as_the_column_shortens():
+    # Engine 0.2.146: P-Delta read the axial force off the extension, P/(1 - eps), so a
+    # column a hundred times thinner (eps 1e-2 here) swayed 1.8 % further at P/Pcr 0.63.
+    from fers_core.settings.enums import NonlinearMethod
+
+    sways = []
+    for area in (53.8e-4, 53.8e-6):
+        model, nodes = _column()
+        model.hold_out_of_plane()
+        model.settings.analysis_options.nonlinear_method = NonlinearMethod.P_DELTA
+        model.get_all_members()[0].section.area = area
+        assert _solve(model) == []
+        result = model.resultsbundle.loadcombinations["ULS"]
+        sways.append(result.displacement_nodes[str(nodes[-1].id)].dx)
+        base = result.reaction_nodes[str(nodes[0].id)].nodal_forces
+        assert base.fy == pytest.approx(AXIAL, rel=1e-6)
+    assert sways[1] == pytest.approx(sways[0], rel=1e-4)
+
+
 def test_hold_out_of_plane_adds_only_the_out_of_plane_holds():
     model, nodes = _column()
     model.hold_out_of_plane()
