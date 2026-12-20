@@ -27,6 +27,7 @@ Example::
     )
     calc.add_unity_check(ec3_steel_check("ec3", "EC3 steel member", limit_state="ULS"))
     calc.add_unity_check(ec5_timber_check("ec5", "EC5 timber member", service_class=1))
+    calc.add_unity_check(ec2_concrete_check("ec2", "EC2 concrete member"))
 
 Cross-member / serviceability quantities (solver ≥ 0.2.39)::
 
@@ -290,6 +291,89 @@ def ec5_timber_check(
         spec["k_def"] = k_def
     return _check(
         id, name, {"Ec5Timber": spec}, applies_to, limit_state, load_combination_ids, thresholds, description
+    )
+
+
+MEMBER_ROLES = ("Beam", "Column")
+
+
+def ec2_concrete_check(
+    id: str,
+    name: str,
+    *,
+    applies_to: Optional[Dict[str, Any]] = None,
+    limit_state: Optional[str] = None,
+    gamma_c: Optional[float] = None,
+    gamma_s: Optional[float] = None,
+    alpha_cc: float = 1.0,
+    alpha_ct: float = 1.0,
+    member_role: Optional[str] = None,
+    braced: bool = False,
+    include_second_order: bool = True,
+    cot_theta: Optional[float] = None,
+    axis_distance: Optional[float] = None,
+    creep_coefficient: Optional[float] = None,
+    shrinkage_strain: Optional[float] = None,
+    relative_humidity: float = 50.0,
+    age_at_loading: float = 28.0,
+    w_max: Optional[float] = None,
+    deflection_limit: float = 250.0,
+    limit_concrete_stress: bool = False,
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+) -> Dict[str, Any]:
+    """A built-in EN 1992-1-1 check of reinforced concrete members with a solid rectangle.
+
+    The bars and links are the section's (``Section.reinforcement``), the concrete
+    the material's (``Material.concrete``). ULS and accidental combinations get
+    bending with axial force, shear and, in a first-order solve, the imperfection
+    and the nominal curvature of a slender member (``braced`` chooses C and M_0e);
+    SLS combinations get stresses, the crack width against ``w_max`` and the
+    deflection against L / ``deflection_limit``, both under the loads that stay
+    (each case's ``psi_2``). Every result states the reinforcement the forces ask
+    for; a section without bars reads NotChecked with that.
+
+    The partial factors and ``alpha_cc``, ``alpha_ct`` default to the recommended
+    values: set them for a National Annex (the UK takes ``alpha_cc=0.85``).
+    ``member_role`` is ``"Beam"`` or ``"Column"`` for the limits of section 9;
+    omitted, the axial force decides. ``creep_coefficient`` and
+    ``shrinkage_strain`` omitted: Annex B from ``relative_humidity`` (%) and
+    ``age_at_loading`` (days). ``axis_distance`` and ``w_max`` are in the model's
+    length unit (omitted: 45 mm and 0.3 mm).
+    """
+    if member_role is not None and member_role not in MEMBER_ROLES:
+        raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")
+    spec: Dict[str, Any] = {
+        "alpha_cc": alpha_cc,
+        "alpha_ct": alpha_ct,
+        "braced": braced,
+        "include_second_order": include_second_order,
+        "relative_humidity": relative_humidity,
+        "age_at_loading": age_at_loading,
+        "deflection_limit": deflection_limit,
+        "limit_concrete_stress": limit_concrete_stress,
+    }
+    optional = {
+        "gamma_c": gamma_c,
+        "gamma_s": gamma_s,
+        "member_role": member_role,
+        "cot_theta": cot_theta,
+        "axis_distance": axis_distance,
+        "creep_coefficient": creep_coefficient,
+        "shrinkage_strain": shrinkage_strain,
+        "w_max": w_max,
+    }
+    spec.update({key: value for key, value in optional.items() if value is not None})
+    return _check(
+        id,
+        name,
+        {"Ec2Concrete": spec},
+        applies_to,
+        limit_state,
+        load_combination_ids,
+        thresholds,
+        description,
     )
 
 

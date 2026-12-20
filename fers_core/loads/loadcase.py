@@ -27,7 +27,8 @@ class LoadCase:
     ):
         """``load_duration`` (one of ``LOAD_DURATIONS``) and ``psi_2``, the EN 1990
         quasi-permanent factor, are what the EN 1995 timber check reads: k_mod and
-        creep. Omitted, a case counts as permanent and creeps whole."""
+        creep. Omitted, a case counts as permanent and creeps whole. The EN 1992
+        concrete check reads ``psi_2`` too, for the loads that stay."""
         if load_duration is not None:
             match = next((d for d in LOAD_DURATIONS if d.lower() == str(load_duration).lower()), None)
             if match is None:

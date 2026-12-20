@@ -3,8 +3,9 @@ from .nodes.nodalmass import NodalMass
 from .members.member import Member
 from .members.enums import MemberType
 from .fers.fers import FERS, SolveWarning
-from .members.material import Material, OrthotropicPlateMaterial, TimberProperties
+from .members.material import ConcreteProperties, Material, OrthotropicPlateMaterial, TimberProperties
 from .members.material_library import MaterialLibrary
+from .members.reinforcement import SectionReinforcement
 from .members.section import Section
 from .members.shapepath import ShapePath
 from .members.memberset import MemberSet
@@ -128,6 +129,8 @@ __all__ = [
     "PlateTheory",
     "PlaneState",
     "TimberProperties",
+    "ConcreteProperties",
+    "SectionReinforcement",
     "WorkAxis",
     "WorkPlane",
     "Node",

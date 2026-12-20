@@ -63,9 +63,49 @@ print(f"EC5 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['fo
 
 One check covers ULS combinations (k_mod of the shortest `load_duration` in each) and SLS ones
 (w_fin with creep from each case's `psi_2`); its trace is the hand calculation. It covers solid
-rectangles of solid timber and glulam. `check_beam` and `check_strut` stay steel-only. Presets:
+rectangles of solid timber and glulam. `check_beam` and `check_strut` are steel-only. Presets:
 `timber_C16`, `timber_C24`, `glulam_GL24h`, `glulam_GL28h`; any EN 338 or EN 14080 class through
 `Material(..., timber=TimberProperties("GL30c"))`.
+
+## A concrete beam with the EN 1992-1-1 check
+
+```python
+from fers_core import DistributedLoad, MaterialLibrary, Section, SectionReinforcement, create_beam
+from fers_core.unity_checks import ec2_concrete_check, member_sets
+
+# C30/37, 300 x 500 mm, simply supported over 6 m: 15 kN/m permanent, 10 kN/m imposed.
+c30 = MaterialLibrary.concrete_C30_37()
+bars = SectionReinforcement.rectangular(
+    0.5, 0.3, cover=0.032, bottom=(4, 0.020), top=(2, 0.012), link_diameter=0.008, link_spacing=0.2
+)
+beam = Section.create_rectangular_section("300x500", c30, h=0.5, b=0.3, reinforcement=bars)
+model = create_beam(6.0, beam, material=c30, udl=15_000.0, load_case_name="G")
+g = model.load_cases[0]
+q = model.create_load_case("Q", psi_2=0.3)
+for m in model.member_sets[0].members:
+    DistributedLoad(member=m, load_case=q, magnitude=10_000.0, direction=(0.0, -1.0, 0.0))
+model.create_load_combination("ULS", {g: 1.35, q: 1.5}, limit_state="ULS")
+model.create_load_combination("SLS", {g: 1.0, q: 1.0}, limit_state="SLS")
+# Checked as one member set, so the result states what the whole beam needs.
+beam_set = model.member_sets[0]
+model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=member_sets([beam_set.id])))
+model.run_analysis()
+check = model.unity_check_results()[0]
+print(f"EC2 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
+needed = check["governing"]["required_reinforcement"]
+for steel in needed["longitudinal"]:
+    print(f"A_s required, {steel['location'].value}: {steel['area'] * 1e6:.0f} mm2")
+print(f"links required: {needed['links_y'] * 1e6:.0f} mm2/m")
+```
+
+One check covers ULS combinations (bending with axial force, shear, the slenderness of a
+compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
+under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
+section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
+Every result states the reinforcement the forces ask for, and a section without bars reads
+`NotChecked` with that. The analysis runs on the uncracked concrete section. National Annex
+values are arguments (`alpha_cc`, `gamma_c`, `gamma_s`). Presets: `concrete_C20_25` to
+`concrete_C45_55`; any class of Table 3.1 through `Material(..., concrete=ConcreteProperties("C50/60"))`.
 
 ## A portal frame built by hand
 

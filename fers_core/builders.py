@@ -71,6 +71,11 @@ def _require_steel(material: Material, builder: str) -> None:
         advice = (
             "build the model with create_beam and add unity_checks.ec5_timber_check, the EN 1995-1-1 check."
         )
+    elif what == "concrete":
+        advice = (
+            "build the model with create_beam, give its section a SectionReinforcement and add "
+            "unity_checks.ec2_concrete_check, the EN 1992-1-1 check."
+        )
     else:
         advice = "FERS has no check for it yet: build the model with create_beam and read its forces."
     raise ValueError(f"{builder} checks steel to EN 1993-1-1, and {material.name} is {what}: {advice}")

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.85
+
+- **Reinforced concrete to EN 1992-1-1.** `unity_checks.ec2_concrete_check` checks beams and columns with a solid
+  rectangle: bending with axial force, shear, slenderness, and at SLS stresses, crack width and the cracked
+  deflection with creep. The bars are the section's (`SectionReinforcement`, `Section(reinforcement=...)`), the
+  concrete the material's (`ConcreteProperties`; the presets carry their class, C40/50 and C45/55 are new). Every
+  result states the reinforcement the forces ask for. Slabs follow.
+- Pins engine 0.2.147. A timber cantilever column with no buckling length given takes L_cr = 2·L per plane, and
+  past a restraint, where it took L (results change); the check deflection of a beam with point loads between its
+  ends, and of a member with a roll, is the solve's own.
+
 ## 0.2.84
 
 - Pins engine 0.2.146: P-Delta reads each beam's axial force as its solve carries it, so a column's sway no longer
