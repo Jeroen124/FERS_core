@@ -71,6 +71,46 @@ def test_an_unheld_plane_frame_warns_and_names_the_fix():
     assert model.resultsbundle.loadcombinations["ULS"].errors_and_warnings.errors
 
 
+def test_a_mechanism_verdict_in_the_plane_names_no_out_of_plane_hold():
+    # 400 N bends a 7 m cantilever of 1e-8 m^4 by 22 m, past its own size, so the engine
+    # calls it singular_model; it moved in its plane alone, which its members hold.
+    rod = Section(name="Rod", material=_section().material, i_y=1e-8, i_z=1e-8, j=1e-8, area=1e-4)
+    model = FERS()
+    nodes = [Node(float(i), 0.0, 0.0) for i in range(8)]
+    nodes[0].nodal_support = NodalSupport()
+    model.add_member_set(
+        MemberSet(members=[Member(start_node=a, end_node=b, section=rod) for a, b in zip(nodes, nodes[1:])])
+    )
+    case = model.create_load_case(name="P")
+    NodalLoad(node=nodes[-1], load_case=case, magnitude=400.0, direction=(0, -1, 0))
+    (warning,) = _solve(model)
+    text = str(warning.message)
+    assert "singular_model" in text
+    assert "hold_out_of_plane()" not in text
+
+
+def test_a_mechanism_that_turns_out_of_the_plane_names_the_hold():
+    # A beam pinned onto a support that lets it turn, a moment about Y there: the node
+    # turns out of the XY plane (ry, not dz), and the hold is the fix.
+    from fers_core import MemberHinge, NodalMoment
+
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    a, b = Node(0.0, 0.0, 0.0), Node(2.0, 0.0, 0.0)
+    a.nodal_support = NodalSupport()
+    b.nodal_support = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+    pin = MemberHinge(hinge_type="PIN", rotational_release_my=0.0, rotational_release_mz=0.0)
+    model.add_member_set(
+        MemberSet(members=[Member(start_node=a, end_node=b, section=_section(), end_hinge=pin)])
+    )
+    case = model.create_load_case(name="M")
+    NodalMoment(node=b, load_case=case, magnitude=500.0, direction=(0, 1, 0))
+    (warning,) = _solve(model)
+    text = str(warning.message)
+    assert "singular_model" in text
+    assert "hold_out_of_plane()" in text
+
+
 def test_held_in_its_plane_it_solves_to_the_beam_column_formula():
     model, nodes = _column()
     model.hold_out_of_plane()

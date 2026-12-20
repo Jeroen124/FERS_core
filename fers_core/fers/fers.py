@@ -467,7 +467,7 @@ class FERS:
         plane = self._plane()
         if plane and {"singular_model", "second_order_instability"} & set(found["error_codes"]):
             loose = self._free_out_of_plane(plane)
-            if loose:
+            if loose and self._flagged_out_of_plane(plane):
                 message += (
                     f" This model lies in the {plane} plane and {len(loose)} of its nodes can leave it:"
                     " for a plane frame, call hold_out_of_plane() on the model before run_analysis()."
@@ -485,6 +485,47 @@ class FERS:
             if max(values) - min(values) <= 1e-9 * size:
                 return plane
         return None
+
+    def _flagged_out_of_plane(self, plane: str) -> bool:
+        """Whether what the solver flags can be out of ``plane``: an instability, whose mode
+        may leave a plane the load stays in, or a mechanism whose result moves out of it,
+        along the normal or turning about an axis in the plane (a pinned beam end can).
+
+        A 7 m cantilever whose linear deflection outgrew it moved in its plane alone, and the
+        hint sent the user to hold a frame its own members held.
+        """
+        from ..cli import _field
+
+        out_of_plane = ["d" + _PLANES[plane].lower(), *("r" + axis.lower() for axis in plane)]
+        nodes = self.get_all_nodes()
+        size = max((abs(getattr(n, axis)) for n in nodes for axis in "XYZ"), default=0.0) or 1.0
+
+        def reach(moves: list, axes) -> float:
+            # A rotation counts as the movement it gives across the model.
+            return max(
+                (
+                    abs(_field(d, axis) or 0.0) * (size if axis[0] == "r" else 1.0)
+                    for d in moves
+                    for axis in axes
+                ),
+                default=0.0,
+            )
+
+        for result_set in [
+            *(_field(self.resultsbundle, "loadcases") or {}).values(),
+            *(_field(self.resultsbundle, "loadcombinations") or {}).values(),
+        ]:
+            messages = _field(result_set, "errors_and_warnings") or {}
+            codes = {_field(m, "code") for m in _field(messages, "errors") or []}
+            if "second_order_instability" in codes:
+                return True
+            if "singular_model" not in codes:
+                continue
+            moves = list((_field(result_set, "displacement_nodes") or {}).values())
+            largest = reach(moves, ("dx", "dy", "dz", "rx", "ry", "rz"))
+            if largest > 0.0 and reach(moves, out_of_plane) > 1e-6 * largest:
+                return True
+        return False
 
     def _free_out_of_plane(self, plane: str) -> list:
         """The nodes of a model in ``plane`` that can move or rotate out of it."""
