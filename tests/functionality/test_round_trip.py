@@ -44,6 +44,7 @@ from fers_core import (
     PlateMeshSettings,
     PlateOpening,
     PlatePressure,
+    PlateReinforcement,
     PlateStiffnessModifiers,
     PlateSurface,
     ReleaseAxes,
@@ -368,6 +369,12 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         classification="slab",
         local_x_direction=(1.0, 0.0, 0.0),
         mesh_group_id=7,
+        reinforcement=PlateReinforcement.from_cover(
+            0.03,
+            z_negative={"x": (0.012, 0.15), "y": (0.010, 0.2)},
+            z_positive={"y": (0.010, 0.25)},
+            f_yk=450e6,
+        ),
     )
     model.add_plate_surface(slab)
     deck = PlateElement(
@@ -382,6 +389,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         plane_state="PlaneStrain",
         offset=0.002,
         stiffness_modifiers=PlateStiffnessModifiers(bending=0.4, membrane=0.6, shear=0.7),
+        reinforcement=PlateReinforcement(z_positive_x=(0.008, 0.1, 0.004)),
     )
     model.add_plate(deck)
     slab.generated_plate_element_ids = [deck.id]

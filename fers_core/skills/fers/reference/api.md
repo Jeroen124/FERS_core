@@ -107,6 +107,61 @@ Every result states the reinforcement the forces ask for, and a section without 
 values are arguments (`alpha_cc`, `gamma_c`, `gamma_s`). Presets: `concrete_C20_25` to
 `concrete_C45_55`; any class of Table 3.1 through `Material(..., concrete=ConcreteProperties("C50/60"))`.
 
+## A concrete slab with the EN 1992-1-1 check
+
+```python
+from fers_core import (
+    FERS, AnalysisOrder, MaterialLibrary, NodalSupport, Node, PlateMeshDivisions, PlateMeshSettings,
+    PlatePressure, PlateReinforcement, PlateSurface,
+)
+from fers_core.unity_checks import ec2_concrete_check, plate_surfaces
+
+# C30/37, 6 x 6 m and 250 mm thick on four corner supports: 8 kN/m2 permanent, 3 kN/m2 imposed.
+c30 = MaterialLibrary.concrete_C30_37()
+model = FERS()
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+pinned = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+corners = [Node(x, y, 0.0, nodal_support=pinned) for x, y in ((0, 0), (6, 0), (6, 6), (0, 6))]
+# Bars along the plate's local x and y at each face: (diameter, spacing). The -z face is the underside here.
+bars = PlateReinforcement.from_cover(
+    0.03, z_negative={"x": (0.016, 0.15), "y": (0.016, 0.15)}, z_positive={"x": (0.012, 0.15), "y": (0.012, 0.15)}
+)
+slab = PlateSurface(
+    corners, c30, 0.25, theory="Mindlin", local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars,
+    mesh=PlateMeshSettings(element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(12, 12)),
+)
+model.add_plate_surface(slab)
+g = model.create_load_case("G")
+q = model.create_load_case("Q", psi_2=0.3)
+PlatePressure(g, 8_000.0, surface_id=slab.id)
+PlatePressure(q, 3_000.0, surface_id=slab.id)
+model.create_load_combination("ULS", {g: 1.35, q: 1.5}, limit_state="ULS")
+model.create_load_combination("SLS", {g: 1.0, q: 1.0}, limit_state="SLS")
+# A point support has no size of its own: punching needs the width it carries the slab on.
+model.add_unity_check(
+    ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=plate_surfaces([slab.id]), punching_support_width=0.4)
+)
+model.run_analysis()
+check = model.unity_check_results()[0]
+for result in check["per_entity"]:
+    if result["entity"]["type"].value == "Node":
+        print(f"punching at node {result['entity']['node_id']}: {result['utilization']:.2f}")
+worst = check["governing"]
+print(f"EC2 slab {check['max_utilization']:.2f}: {worst['trace'][-1]['formula']}")
+for steel in worst["required_reinforcement"]["layers"]:
+    print(f"a_s required, {steel['layer'].value}: {steel['area_per_width'] * 1e6:.0f} mm2/m")
+```
+
+On plates the same check gives one result per plate element and one per node where a column or a
+point support carries the slab (punching, §6.4). An element result covers bending in both
+directions at both faces (the twisting moment added by Wood and Armer), shear without links, the
+minimum and maximum steel and bar spacing, and under SLS the stresses and crack width; it states
+the steel each layer needs in m²/m. The four layers are `z_negative_x`, `z_negative_y`,
+`z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. Not covered,
+and said in the result: slab deflection, walls and shells (a plate with a significant membrane
+force reads `NotChecked`), punching reinforcement. The moments and shear of an element at a point
+support are the mesh's peak there, not a mean over the support.
+
 ## A portal frame built by hand
 
 ```python

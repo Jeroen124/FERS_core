@@ -34,6 +34,7 @@ from .plates.components import (
     PlateTheory,
     PlaneState,
 )
+from .plates.reinforcement import PlateReinforcement
 from .geometry.workaxis import WorkAxis
 from .geometry.workplane import WorkPlane
 from .entities.entitygroup import EntityGroup
@@ -131,6 +132,7 @@ __all__ = [
     "TimberProperties",
     "ConcreteProperties",
     "SectionReinforcement",
+    "PlateReinforcement",
     "WorkAxis",
     "WorkPlane",
     "Node",

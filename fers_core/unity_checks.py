@@ -169,6 +169,14 @@ def all_plates() -> Dict[str, Any]:
     return {"type": "AllPlates"}
 
 
+def plate_surfaces(ids: List[int]) -> Dict[str, Any]:
+    return {"type": "PlateSurfaces", "ids": list(ids)}
+
+
+def plate_elements(ids: List[int]) -> Dict[str, Any]:
+    return {"type": "PlateElements", "ids": list(ids)}
+
+
 # check definitions
 
 
@@ -319,11 +327,13 @@ def ec2_concrete_check(
     w_max: Optional[float] = None,
     deflection_limit: float = 250.0,
     limit_concrete_stress: bool = False,
+    punching_beta: Optional[float] = None,
+    punching_support_width: Optional[float] = None,
     load_combination_ids: Optional[List[int]] = None,
     thresholds: Optional[List[float]] = None,
     description: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """A built-in EN 1992-1-1 check of reinforced concrete members with a solid rectangle.
+    """A built-in EN 1992-1-1 check of reinforced concrete: members with a solid rectangle, and slabs.
 
     The bars and links are the section's (``Section.reinforcement``), the concrete
     the material's (``Material.concrete``). ULS and accidental combinations get
@@ -341,6 +351,17 @@ def ec2_concrete_check(
     ``shrinkage_strain`` omitted: Annex B from ``relative_humidity`` (%) and
     ``age_at_loading`` (days). ``axis_distance`` and ``w_max`` are in the model's
     length unit (omitted: 45 mm and 0.3 mm).
+
+    On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
+    ``plate_elements([...])``, engine >= 0.2.148) the bars are the plate's
+    (``PlateReinforcement``): each layer meets its design moment with the twisting
+    moment in it, and the result holds bending, shear without links and the
+    detailing of section 9, at SLS stresses and crack width, and the steel per
+    width each layer needs. After the plates comes one result per node where a
+    column or a point support carries the slab: punching (6.4), with
+    ``punching_beta`` for the moment the column takes (omitted: 1.15 inside, 1.4
+    at an edge, 1.5 at a corner) and ``punching_support_width``, the side of the
+    area a point support carries the slab on (a column has its section's).
     """
     if member_role is not None and member_role not in MEMBER_ROLES:
         raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")
@@ -363,6 +384,8 @@ def ec2_concrete_check(
         "creep_coefficient": creep_coefficient,
         "shrinkage_strain": shrinkage_strain,
         "w_max": w_max,
+        "punching_beta": punching_beta,
+        "punching_support_width": punching_support_width,
     }
     spec.update({key: value for key, value in optional.items() if value is not None})
     return _check(

@@ -7,6 +7,7 @@ from .components import (
     PlateOpening,
     PlateStiffnessModifiers,
 )
+from .reinforcement import PlateReinforcement
 
 __all__ = [
     "Plate",
@@ -18,4 +19,5 @@ __all__ = [
     "PlateMeshSettings",
     "PlateOpening",
     "PlateStiffnessModifiers",
+    "PlateReinforcement",
 ]

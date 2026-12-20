@@ -16,6 +16,7 @@ from .components import (
     normalize_plate_behavior,
 )
 from .mesh import densified_ring, triangulate_surface_polygon
+from .reinforcement import PlateReinforcement
 
 if TYPE_CHECKING:
     from .plate import PlateElement
@@ -72,6 +73,8 @@ class PlateSurface:
         local_x_direction: Optional[tuple[float, float, float]] = None,
         # Surfaces with one group share the nodes along their common edges (engine >= 0.2.140).
         mesh_group_id: Optional[int] = None,
+        # Read by ec2_concrete_check for every element meshed from the surface (engine >= 0.2.148).
+        reinforcement: Optional[PlateReinforcement] = None,
         generated_plate_element_ids: Optional[list[int]] = None,
         id: Optional[int] = None,
     ) -> None:
@@ -99,6 +102,7 @@ class PlateSurface:
         self.classification = classification
         self.local_x_direction = local_x_direction
         self.mesh_group_id = mesh_group_id
+        self.reinforcement = reinforcement
         self.generated_plate_element_ids = (
             generated_plate_element_ids[:] if generated_plate_element_ids is not None else []
         )
@@ -139,6 +143,8 @@ class PlateSurface:
             data["stiffness_modifiers"] = self.stiffness_modifiers.to_dict()
         if self.local_x_direction is not None:
             data["local_x_direction"] = self.local_x_direction
+        if self.reinforcement is not None:
+            data["reinforcement"] = self.reinforcement.to_dict()
         return data
 
     @classmethod
@@ -182,6 +188,7 @@ class PlateSurface:
             if data.get("local_x_direction") is not None
             else None,
             mesh_group_id=data.get("mesh_group_id"),
+            reinforcement=PlateReinforcement.from_dict(data.get("reinforcement")),
             generated_plate_element_ids=[int(v) for v in data.get("generated_plate_element_ids", [])],
         )
         return surface

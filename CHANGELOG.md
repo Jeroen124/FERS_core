@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.86
+
+- **Concrete slabs and punching to EN 1992-1-1.** `ec2_concrete_check` on plates (`plate_surfaces`,
+  `plate_elements`, `all_plates`): bending in both directions at both faces, shear without links, crack width, and
+  punching at each column and point support. The bars are the plate's (`PlateReinforcement`, four layers); every
+  element states the steel each layer needs. Pins engine 0.2.148.
+
 ## 0.2.85
 
 - **Reinforced concrete to EN 1992-1-1.** `unity_checks.ec2_concrete_check` checks beams and columns with a solid
