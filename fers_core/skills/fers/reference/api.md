@@ -25,6 +25,27 @@ print(f"M {beam.local_minimums.mz / 1e3:.1f} kNm, sag {dy * 1e3:.1f} mm, EC3 {ec
 arguments without the check and splits the span into 8 elements, so nodal results
 exist along it (its load case is `"Load"`).
 
+## A steel beam, checked to AISC 360-22
+
+```python
+from fers_core import check_beam
+
+# W18X50 in A992 over 9.144 m (30 ft), its top flange held by the deck, 15 kN/m live.
+# code="AISC 360-22" takes LRFD: one ASCE 7 combination of 1.6 x the load.
+model = check_beam(9.144, "W18X50", material="A992", udl=15_000.0, restrained=True, code="AISC 360-22")
+model.run_analysis()
+aisc = model.unity_check_results()[0]
+print(f"AISC 360-22 (LRFD) {aisc['max_utilization']:.2f}")
+```
+
+`design_method="ASD"` takes the load at 1.0 against R_n/Ω. A model of your own gets the
+check with `unity_checks.aisc360_steel_check(...)`, and its combinations from each load
+case's `action` with `model.generate_asce7_combinations()`: the §2.3 (LRFD) set, and the
+§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads.
+Library sections carry the plate thicknesses (`profile`) the check classifies from;
+`Section.from_name("W18X50", steel, length_unit="in")` and
+`MaterialLibrary.A992().in_units("ksi", "lb/ft3")` give them in US units.
+
 ## A column in compression
 
 ```python

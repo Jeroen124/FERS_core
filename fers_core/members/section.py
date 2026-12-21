@@ -108,6 +108,16 @@ def _scaled(props: dict, length: float) -> dict:
     return out
 
 
+def _profile(kind: str, **dims: Any) -> Dict[str, Any]:
+    """`Section.profile` for the AISC 360 check: the kind and the plate sizes
+    given, in the model's length unit."""
+    out: Dict[str, Any] = {"kind": kind}
+    for key, value in dims.items():
+        if value is not None and value is not False:
+            out[key] = float(value) if key != "welded" else bool(value)
+    return out
+
+
 class Section:
     _section_counter = 1
     # Set on a library section: its values are in m, whatever the model's lengthUnit.
@@ -148,6 +158,7 @@ class Section:
         ec3: Optional[Dict[str, Any]] = None,
         geometric: Optional[Dict[str, Optional[float]]] = None,
         reinforcement: Optional[SectionReinforcement] = None,
+        profile: Optional[Dict[str, Any]] = None,
     ):
         """
         Initializes a Section object representing a structural element.
@@ -226,6 +237,10 @@ class Section:
         self.ec3 = ec3
         # Bars and links of a concrete section, for the EN 1992-1-1 check only.
         self.reinforcement = reinforcement
+        # Plate thicknesses of a steel profile ({"kind", "t_f", "t_w", "r",
+        # "k_des", "welded"}, lengths in the model's unit), which the AISC 360
+        # check classifies the section from. The factories fill it.
+        self.profile = profile
         self.centroid_y = centroid_y
         self.centroid_z = centroid_z
         self.geometric = geometric
@@ -484,6 +499,8 @@ class Section:
             d["ec3"] = dict(self.ec3)
         if self.reinforcement is not None:
             d["reinforcement"] = self.reinforcement.to_dict()
+        if self.profile:
+            d["profile"] = dict(self.profile)
         return d
 
     @classmethod
@@ -527,6 +544,7 @@ class Section:
             centroid_z=data.get("centroid_z"),
             ec3=dict(data["ec3"]) if data.get("ec3") else None,
             reinforcement=SectionReinforcement.from_dict(data.get("reinforcement")),
+            profile=dict(data["profile"]) if data.get("profile") else None,
         )
 
     @staticmethod
@@ -587,6 +605,7 @@ class Section:
             b=b,
             shape_path=shape_path,
             ec3=_ec3,
+            profile=_profile("IShape", t_f=t_f, t_w=t_w, r=r),
             **meshed,
         )._classified(material, classify_for, length_unit)
 
@@ -706,6 +725,7 @@ class Section:
             b=float(diameter),
             shape_path=shape_path,
             ec3=_ec3,
+            profile=_profile("RoundHollow", t_w=thickness),
             **meshed,
         )._classified(material, classify_for)
 
@@ -783,6 +803,7 @@ class Section:
             b=b,
             shape_path=shape_path,
             ec3=_ec3,
+            profile=_profile("IShape", t_f=t_f, t_w=t_w, r=r),
             **meshed,
         )._classified(material, classify_for, length_unit)
 
@@ -869,6 +890,7 @@ class Section:
             b=b,
             shape_path=shape_path,
             ec3=_ec3,
+            profile=_profile("RectHollow", t_w=t, r=r_out or None),
             **meshed,
         )._classified(material, classify_for)
 
@@ -1101,6 +1123,7 @@ class Section:
             b=b,
             shape_path=shape_path,
             ec3=_ec3,
+            profile=_profile("IShape", t_f=t_f, t_w=t_w, welded=True),
             **meshed,
         )._classified(material, classify_for, length_unit)
 
@@ -1224,13 +1247,14 @@ class Section:
         )
 
     @staticmethod
-    def from_name(name: str, material: Material) -> "Section":
+    def from_name(name: str, material: Material, length_unit: str = "m") -> "Section":
         """
         Create a standard section by name from the built-in library.
 
         Supports European steel profiles per EN 10365 and common hollow sections,
         and British Steel's UB / UC / PFC and ASTM W / HP sections (datasheet values).
-        The values are in m, so the model must be stored in m.
+        The values are in m; ``length_unit`` ("mm", "in", "ft", ...) gives them in the
+        model's own length unit instead.
 
         Examples:
             Section.from_name("IPE200", steel)
@@ -1257,7 +1281,47 @@ class Section:
         """
         from ..sections.steel_sections_en import resolve_section
 
-        return resolve_section(name, material)
+        section = resolve_section(name, material)
+        if length_unit != "m":
+            section._to_length_unit(length_unit)
+        return section
+
+    # The power of length of each value in an `ec3` block and a `profile`.
+    _EC3_LENGTH_POWER = {"a_eff": 2, "wel_y_eff": 3, "wel_z_eff": 3, "z_j": 1, "a_v_y": 2, "a_v_z": 2}
+    _PROFILE_LENGTHS = ("t_f", "t_w", "r", "k_des")
+
+    def _to_length_unit(self, length_unit: str) -> None:
+        """Rescale a library section, in m, into ``length_unit``."""
+        from ..settings.units_settings import LENGTH_TO_M
+
+        if length_unit not in LENGTH_TO_M:
+            raise ValueError(f"Unknown length_unit '{length_unit}'. Known: {', '.join(LENGTH_TO_M)}.")
+        k = 1.0 / LENGTH_TO_M[length_unit]
+        for key, power in _LENGTH_POWER.items():
+            value = getattr(self, key, None)
+            if value is not None:
+                setattr(self, key, value * k**power)
+        for key in ("h", "b"):
+            value = getattr(self, key, None)
+            if value is not None:
+                setattr(self, key, value * k)
+        if self.ec3:
+            self.ec3 = {
+                key: (
+                    value * k ** Section._EC3_LENGTH_POWER[key]
+                    if key in Section._EC3_LENGTH_POWER and value is not None
+                    else value
+                )
+                for key, value in self.ec3.items()
+            }
+        if self.profile:
+            self.profile = {
+                key: (value * k if key in Section._PROFILE_LENGTHS else value)
+                for key, value in self.profile.items()
+            }
+        self.si_library = False
+        # The curves were read off the dimensions in m; they hold for them in any unit.
+        self.curve_length_unit = length_unit
 
     @staticmethod
     def list_available(series: Optional[str] = None) -> list:

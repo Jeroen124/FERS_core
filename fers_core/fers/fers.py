@@ -280,15 +280,20 @@ class _AnalysisView:
     def add_imperfection_case(self, imperfection_case):
         return self._f.add_imperfection_case(imperfection_case)
 
-    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None, action=None):
         return self._f.create_load_case(
-            name, self_weight=self_weight, load_duration=load_duration, psi_2=psi_2
+            name, self_weight=self_weight, load_duration=load_duration, psi_2=psi_2, action=action
         )
 
     def create_load_combination(
-        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None
+        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None, design_basis=None
     ):
-        return self._f.create_load_combination(name, load_cases_factors, situation, check, limit_state)
+        return self._f.create_load_combination(
+            name, load_cases_factors, situation, check, limit_state, design_basis=design_basis
+        )
+
+    def generate_asce7_combinations(self, **options):
+        return self._f.generate_asce7_combinations(**options)
 
     def create_imperfection_case(self, load_combinations):
         return self._f.create_imperfection_case(load_combinations)
@@ -965,7 +970,7 @@ class FERS:
         fers._advance_id_counters()
         return fers
 
-    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None, action=None):
         """Add a load case and return it.
 
         ``self_weight=True`` puts the members' and plates' self-weight into this case: it
@@ -975,7 +980,9 @@ class FERS:
         permanent-load case, G. Only one case can take the self-weight.
 
         ``load_duration`` and ``psi_2`` are for an EN 1995 timber check, ``psi_2``
-        for an EN 1992 concrete check too: see :class:`LoadCase`.
+        for an EN 1992 concrete check too: see :class:`LoadCase`. ``action`` ("Dead",
+        "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic") is what
+        :meth:`generate_asce7_combinations` reads.
         """
         options = self.settings.analysis_options
         if self_weight and options.self_weight_load_case_id is not None:
@@ -983,7 +990,7 @@ class FERS:
                 f"load case {options.self_weight_load_case_id} already takes the self-weight "
                 "(analysis_options.self_weight_load_case_id); only one case can"
             )
-        load_case = LoadCase(name=name, load_duration=load_duration, psi_2=psi_2)
+        load_case = LoadCase(name=name, load_duration=load_duration, psi_2=psi_2, action=action)
         self.add_load_case(load_case)
         if self_weight:
             options.enable_self_weight = True
@@ -991,13 +998,15 @@ class FERS:
         return load_case
 
     def create_load_combination(
-        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None
+        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None, design_basis=None
     ):
         """Add a combination of load cases, each scaled by its factor.
 
         ``limit_state`` ("ULS", "SLS", ... or a ``LimitState``) is what a unity check
         scoped to a limit state selects on: a combination without one is in no
         limit state's scope. ``situation`` is a free label the engine does not read.
+        ``design_basis`` "AllowableStress" marks an ASCE 7 §2.4 (ASD) combination,
+        which only an AISC 360 check in ASD reads.
         """
         load_combination = LoadCombination(
             name=name,
@@ -1005,9 +1014,49 @@ class FERS:
             situation=situation,
             check=check,
             limit_state=LoadCombination._parse_limit_state(limit_state),
+            design_basis=design_basis,
         )
         self.add_load_combination(load_combination)
         return load_combination
+
+    def generate_asce7_combinations(
+        self,
+        *,
+        strength=True,
+        allowable=True,
+        live_half=False,
+        sds=0.0,
+        rho=1.0,
+    ):
+        """Add the ASCE 7-22 combinations of this model's load cases and return them.
+
+        Each load case's ``action`` decides where it goes; a case without one is
+        left out. ``strength`` adds the §2.3 (LRFD) combinations as ULS,
+        ``allowable`` the §2.4 (ASD) ones as ULS with design basis AllowableStress.
+        ``live_half`` takes the 0.5·L exception of §2.3.1, ``sds`` (S_DS) gives
+        E_v = 0.2·S_DS·D and ``rho`` is the redundancy factor on Q_E.
+        """
+        from fers_core.loads import asce7
+
+        by_id = {lc.id: lc for lc in self.load_cases}
+        made = []
+        for combo in asce7.generate(
+            [(lc.id, lc.action) for lc in self.load_cases],
+            strength=strength,
+            allowable=allowable,
+            live_half=live_half,
+            sds=sds,
+            rho=rho,
+        ):
+            made.append(
+                self.create_load_combination(
+                    combo.name,
+                    {by_id[i]: f for i, f in combo.factors.items()},
+                    limit_state="ULS",
+                    design_basis=combo.design_basis,
+                )
+            )
+        return made
 
     def create_imperfection_case(self, load_combinations):
         imperfection_case = ImperfectionCase(loadcombinations=load_combinations)
