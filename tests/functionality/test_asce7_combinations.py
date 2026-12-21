@@ -35,6 +35,23 @@ def test_dead_and_live_only():
     assert not any(name.startswith(("ASD D + (Lr", "LRFD 1.2D + (1.6Lr")) for name in got)
 
 
+def test_loads_not_acting_are_investigated():
+    """§2.3.1: "effects of one or more loads not acting shall be investigated": the
+    rows come again without L, and without their companion roof load."""
+    got = {c.name: c.factors for c in asce7.generate([(1, "Dead"), (2, "Live"), (3, "Wind"), (4, "Snow")])}
+    assert got["LRFD 1.2D + 1.0W + L + (0.5Lr or 0.3S or 0.5R) (Wind 3, without L, without Lr, S or R)"] == {
+        1: 1.2,
+        3: 1.0,
+    }
+    assert got["LRFD 1.2D + 1.6L + (0.5Lr or 0.3S or 0.5R) (without Lr, S or R)"] == {1: 1.2, 2: 1.6}
+    assert got[
+        "ASD D + 0.75L + 0.75(0.6W) + 0.75(Lr or 0.7S or R) (Wind 3, without L, without Lr, S or R)"
+    ] == {
+        1: 1.0,
+        3: 0.45,
+    }
+
+
 def test_live_half_vertical_seismic_and_redundancy():
     combos = asce7.generate(
         [(1, "Dead"), (2, "Live"), (3, "Seismic")], allowable=False, live_half=True, sds=1.0, rho=1.3

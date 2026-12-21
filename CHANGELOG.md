@@ -7,7 +7,9 @@
   (`Section.profile`): every factory and every catalogue section fills it. `Material(ultimate_stress=...)` gives F_u.
 - **ASCE 7-22 load combinations.** `LoadCase(action=...)` ("Dead", "Live", "RoofLive", "Snow", "Rain", "Wind",
   "Seismic") and `model.generate_asce7_combinations()`: the §2.3 strength (LRFD) set and the §2.4 (ASD) set,
-  marked `design_basis="AllowableStress"`, which only an ASD check reads.
+  marked `design_basis="AllowableStress"`, which only an ASD check reads. "Effects of one or more loads not
+  acting" are investigated: each row comes again without L, without its companion roof load and, beside E,
+  without S.
 - **US units.** ASTM presets (`MaterialLibrary.A992()`, `A572_Gr50`, `A36`, `A500_GrC_rect`, `A500_GrC_round`,
   `A53_GrB`), `Material.in_units("ksi", "lb/ft3")`, and `Section.from_name(name, material, length_unit="in")`
   for a model stored in those units. Pins engine 0.2.150.

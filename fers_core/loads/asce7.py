@@ -4,6 +4,9 @@ stress design (ASD), from the ``action`` of each load case.
 Cases of one action add up within a combination where the standard has one
 load (D, L), and stand on their own where it chooses one of several (each roof
 load L_r, S or R; each wind case W; each seismic case E, both ways round).
+"Effects of one or more loads not acting shall be investigated" (§2.3.1,
+§2.4.1): each row comes again without L, without its companion roof load and,
+beside E, without S.
 
 The factors are in :data:`STRENGTH` and :data:`ALLOWABLE`, one row per
 equation. ``tests/fixtures/asce7_22_combinations.json`` holds what they give for
@@ -35,7 +38,7 @@ class Row:
     seismic: float = 0.0
     ev: float = 0.0
     snow_with_seismic: float = 0.0
-    # §2.3.1 exception 1 may lower this row's 1.0·L to 0.5·L.
+    # §2.3.1 exception 1 (§2.3.6 beside E) may lower this row's 1.0·L to 0.5·L.
     live_reducible: bool = False
 
 
@@ -124,7 +127,7 @@ def generate(
     """The ASCE 7-22 combinations of load cases given as ``(id, action)``; a
     case without an action is left out.
 
-    ``live_half`` takes §2.3.1 exception 1: 0.5·L in the rows with 1.0·L where
+    ``live_half`` takes §2.3.1 exception 1 (§2.3.6 beside E): 0.5·L in the rows with 1.0·L where
     L_o ≤ 100 psf, outside garages and places of public assembly. ``sds``
     (S_DS) makes E_v = 0.2·S_DS·D; ``rho`` is the redundancy factor on Q_E.
     """
@@ -170,51 +173,83 @@ def _expand(
                 continue
             roof_options = list(roofs)
         else:
-            roof_options = list(roofs) or [None]
+            # The companion roof load also not acting.
+            roof_options = list(roofs) + [None] if roofs else [None]
         winds: List[Optional[int]] = list(by["Wind"]) if row.wind else [None]
         quakes: List[Optional[Tuple[int, float]]] = (
             [(cid, s) for cid in by["Seismic"] for s in (1.0, -1.0)] if row.seismic else [None]
         )
-        # Beside E one snow case at a time, as beside any other load.
+        # Beside E one snow case at a time, as beside any other load, or none.
         snows: List[Optional[int]] = (
-            list(by["Snow"]) or [None] if row.seismic and row.snow_with_seismic else [None]
+            (list(by["Snow"]) + [None] if by["Snow"] else [None])
+            if row.seismic and row.snow_with_seismic
+            else [None]
         )
-        live = 0.5 if live_half and row.live_reducible else row.live
+        full_live = 0.5 if live_half and row.live_reducible else row.live
+        lives = [full_live, 0.0] if full_live and by["Live"] else [full_live]
         dead = row.dead + row.ev * sds
-        for roof in roof_options:
-            for wind in winds:
-                for quake in quakes:
-                    for snow in snows:
-                        factors: Dict[int, float] = {}
-
-                        def add(cid: int, f: float) -> None:
-                            if f != 0.0:
-                                factors[cid] = factors.get(cid, 0.0) + f
-
-                        for cid in by["Dead"]:
-                            add(cid, dead)
-                        for cid in by["Live"]:
-                            add(cid, live)
-                        parts = []
-                        if roof is not None:
-                            kind, cid = roof
-                            add(cid, row.roof[kind])
-                            parts.append(f"{ROOF_ACTIONS[kind]} {cid}")
-                        if wind is not None:
-                            add(wind, row.wind)
-                            parts.append(f"Wind {wind}")
-                        if quake is not None:
-                            cid, sign = quake
-                            add(cid, sign * row.seismic * rho)
-                            parts.append(f"{'+' if sign > 0 else '-'}Seismic {cid}")
-                        if snow is not None:
-                            add(snow, row.snow_with_seismic)
-                            parts.append(f"Snow {snow}")
-                        name = f"{tag} {row.equation}"
-                        if parts:
-                            name += " (" + ", ".join(parts) + ")"
-                        out.append(Combination(name=name, factors=factors, design_basis=basis))
+        for live in lives:
+            for roof in roof_options:
+                for wind in winds:
+                    for quake in quakes:
+                        for snow in snows:
+                            out.append(
+                                _combination(
+                                    row, tag, basis, by, dead, live, roof, wind, quake, snow, rho, roofs
+                                )
+                            )
     return out
+
+
+def _combination(
+    row: Row,
+    tag: str,
+    basis: str,
+    by: Dict[str, List[int]],
+    dead: float,
+    live: float,
+    roof: Optional[Tuple[int, int]],
+    wind: Optional[int],
+    quake: Optional[Tuple[int, float]],
+    snow: Optional[int],
+    rho: float,
+    roofs: List[Tuple[int, int]],
+) -> Combination:
+    factors: Dict[int, float] = {}
+
+    def add(cid: int, f: float) -> None:
+        if f != 0.0:
+            factors[cid] = factors.get(cid, 0.0) + f
+
+    for cid in by["Dead"]:
+        add(cid, dead)
+    for cid in by["Live"]:
+        add(cid, live)
+    parts = []
+    if roof is not None:
+        kind, cid = roof
+        add(cid, row.roof[kind])
+        parts.append(f"{ROOF_ACTIONS[kind]} {cid}")
+    if wind is not None:
+        add(wind, row.wind)
+        parts.append(f"Wind {wind}")
+    if quake is not None:
+        cid, sign = quake
+        add(cid, sign * row.seismic * rho)
+        parts.append(f"{'+' if sign > 0 else '-'}Seismic {cid}")
+    if snow is not None:
+        add(snow, row.snow_with_seismic)
+        parts.append(f"Snow {snow}")
+    if row.live and by["Live"] and live == 0.0:
+        parts.append("without L")
+    if row.roof is not None and not row.roof_leads and roofs and roof is None:
+        parts.append("without Lr, S or R")
+    if row.seismic and row.snow_with_seismic and by["Snow"] and snow is None:
+        parts.append("without S")
+    name = f"{tag} {row.equation}"
+    if parts:
+        name += " (" + ", ".join(parts) + ")"
+    return Combination(name=name, factors=factors, design_basis=basis)
 
 
 def _unique(combos: List[Combination]) -> List[Combination]:
