@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.89
+
+- **Steel members to AISC 360-22, in LRFD or ASD.** `unity_checks.aisc360_steel_check(...)`, and `check_beam(...,
+  code="AISC 360-22", design_method="LRFD")`. Sections carry the plate thicknesses the check classifies from
+  (`Section.profile`): every factory and every catalogue section fills it. `Material(ultimate_stress=...)` gives F_u.
+- **ASCE 7-22 load combinations.** `LoadCase(action=...)` ("Dead", "Live", "RoofLive", "Snow", "Rain", "Wind",
+  "Seismic") and `model.generate_asce7_combinations()`: the §2.3 strength (LRFD) set and the §2.4 (ASD) set,
+  marked `design_basis="AllowableStress"`, which only an ASD check reads.
+- **US units.** ASTM presets (`MaterialLibrary.A992()`, `A572_Gr50`, `A36`, `A500_GrC_rect`, `A500_GrC_round`,
+  `A53_GrB`), `Material.in_units("ksi", "lb/ft3")`, and `Section.from_name(name, material, length_unit="in")`
+  for a model stored in those units. Pins engine 0.2.150.
+
 ## 0.2.88
 
 - **Concrete slabs and punching to EN 1992-1-1.** `ec2_concrete_check` on plates (`plate_surfaces`,
