@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The skill's API reference has buckling and a slab.** `reference/api.md` gains alpha_cr per load combination
+  (two references, four elements per member, each run mapped back to its combination by id, against Euler) and a
+  simply supported slab (Kirchhoff plates on a grid with pinned edges, Poisson's ratio through `g_mod`, against
+  Navier's series). Agents working from the skill had guessed both.
+
 ## 0.2.86
 
 - **`AnalysisOptions(max_step_halvings=...)`** bounds how often a second-order solve halves the load steps of a

@@ -152,6 +152,86 @@ Supports: `NodalSupport()` is fully fixed. A pin frees the rotations,
 also frees a translation, `displacement_conditions={"X": "Free"}`. A member of
 `member_type="Truss"` carries axial force only.
 
+## Buckling: alpha_cr per combination
+
+```python
+import math
+
+from fers_core import check_strut
+
+# HEA200 strut, 4 m, pinned at both ends, 200 kN; alpha_cr under two ULS combinations.
+model = check_strut(4.0, "HEA200", axial_load=200_000.0)
+n = model.load_cases[0]
+model.create_load_combination("ULS 1.5", {n: 1.5}, limit_state="ULS")
+# One cubic element per member reads alpha_cr up to 21 % high: ask for four.
+model.add_buckling_analysis(references=list(model.load_combinations), elements_per_member=4)
+model.settings.analysis_options.include_shear_deformation = False  # to compare with Euler
+model.run_analysis()
+
+section = model.members[0].section
+n_cr = math.pi**2 * section.material.e_mod * min(section.i_y, section.i_z) / 4.0**2
+combination = {c.id: c for c in model.load_combinations}
+for run in model.resultsbundle.buckling_runs:
+    c = combination[run["reference"]["LoadCombination"]]
+    alpha_cr = run["results"]["modes"][0]["critical_load_factor"]
+    euler = n_cr / (c.load_cases_factors[n] * 200_000.0)
+    print(f"alpha_cr {c.name}: {alpha_cr:.3f}, Euler {euler:.3f}")
+```
+
+alpha_cr is the factor on the first-order state of the combination a run names. With one
+reference (`reference=`) the modes are in `model.resultsbundle.buckling`; with more, each
+run is a dict in `buckling_runs` whose `reference` is an id, so map it back through
+`model.load_combinations` as above. `all_combinations=True` takes every combination.
+
+## A simply supported slab
+
+```python
+import math
+
+from fers_core import FERS, AnalysisOrder, Material, NodalSupport, Node, Plate, SurfaceLoad
+
+# A 6 m x 4 m slab, 180 mm, C30/37, 5 kPa down, simply supported on all four edges.
+a, b, t, q, nu = 6.0, 4.0, 0.18, 5_000.0, 0.2
+model = FERS()  # create it first: it restarts the id counters
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+# Material takes no Poisson's ratio: a plate uses nu = E / (2 G) - 1, so set G from it.
+concrete = Material("C30/37", e_mod=33e9, g_mod=33e9 / (2 * (1 + nu)), density=2500, yield_stress=30e6)
+
+# In the XZ plane (Y up), a 24 x 16 grid; the edge nodes are pinned: held, free to rotate.
+nx, nz = 24, 16
+grid = {}
+for i in range(nx + 1):
+    for k in range(nz + 1):
+        edge = i in (0, nx) or k in (0, nz)
+        pin = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"}) if edge else None
+        grid[i, k] = Node(a * i / nx, 0.0, b * k / nz, nodal_support=pin)
+for i in range(nx):
+    for k in range(nz):
+        ring = [grid[i, k], grid[i + 1, k], grid[i + 1, k + 1], grid[i, k + 1]]
+        # Kirchhoff for a thin slab (span/thickness 4 / 0.18 = 22, over 20).
+        model.add_plate(Plate(ring, concrete, t, theory="Kirchhoff", local_x_direction=(1, 0, 0)))
+
+load = model.create_load_case(name="q")
+SurfaceLoad(load, polygon=[(0, 0, 0), (a, 0, 0), (a, 0, b), (0, 0, b)], magnitude=q, direction=(0, -1, 0))
+model.run_analysis()
+
+w = -model.resultsbundle.loadcases["q"].displacement_nodes[str(grid[nx // 2, nz // 2].id)].dy
+d = 33e9 * t**3 / (12 * (1 - nu**2))
+navier = (16 * q / (math.pi**6 * d)) * sum(
+    math.sin(m * math.pi / 2) * math.sin(n * math.pi / 2) / (m * n * (m**2 / a**2 + n**2 / b**2) ** 2)
+    for m in range(1, 60, 2)
+    for n in range(1, 60, 2)
+)
+print(f"slab centre {w * 1000:.3f} mm, Navier {navier * 1000:.3f} mm")
+```
+
+A `Plate` takes 3 or 4 nodes in order around it; the order sets its normal and the sign of
+mx, my and mxy. Kirchhoff suits span/thickness 20 and over; Mindlin, which the solver takes
+when no theory is given, locks on a coarse mesh of a thin plate and reads it too stiff. A
+`PlateSurface` is meshed by the solver and held only at its boundary nodes, so a slab with
+supported edges is written as a grid of plates, as above. One `SurfaceLoad` loads every
+plate whose centroid lies in its polygon, along `direction`.
+
 ## Handing the model to the user
 
 ```python

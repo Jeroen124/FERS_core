@@ -22,6 +22,13 @@ def test_every_python_block_in_the_reference_runs(tmp_path, monkeypatch, capsys)
     out = capsys.readouterr().out
     assert out.count("EC3 ") == 3 and "sway" in out
     assert (tmp_path / "model.json").is_file()
+    # The buckling and slab blocks print their closed forms beside FERS's number.
+    alphas = re.findall(r"alpha_cr .+: ([\d.]+), Euler ([\d.]+)", out)
+    assert len(alphas) == 2
+    for got, euler in alphas:
+        assert abs(float(got) / float(euler) - 1) < 0.005
+    ((slab, navier),) = re.findall(r"slab centre ([\d.]+) mm, Navier ([\d.]+) mm", out)
+    assert abs(float(slab) / float(navier) - 1) < 0.01
 
 
 def test_the_skill_points_only_at_files_it_ships():

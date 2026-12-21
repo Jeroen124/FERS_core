@@ -48,8 +48,9 @@ calculation note.
    From a drawing, lengths come from written dimensions and levels only: never scale one
    off the picture, not even at the scale in the title block. A result that hangs on a
    length, support or load nobody gave is not reliable, and you report it as such.
-3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has a
-   beam check, a strut check and a hand-built portal frame that all run as written, and
+3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has
+   steel, timber and concrete beam checks, a strut check, a hand-built portal frame, alpha_cr
+   per combination and a supported slab, all running as written, and
    `fers examples list` shows the shipped models. Save with
    `model.save_to_json("model.json")`.
 4. **Validate**: `validate_model`, or `fers validate model.json`. Both name a failing field
