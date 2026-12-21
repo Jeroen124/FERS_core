@@ -73,7 +73,7 @@ class PlateSurface:
         local_x_direction: Optional[tuple[float, float, float]] = None,
         # Surfaces with one group share the nodes along their common edges (engine >= 0.2.140).
         mesh_group_id: Optional[int] = None,
-        # Read by ec2_concrete_check for every element meshed from the surface (engine >= 0.2.148).
+        # Read by ec2_concrete_check for every element meshed from the surface (engine >= 0.2.149).
         reinforcement: Optional[PlateReinforcement] = None,
         generated_plate_element_ids: Optional[list[int]] = None,
         id: Optional[int] = None,

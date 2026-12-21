@@ -353,7 +353,7 @@ def ec2_concrete_check(
     length unit (omitted: 45 mm and 0.3 mm).
 
     On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
-    ``plate_elements([...])``, engine >= 0.2.148) the bars are the plate's
+    ``plate_elements([...])``, engine >= 0.2.149) the bars are the plate's
     (``PlateReinforcement``): each layer meets its design moment with the twisting
     moment in it, and the result holds bending, shear without links and the
     detailing of section 9, at SLS stresses and crack width, and the steel per

@@ -1905,6 +1905,10 @@ class AnalysisOptions(BaseModel):
         description='When false, ignores warping constant Iw and uses pure GJ/L torsion for all elements.',
     )
     max_iterations: conint(ge=0) | None = None
+    max_step_halvings: conint(ge=0, le=20) | None = Field(
+        None,
+        description="How many times a second-order solve halves its load steps, when a step\ndoes not converge, before it gives up. Default 10, at most 20. It also\nbounds the corotational correction's doublings of its increments (at\nmost 3).\n\nEach halving runs the load schedule again from its first step, in\ntwice as many steps as the schedule the solve began with: 20, at most\n5 with support stiffness curves, 1 for a combination started from its\nload cases. Where a structure has no equilibrium past some load, every\nhalving fails there again and costs about twice the one before, so a\nlower number gives up sooner; a hard step that only needed smaller\nsteps fails sooner too.",
+    )
     nonlinear_method: NonlinearMethod | None = None
     order: AnalysisOrder
     pdelta_formulation: PdeltaFormulation | None = Field(

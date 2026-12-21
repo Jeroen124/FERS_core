@@ -94,6 +94,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
             solve_loadcases=False,
             tolerance=1e-4,
             max_iterations=40,
+            max_step_halvings=3,
             dimensionality=Dimensionality.THREE_DIMENSIONAL,
             order=AnalysisOrder.NONLINEAR,
             rigid_strategy=RigidStrategy.LINEAR_MPC,
