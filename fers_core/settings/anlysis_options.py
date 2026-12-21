@@ -126,6 +126,9 @@ class AnalysisOptions:
         include_report_html: Optional[bool] = None,
         render_unity_reports: Optional[bool] = None,
         rigid_stiffness_ratio: Optional[float] = None,
+        # None leaves it to the engine (10). Each halving of a failing second-order step doubles what the
+        # solve costs; a lower number gives up sooner. Read by engine 0.2.148 and later.
+        max_step_halvings: Optional[int] = None,
     ):
         self.analysis_options_id = id or AnalysisOptions._analysis_options_counter
         if id is None:
@@ -135,6 +138,15 @@ class AnalysisOptions:
         self.solver = solver
         self.tolerance = tolerance
         self.max_iterations = max_iterations
+        if max_step_halvings is not None and not (
+            isinstance(max_step_halvings, int)
+            and not isinstance(max_step_halvings, bool)
+            and 0 <= max_step_halvings <= 20
+        ):
+            raise ValueError(
+                f"max_step_halvings is {max_step_halvings}; it must be a whole number from 0 to 20"
+            )
+        self.max_step_halvings = max_step_halvings
         self.dimensionality = dimensionality
         self.order = order
         self.rigid_strategy = rigid_strategy
@@ -228,6 +240,8 @@ class AnalysisOptions:
             data["render_unity_reports"] = self.render_unity_reports
         if self.rigid_stiffness_ratio is not None:
             data["rigid_stiffness_ratio"] = self.rigid_stiffness_ratio
+        if self.max_step_halvings is not None:
+            data["max_step_halvings"] = self.max_step_halvings
         return data
 
     @classmethod
@@ -298,6 +312,7 @@ class AnalysisOptions:
             solver=data.get("solver", "newton_raphson"),
             tolerance=data.get("tolerance", 1e-6),
             max_iterations=data.get("max_iterations", 30),
+            max_step_halvings=data.get("max_step_halvings"),
             dimensionality=dimensionality,
             order=order,
             rigid_strategy=rigid_strategy,
