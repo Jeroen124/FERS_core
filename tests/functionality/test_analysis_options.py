@@ -88,6 +88,17 @@ def test_rigid_stiffness_ratio_wire_and_range():
             AnalysisOptions(rigid_stiffness_ratio=bad)
 
 
+def test_max_step_halvings_wire_and_range():
+    assert "max_step_halvings" not in AnalysisOptions().to_dict()
+    options = AnalysisOptions(max_step_halvings=3)
+    assert options.to_dict()["max_step_halvings"] == 3
+    assert AnalysisOptions.from_dict(options.to_dict()).to_dict() == options.to_dict()
+    assert AnalysisOptions(max_step_halvings=0).to_dict()["max_step_halvings"] == 0
+    for bad in (-1, 21, 2.5, True):
+        with pytest.raises(ValueError, match="max_step_halvings"):
+            AnalysisOptions(max_step_halvings=bad)
+
+
 def test_a_rigid_arm_is_rigid_and_a_lower_ratio_softens_it():
     try:
         import fers_calculations  # noqa: F401
