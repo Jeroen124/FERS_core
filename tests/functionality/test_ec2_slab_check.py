@@ -65,6 +65,13 @@ def test_reinforcement_round_trips_on_a_surface_and_an_element():
     }
     assert "reinforcement" not in PlateElement(corners, c30, 0.25).to_dict()
 
+    one_way = PlateReinforcement.from_cover(0.03, z_negative=BOTTOM, one_way_span="x").to_dict()
+    assert one_way["one_way_span"] == "AlongX"
+    assert PlateReinforcement.from_dict(one_way).one_way_span == "x"
+    assert "one_way_span" not in saved
+    with pytest.raises(ValueError):
+        PlateReinforcement(one_way_span="z")
+
 
 def test_builder_writes_the_punching_inputs():
     check = ec2_concrete_check(
@@ -183,6 +190,20 @@ def test_slab_on_four_supports():
     assert needed["ZNegativeX"] > alone
 
 
+def test_bars_across_a_one_way_span_are_secondary():
+    # Given as spanning along x: the bars along y take a fifth of those along x at least (9.3.1.1(2)).
+    _, check = _slab(PlateReinforcement(one_way_span="x"))
+    a_min = 0.26 * 2.9e6 / 500e6 * (0.25 - 0.045)
+    asked = [
+        {s["layer"].value: s["area_per_width"] for s in e["required_reinforcement"]["layers"]}
+        for e in _of(check, "PlateElement")
+    ]
+    pairs = [(a["ZNegativeX"], a["ZNegativeY"]) for a in asked if {"ZNegativeX", "ZNegativeY"} <= set(a)]
+    assert all(y >= 0.2 * x * (1 - 1e-9) for x, y in pairs)
+    assert min(y for _, y in pairs) < a_min
+    assert min(x for x, _ in pairs) >= a_min * (1 - 1e-9)
+
+
 def test_a_slab_without_bars_reads_what_it_needs():
     _, check = _slab(None)
     plates = _of(check, "PlateElement")
@@ -194,15 +215,12 @@ def test_a_slab_without_bars_reads_what_it_needs():
     assert (len(unchecked), len(failing)) == (128, 16)
     assert all(_rows(e)["Governing"]["formula"] == "Shear (6.2.2)" for e in failing)
     assert all("a row fails with the steel this combination asks for" in e["message"] for e in failing)
-    # Every stretched layer is sized, at the default 45 mm from its face. The
-    # principal bars never go under 0.26·f_ctm / f_yk·d (9.1N); bars across a span
-    # that carry a quarter of its moment or less take a fifth of the principal steel.
+    # Every stretched layer is sized, at the default 45 mm from its face, and never
+    # under 0.26·f_ctm / f_yk·d (9.1N): the bars of both directions are principal
+    # ones until the reinforcement says that the slab spans one way.
     a_min = 0.26 * 2.9e6 / 500e6 * (0.25 - 0.045)
     areas = [s["area_per_width"] for e in plates for s in e["required_reinforcement"]["layers"]]
-    assert min(areas) == pytest.approx(0.2 * a_min, rel=1e-6)
-    assert all(
-        max(s["area_per_width"] for s in e["required_reinforcement"]["layers"]) >= a_min for e in plates
-    )
+    assert min(areas) == pytest.approx(a_min, rel=1e-6)
     assert max(areas) > 2 * a_min
     # Punching needs bars both ways over the support: the force is stated, without a verdict.
     nodes = _of(check, "Node")

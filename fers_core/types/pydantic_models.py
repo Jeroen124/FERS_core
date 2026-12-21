@@ -1100,20 +1100,6 @@ class PlatePressureTarget(RootModel[PlatePressureTarget1 | PlatePressureTarget2]
     )
 
 
-class PlateReinforcement(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    f_yk: PositiveFloat | None = Field(
-        None,
-        description="Characteristic yield strength f_yk, in the model's stress unit.\nOmitted: 500 MPa (B500).",
-    )
-    z_negative_x: PlateBarLayer | None = None
-    z_negative_y: PlateBarLayer | None = None
-    z_positive_x: PlateBarLayer | None = None
-    z_positive_y: PlateBarLayer | None = None
-
-
 class PlateResultants(BaseModel):
     mx: float
     mxy: float
@@ -1123,6 +1109,11 @@ class PlateResultants(BaseModel):
     ny: float
     qx: float
     qy: float
+
+
+class PlateSpan(Enum):
+    AlongX = 'AlongX'
+    AlongY = 'AlongY'
 
 
 class PlateStiffnessModifiers(BaseModel):
@@ -2443,51 +2434,6 @@ class NodalMoment(BaseModel):
     node: conint(ge=0)
 
 
-class PlateElement(BaseModel):
-    behavior: PlateBehavior | None = 'Shell'
-    classification: str | None = Field(
-        None,
-        description='The caller\'s name for the group this element belongs to ("Walls",\n"Deck"). A buckling mode reports the share of plates given directly,\nfrom no surface, under it: `participation_by_plate_classification`.',
-    )
-    id: conint(ge=0)
-    local_x_direction: Vector3 | None = None
-    material: conint(ge=0)
-    node_ids: list[NodeId] = Field(
-        ...,
-        description='Element connectivity: 3 nodes (triangle) or 4 nodes (quad).',
-        max_length=4,
-        min_length=3,
-    )
-    offset: float | None = Field(
-        0.0,
-        description='Distance from the reference surface along the local plate normal.',
-    )
-    plane_state: PlaneState | None = Field(
-        'PlaneStress',
-        description='In-plane constitutive assumption (plane stress/strain).',
-    )
-    reinforcement: PlateReinforcement | None = None
-    source_surface_id: conint(ge=0) | None = Field(
-        None, description='The `PlateSurface` this element was meshed from, if any.'
-    )
-    stiffness_modifiers: PlateStiffnessModifiers | None = None
-    theory: PlateTheory | None = Field(
-        'Auto', description='Finite-element theory (thin/thick/auto).'
-    )
-    thickness: PositiveFloat
-
-
-class PlateMesh(BaseModel):
-    elements: list[PlateElement] = Field(
-        ...,
-        description='The generated elements; `source_surface_id` names their surface.',
-    )
-    nodes: dict[constr(pattern=r'^[0-9]+$'), NodeLocation] = Field(
-        ...,
-        description="Every node a generated element uses, the surface's own boundary nodes\nincluded, keyed by node id.",
-    )
-
-
 class PlatePressure(BaseModel):
     direction: Vector3
     id: conint(ge=0)
@@ -2503,6 +2449,21 @@ class PlatePressure(BaseModel):
         ...,
         description='What the pressure is applied to — exactly one of a surface or an element.',
     )
+
+
+class PlateReinforcement(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    f_yk: PositiveFloat | None = Field(
+        None,
+        description="Characteristic yield strength f_yk, in the model's stress unit.\nOmitted: 500 MPa (B500).",
+    )
+    one_way_span: PlateSpan | None = None
+    z_negative_x: PlateBarLayer | None = None
+    z_negative_y: PlateBarLayer | None = None
+    z_positive_x: PlateBarLayer | None = None
+    z_positive_y: PlateBarLayer | None = None
 
 
 class PlateResult(BaseModel):
@@ -3094,6 +3055,51 @@ class NodalSupport(BaseModel):
     )
     id: conint(ge=0)
     warping_condition: SupportCondition | None = None
+
+
+class PlateElement(BaseModel):
+    behavior: PlateBehavior | None = 'Shell'
+    classification: str | None = Field(
+        None,
+        description='The caller\'s name for the group this element belongs to ("Walls",\n"Deck"). A buckling mode reports the share of plates given directly,\nfrom no surface, under it: `participation_by_plate_classification`.',
+    )
+    id: conint(ge=0)
+    local_x_direction: Vector3 | None = None
+    material: conint(ge=0)
+    node_ids: list[NodeId] = Field(
+        ...,
+        description='Element connectivity: 3 nodes (triangle) or 4 nodes (quad).',
+        max_length=4,
+        min_length=3,
+    )
+    offset: float | None = Field(
+        0.0,
+        description='Distance from the reference surface along the local plate normal.',
+    )
+    plane_state: PlaneState | None = Field(
+        'PlaneStress',
+        description='In-plane constitutive assumption (plane stress/strain).',
+    )
+    reinforcement: PlateReinforcement | None = None
+    source_surface_id: conint(ge=0) | None = Field(
+        None, description='The `PlateSurface` this element was meshed from, if any.'
+    )
+    stiffness_modifiers: PlateStiffnessModifiers | None = None
+    theory: PlateTheory | None = Field(
+        'Auto', description='Finite-element theory (thin/thick/auto).'
+    )
+    thickness: PositiveFloat
+
+
+class PlateMesh(BaseModel):
+    elements: list[PlateElement] = Field(
+        ...,
+        description='The generated elements; `source_surface_id` names their surface.',
+    )
+    nodes: dict[constr(pattern=r'^[0-9]+$'), NodeLocation] = Field(
+        ...,
+        description="Every node a generated element uses, the surface's own boundary nodes\nincluded, keyed by node id.",
+    )
 
 
 class SeismicResults(BaseModel):

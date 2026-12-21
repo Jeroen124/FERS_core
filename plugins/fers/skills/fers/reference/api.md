@@ -157,7 +157,10 @@ point support carries the slab (punching, §6.4). An element result covers bendi
 directions at both faces (the twisting moment added by Wood and Armer), shear without links, the
 minimum and maximum steel and bar spacing, and under SLS the stresses and crack width; it states
 the steel each layer needs in m²/m. The four layers are `z_negative_x`, `z_negative_y`,
-`z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. Not covered,
+`z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. The bars of both
+directions are principal ones (9.1N) unless the slab is given as spanning one way,
+`PlateReinforcement(..., one_way_span="x")`: the bars across that span are then secondary, a fifth
+of the principal bars at least. The check does not guess the span from the moments. Not covered,
 and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
 reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
 shear of an element at a point support are the mesh's peak there, not a mean over the support. A

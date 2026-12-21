@@ -374,6 +374,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
             z_negative={"x": (0.012, 0.15), "y": (0.010, 0.2)},
             z_positive={"y": (0.010, 0.25)},
             f_yk=450e6,
+            one_way_span="x",
         ),
     )
     model.add_plate_surface(slab)
