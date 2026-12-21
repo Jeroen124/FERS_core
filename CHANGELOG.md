@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.88
+
+- **Concrete slabs and punching to EN 1992-1-1.** `ec2_concrete_check` on plates (`plate_surfaces`,
+  `plate_elements`, `all_plates`): bending in both directions at both faces, shear without links, crack width, and
+  punching at each column and point support. The bars are the plate's (`PlateReinforcement`, four layers, and
+  `one_way_span` where the slab spans one way); every element states the steel each layer needs. Pins engine 0.2.149.
+
 ## 0.2.86
 
 - **`AnalysisOptions(max_step_halvings=...)`** bounds how often a second-order solve halves the load steps of a
