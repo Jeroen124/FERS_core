@@ -11,6 +11,9 @@
 - **US units.** ASTM presets (`MaterialLibrary.A992()`, `A572_Gr50`, `A36`, `A500_GrC_rect`, `A500_GrC_round`,
   `A53_GrB`), `Material.in_units("ksi", "lb/ft3")`, and `Section.from_name(name, material, length_unit="in")`
   for a model stored in those units. Pins engine 0.2.150.
+- **`AnalysisOptions(direct_analysis=True)`**: the stiffness reduction of AISC 360 §C2.3 for the Direct Analysis
+  Method, E and G of the steel × 0.8 in the load cases and combinations (the modal, buckling and seismic analyses
+  keep the full stiffness).
 
 ## 0.2.88
 
