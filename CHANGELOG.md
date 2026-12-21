@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.86
+
+- **`AnalysisOptions(max_step_halvings=...)`** bounds how often a second-order solve halves the load steps of a
+  step that does not converge before it gives up (0 to 20; the engine's default stays 10). Each halving starts the
+  load schedule again in twice as many steps as the try before, so where a structure has no equilibrium past some
+  load every halving costs about twice the one before: a lower number gives up sooner.
+- Pins engine 0.2.148. The licence check asks again after a temporary answer (HTTP 429, 500, 502, 503 or 504)
+  within `license_timeout`, and raises `FersTimeoutError` if the answers stay temporary, where one such answer
+  raised `RuntimeError`. A lateral-force seismic analysis balances its reactions against the base shear also where
+  a mass sits on a held support or a sliding end (results change), and `one_way_contact_not_settled` states its
+  forces and displacements in the model's units.
+
 ## 0.2.85
 
 - **Reinforced concrete to EN 1992-1-1.** `unity_checks.ec2_concrete_check` checks beams and columns with a solid
