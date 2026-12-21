@@ -1,12 +1,12 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with steel member checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
 
 FERS solves structural models with a finite-element engine and checks steel members to
-EN 1993-1-1. Use it for the numbers instead of working them out by hand, then sanity-check
+EN 1993-1-1 or AISC 360-22 (timber and concrete to EN 1995-1-1 and EN 1992-1-1). Use it for the numbers instead of working them out by hand, then sanity-check
 them by hand: a large mismatch with a textbook formula means a modelling error.
 
 ## Pick the route (first that applies)
@@ -103,7 +103,9 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   a spring stiffness (N/m, or N·m/rad for rotations).
 - A load's `direction` multiplies its magnitude: give a unit vector.
 - A combination needs `limit_state` ("ULS", "SLS"): a check scoped to a limit state
-  selects only combinations that carry it.
+  selects only combinations that carry it. An ASCE 7 §2.4 (ASD) combination also carries
+  `design_basis="AllowableStress"`: only an AISC 360 check in ASD reads it, and the
+  Eurocode checks skip it.
 - Self-weight reaches a combination only through its load case: create the permanent
   loads' case with `model.create_load_case("G", self_weight=True)` and factor G.
   `enable_self_weight` alone puts the self-weight in a case no combination includes, and

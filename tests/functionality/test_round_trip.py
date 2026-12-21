@@ -121,7 +121,9 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         ),
     )
 
-    steel = Material(name="S355", e_mod=210e9, g_mod=81e9, density=7850.0, yield_stress=355e6)
+    steel = Material(
+        name="S355", e_mod=210e9, g_mod=81e9, density=7850.0, yield_stress=355e6, ultimate_stress=490e6
+    )
     timber = Material(
         name="CLT",
         e_mod=11e9,
@@ -179,6 +181,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         i_yz=1.0e-7,
         centroid_y=0.01,
         centroid_z=0.02,
+        profile={"kind": "IShape", "t_f": 0.008, "t_w": 0.0053, "r": 0.009, "k_des": 0.017, "welded": True},
         ec3={
             "section_class": 2,
             "buckling_curve_y": "A",
@@ -414,9 +417,10 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         )
     )
 
-    dead = model.create_load_case("Dead", load_duration="Permanent")
-    live = model.create_load_case("Live", load_duration="MediumTerm", psi_2=0.3)
+    dead = model.create_load_case("Dead", load_duration="Permanent", action="Dead")
+    live = model.create_load_case("Live", load_duration="MediumTerm", psi_2=0.3, action="Live")
     model.settings.analysis_options.self_weight_load_case_id = dead.id
+    model.settings.analysis_options.direct_analysis = True
     NodalLoad(knee, dead, 1000.0, (0.0, -1.0, 0.0))
     NodalMoment(apex, dead, 50.0, (0.0, 0.0, 1.0))
     DistributedLoad(
@@ -459,6 +463,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         situation="Persistent",
         check="ALL",
         limit_state="ULS",
+        design_basis="Strength",
     )
     model.add_load_combination(uls)
     if results == "requests":

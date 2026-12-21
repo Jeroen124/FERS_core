@@ -188,6 +188,7 @@ class Material:
         timber: Optional[TimberProperties] = None,
         pressure_unit: Optional[str] = None,
         concrete: Optional[ConcreteProperties] = None,
+        ultimate_stress: Optional[float] = None,
     ):
         # The unit e_mod, g_mod and yield_stress are in, when it is not Pa. Not sent to
         # the solver: the section factories read it to classify with f_y in Pa, and
@@ -212,6 +213,13 @@ class Material:
         self.g_mod = g_mod
         self.density = density
         self.yield_stress = yield_stress
+        if ultimate_stress is not None and ultimate_stress < yield_stress:
+            raise ValueError(
+                f"ultimate_stress {ultimate_stress} is below yield_stress {yield_stress}: "
+                "give both in the same stress unit"
+            )
+        # F_u, for the AISC 360 check's tension rupture (D2(b)).
+        self.ultimate_stress = ultimate_stress
         self.orthotropic_plate = orthotropic_plate
         self.family = family
         self.timber = timber
@@ -222,6 +230,42 @@ class Material:
     def yield_stress_pa(self) -> float:
         return self.yield_stress * PRESSURE_TO_PA[self.pressure_unit or "Pa"]
 
+    def in_units(self, pressure_unit: str, density_unit: str = "kg/m3") -> "Material":
+        """A copy of this material with its stresses in ``pressure_unit`` and its
+        density in ``density_unit``, for a model stored in those units: a
+        ``MaterialLibrary`` preset is in Pa and kg/m3, which such a model refuses."""
+        from ..settings.units_settings import DENSITY_TO_KG_M3
+
+        pressure_unit = pressure_symbol(pressure_unit)
+        if pressure_unit not in PRESSURE_TO_PA:
+            raise ValueError(f"Unknown pressure_unit '{pressure_unit}'. Known: {', '.join(PRESSURE_TO_PA)}.")
+        if density_unit not in DENSITY_TO_KG_M3:
+            raise ValueError(f"Unknown density_unit '{density_unit}'. Known: {', '.join(DENSITY_TO_KG_M3)}.")
+        if self.timber is not None or self.orthotropic_plate is not None:
+            raise ValueError(f"Material '{self.name}' has timber or plate values; build it in your own units")
+        stress = PRESSURE_TO_PA[self.pressure_unit or "Pa"] / PRESSURE_TO_PA[pressure_unit]
+        concrete = None
+        if self.concrete is not None:
+            c = self.concrete
+            concrete = ConcreteProperties(
+                strength_class=c.strength_class,
+                f_ck=None if c.f_ck is None else c.f_ck * stress,
+                f_ctm=None if c.f_ctm is None else c.f_ctm * stress,
+                e_cm=None if c.e_cm is None else c.e_cm * stress,
+                cement_class=c.cement_class,
+            )
+        return Material(
+            self.name,
+            e_mod=self.e_mod * stress,
+            g_mod=self.g_mod * stress,
+            density=self.density / DENSITY_TO_KG_M3[density_unit],
+            yield_stress=self.yield_stress * stress,
+            ultimate_stress=None if self.ultimate_stress is None else self.ultimate_stress * stress,
+            family=self.family,
+            pressure_unit=pressure_unit,
+            concrete=concrete,
+        )
+
     def to_dict(self):
         data = {
             "id": self.id,
@@ -231,6 +275,8 @@ class Material:
             "density": self.density,
             "yield_stress": self.yield_stress,
         }
+        if self.ultimate_stress is not None:
+            data["ultimate_stress"] = self.ultimate_stress
         if self.orthotropic_plate is not None:
             data["orthotropic_plate"] = self.orthotropic_plate.to_dict()
         if self.family is not None:
@@ -254,6 +300,7 @@ class Material:
             family=data.get("family"),
             timber=TimberProperties.from_dict(data.get("timber")),
             concrete=ConcreteProperties.from_dict(data.get("concrete")),
+            ultimate_stress=data.get("ultimate_stress"),
         )
 
     @classmethod

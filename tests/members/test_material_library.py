@@ -58,7 +58,7 @@ ALL_FACTORIES = [
     MaterialLibrary.glulam_GL28h,
 ]
 
-EXPECTED_TOTAL = 28  # update this when new materials are added
+EXPECTED_TOTAL = 34  # update this when new materials are added
 
 
 # Return type and completeness

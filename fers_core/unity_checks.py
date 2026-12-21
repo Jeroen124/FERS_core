@@ -400,6 +400,70 @@ def ec2_concrete_check(
     )
 
 
+AISC_DESIGN_METHODS = ("Lrfd", "Asd")
+AISC_STABILITY_METHODS = ("DirectAnalysis", "EffectiveLength")
+
+
+def aisc360_steel_check(
+    id: str,
+    name: str,
+    *,
+    design_method: str = "Lrfd",
+    stability_method: str = "DirectAnalysis",
+    braced_frame: bool = False,
+    cb: Optional[float] = None,
+    net_area_factor: Optional[float] = None,
+    include_buckling: bool = True,
+    include_ltb: bool = True,
+    applies_to: Optional[Dict[str, Any]] = None,
+    limit_state: Optional[str] = None,
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+) -> Dict[str, Any]:
+    """A built-in AISC 360-22 steel member check: tension (D), compression (E),
+    flexure (F), shear (G) and the H1.1 interaction.
+
+    ``design_method`` "Lrfd" reads the ASCE 7 §2.3 combinations, "Asd" those
+    with design basis "AllowableStress" (§2.4). The section needs a ``profile``
+    (its plate thicknesses), which the check classifies (Table B4.1).
+    ``stability_method`` "DirectAnalysis" takes K = 1 and wants a second-order
+    solve with ``direct_analysis`` on; "EffectiveLength" reads the member
+    set's buckling lengths and factors. ``braced_frame`` lets a first-order
+    solve check members in compression with B1 alone. ``net_area_factor``
+    (A_e/A_g) turns on tension rupture, with the material's ``ultimate_stress``.
+    """
+    method = next((m for m in AISC_DESIGN_METHODS if m.lower() == design_method.lower()), None)
+    if method is None:
+        raise ValueError(f"design_method must be one of {AISC_DESIGN_METHODS}; got {design_method!r}")
+    stability = next((m for m in AISC_STABILITY_METHODS if m.lower() == stability_method.lower()), None)
+    if stability is None:
+        raise ValueError(
+            f"stability_method must be one of {AISC_STABILITY_METHODS}; got {stability_method!r}"
+        )
+    spec: Dict[str, Any] = {
+        "design_method": method,
+        "stability_method": stability,
+        "braced_frame": braced_frame,
+        "include_buckling": include_buckling,
+        "include_ltb": include_ltb,
+    }
+    if cb is not None:
+        spec["cb"] = cb
+    if net_area_factor is not None:
+        spec["net_area_factor"] = net_area_factor
+    return _check(
+        id,
+        name,
+        {"Aisc360Steel": spec},
+        applies_to,
+        limit_state,
+        load_combination_ids,
+        thresholds,
+        description,
+    )
+
+
 def _check(
     id,
     name,

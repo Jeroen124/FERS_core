@@ -1,6 +1,7 @@
 from typing import Optional, Dict, Any
 from fers_core.nodes.node import Node
 from fers_core.members.member import Member
+from fers_core.loads.asce7 import ACTION_TYPES
 
 # EN 1995-1-1 Table 2.1, longest first. The timber check takes k_mod from the
 # shortest in a combination; a case without one counts as permanent there.
@@ -24,11 +25,14 @@ class LoadCase:
         plate_pressures: Optional[list] = None,
         load_duration: Optional[str] = None,
         psi_2: Optional[float] = None,
+        action: Optional[str] = None,
     ):
         """``load_duration`` (one of ``LOAD_DURATIONS``) and ``psi_2``, the EN 1990
         quasi-permanent factor, are what the EN 1995 timber check reads: k_mod and
         creep. Omitted, a case counts as permanent and creeps whole. The EN 1992
-        concrete check reads ``psi_2`` too, for the loads that stay."""
+        concrete check reads ``psi_2`` too, for the loads that stay. ``action`` (one of
+        ``ACTION_TYPES``) is what a generator of combinations reads: ASCE 7's D, L,
+        L_r, S, R, W and E."""
         if load_duration is not None:
             match = next((d for d in LOAD_DURATIONS if d.lower() == str(load_duration).lower()), None)
             if match is None:
@@ -38,6 +42,12 @@ class LoadCase:
             load_duration = match
         if psi_2 is not None and not 0.0 <= psi_2 <= 1.0:
             raise ValueError(f"psi_2 must be 0 to 1; got {psi_2}.")
+        if action is not None:
+            match = next((a for a in ACTION_TYPES if a.lower() == str(action).lower()), None)
+            if match is None:
+                raise ValueError(f"Unknown action '{action}'. Known: {', '.join(ACTION_TYPES)}.")
+            action = match
+        self.action = action
         self.load_duration = load_duration
         self.psi_2 = psi_2
         self.id = id or LoadCase._load_case_counter
@@ -114,6 +124,8 @@ class LoadCase:
             data["load_duration"] = self.load_duration
         if self.psi_2 is not None:
             data["psi_2"] = self.psi_2
+        if self.action is not None:
+            data["action"] = self.action
         return data
 
     @classmethod
@@ -169,6 +181,7 @@ class LoadCase:
             surface_loads=[],
             load_duration=data.get("load_duration"),
             psi_2=data.get("psi_2"),
+            action=data.get("action"),
         )
 
         # Ensure counter stays ahead of any explicit id

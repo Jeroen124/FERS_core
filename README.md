@@ -1,7 +1,7 @@
 # FERS: structural analysis in Python
 
 FERS is a finite-element solver for 3D frames, trusses and plates, with
-Eurocode 3 member checks. This repository is its Python package and the `fers`
+Eurocode 3 and AISC 360-22 member checks. This repository is its Python package and the `fers`
 command. The solver is a compiled engine, `fers_calculations`, that the package
 installs; it runs on your machine with no account and no network call, free for
 non-commercial use up to 100 members.
