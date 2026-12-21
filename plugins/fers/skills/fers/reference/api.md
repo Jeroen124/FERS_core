@@ -158,9 +158,10 @@ directions at both faces (the twisting moment added by Wood and Armer), shear wi
 minimum and maximum steel and bar spacing, and under SLS the stresses and crack width; it states
 the steel each layer needs in m²/m. The four layers are `z_negative_x`, `z_negative_y`,
 `z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. Not covered,
-and said in the result: slab deflection, walls and shells (a plate with a significant membrane
-force reads `NotChecked`), punching reinforcement. The moments and shear of an element at a point
-support are the mesh's peak there, not a mean over the support.
+and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
+reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
+shear of an element at a point support are the mesh's peak there, not a mean over the support. A
+check that holds a result without a verdict reads `NotChecked` as a whole, unless it fails.
 
 ## A portal frame built by hand
 

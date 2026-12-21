@@ -171,16 +171,16 @@ def test_slab_on_four_supports():
     # Wood and Armer: the twisting moment goes to both directions.
     m_ed = forces.mx + abs(forces.mxy)
     assert bending["demand"] == pytest.approx(m_ed, rel=1e-9)
-    # 16 mm at 150 at d = 212 mm; the +z bars lie at the neutral axis and add nothing.
+    # 16 mm at 150 at d = 212 mm, each layer on its own.
     force = pi * 0.016**2 / 4 / 0.15 * F_YD
     m_rd = force * (0.212 - 0.5 * force / F_CD)
     assert m_rd == pytest.approx(115.1e3, rel=1e-3)
-    assert bending["capacity"] == pytest.approx(m_rd, rel=1e-3)
+    assert bending["capacity"] == pytest.approx(m_rd, rel=1e-9)
     needed = {s["layer"].value: s["area_per_width"] for s in plate["required_reinforcement"]["layers"]}
-    # With less steel the neutral axis rises above the +z bars, which then pull
-    # a little: 1 % under what the −z layer alone would need.
+    # Stated a millionth over what the moment asks for, so that given back it passes.
     alone = F_CD * 0.212 / F_YD * (1 - sqrt(1 - 2 * m_ed / (F_CD * 0.212**2)))
-    assert 0.98 * alone < needed["ZNegativeX"] < alone
+    assert needed["ZNegativeX"] == pytest.approx(alone * (1 + 1e-6), rel=1e-9)
+    assert needed["ZNegativeX"] > alone
 
 
 def test_a_slab_without_bars_reads_what_it_needs():
@@ -194,9 +194,18 @@ def test_a_slab_without_bars_reads_what_it_needs():
     assert (len(unchecked), len(failing)) == (128, 16)
     assert all(_rows(e)["Governing"]["formula"] == "Shear (6.2.2)" for e in failing)
     assert all("a row fails with the steel this combination asks for" in e["message"] for e in failing)
-    # Every stretched layer is sized, at the default 45 mm from its face, and
-    # never under the minimum of 9.3.1.1: 0.26·f_ctm / f_yk·d.
+    # Every stretched layer is sized, at the default 45 mm from its face. The
+    # principal bars never go under 0.26·f_ctm / f_yk·d (9.1N); bars across a span
+    # that carry a quarter of its moment or less take a fifth of the principal steel.
     a_min = 0.26 * 2.9e6 / 500e6 * (0.25 - 0.045)
     areas = [s["area_per_width"] for e in plates for s in e["required_reinforcement"]["layers"]]
-    assert min(areas) == pytest.approx(a_min, rel=1e-3)
+    assert min(areas) == pytest.approx(0.2 * a_min, rel=1e-6)
+    assert all(
+        max(s["area_per_width"] for s in e["required_reinforcement"]["layers"]) >= a_min for e in plates
+    )
     assert max(areas) > 2 * a_min
+    # Punching needs bars both ways over the support: the force is stated, without a verdict.
+    nodes = _of(check, "Node")
+    assert [n["status"].value for n in nodes] == ["NotChecked"] * 4
+    assert all("has no bars either way" in n["message"] for n in nodes)
+    assert all(_rows(n)["V_Ed"]["value"] == pytest.approx(15.3e3 * 36 / 4, rel=1e-6) for n in nodes)
