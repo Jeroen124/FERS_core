@@ -76,6 +76,40 @@ class MaterialLibrary:
         """High-strength structural steel S460 (EN 10025-3/4)."""
         return Material("S460", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=460e6, family="Steel")
 
+    # Structural steel - ASTM, as AISC 360 takes it: E = 29,000 ksi, G = 11,200 ksi,
+    # 490 lb/ft3. In SI like every preset; ``.in_units("ksi", "lb/ft3")`` for a
+    # model in US units.
+
+    @staticmethod
+    def A992() -> Material:
+        """ASTM A992 wide-flange steel: F_y = 50 ksi, F_u = 65 ksi."""
+        return _astm("A992", 50.0, 65.0)
+
+    @staticmethod
+    def A572_Gr50() -> Material:
+        """ASTM A572 Grade 50: F_y = 50 ksi, F_u = 65 ksi."""
+        return _astm("A572 Gr 50", 50.0, 65.0)
+
+    @staticmethod
+    def A36() -> Material:
+        """ASTM A36: F_y = 36 ksi, F_u = 58 ksi."""
+        return _astm("A36", 36.0, 58.0)
+
+    @staticmethod
+    def A500_GrC_rect() -> Material:
+        """ASTM A500 Grade C, rectangular HSS: F_y = 50 ksi, F_u = 62 ksi."""
+        return _astm("A500 Gr C rect", 50.0, 62.0)
+
+    @staticmethod
+    def A500_GrC_round() -> Material:
+        """ASTM A500 Grade C, round HSS: F_y = 46 ksi, F_u = 62 ksi."""
+        return _astm("A500 Gr C round", 46.0, 62.0)
+
+    @staticmethod
+    def A53_GrB() -> Material:
+        """ASTM A53 Grade B pipe: F_y = 35 ksi, F_u = 60 ksi."""
+        return _astm("A53 Gr B", 35.0, 60.0)
+
     # Stainless steel - EN 10088 / EN 1993-1-4
     # E = 200 GPa, G = 77 GPa
 
@@ -423,6 +457,22 @@ class MaterialLibrary:
         except KeyError:
             available = ", ".join(cls.list_available())
             raise KeyError(f"Unknown material '{name}'. Available: {available}") from None
+
+
+_KSI = 6894757.293168361
+_PCF = 16.018463373960138
+
+
+def _astm(name: str, f_y_ksi: float, f_u_ksi: float) -> Material:
+    return Material(
+        name,
+        e_mod=29_000.0 * _KSI,
+        g_mod=11_200.0 * _KSI,
+        density=490.0 * _PCF,
+        yield_stress=f_y_ksi * _KSI,
+        ultimate_stress=f_u_ksi * _KSI,
+        family="Steel",
+    )
 
 
 def _marked_si(factory: Callable[[], Material]) -> Callable[[], Material]:

@@ -617,7 +617,7 @@ def _build_tabulated(source, family: str, name: str, material: Material) -> Sect
     kind = source.kind_of(name) if source is aisc else "I"
     if kind == "RECT":
         # ASTM A500 is cold-formed (EC3 curve c), with the Manual's 2t corner radius.
-        return Section.create_rhs(
+        section = Section.create_rhs(
             name=name,
             material=material,
             h=d["h"],
@@ -626,6 +626,10 @@ def _build_tabulated(source, family: str, name: str, material: Material) -> Sect
             r_out=2 * d["t"],
             fabrication="cold_formed",
         )
+        if section.profile is not None:
+            # The Manual's b/t takes the flats as B - 3t, the corner radius not being known.
+            section.profile.pop("r", None)
+        return section
     if kind == "ROUND":
         return Section.create_chs(
             name=name, material=material, diameter=d["d"], thickness=d["t"], fabrication="cold_formed"

@@ -13,6 +13,9 @@ PRESSURE_TO_PA = {
 
 LENGTH_TO_M = {"mm": 1.0e-3, "cm": 1.0e-2, "m": 1.0, "in": 0.0254, "ft": 0.3048}
 
+# kg/m3 per unit: a pound of mass per cubic foot.
+DENSITY_TO_KG_M3 = {"kg/m3": 1.0, "kg/mm3": 1.0e9, "lb/ft3": 0.45359237 / 0.3048**3}
+
 # The US customary token of each unit field, by its JSON name.
 _US_UNITS = {
     "lengthUnit": {"ft", "in"},
