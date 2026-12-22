@@ -680,18 +680,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "3": 0.75,
             "8": 0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -701,18 +701,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "3": 0.75,
             "8": -0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -722,17 +722,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "8": 0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -741,17 +741,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "8": -0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -1424,18 +1424,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
             "2": 1.105,
             "3": 0.75,
             "8": 0.6825,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
@@ -1445,18 +1445,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
             "2": 1.105,
             "3": 0.75,
             "8": -0.6825,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
@@ -1466,17 +1466,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
             "2": 1.105,
             "8": 0.6825,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
@@ -1485,17 +1485,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
             "2": 1.105,
             "8": -0.6825,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.105,
@@ -1787,18 +1787,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "3": 0.75,
             "8": 0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -1808,18 +1808,18 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "3": 0.75,
             "8": -0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -1829,17 +1829,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "8": 0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (+Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
@@ -1848,17 +1848,17 @@
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, Snow 5, without L)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, Snow 5, without L)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,
             "2": 1.0,
             "8": -0.525,
-            "5": 0.525
+            "5": 0.1
           }
         },
         {
-          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.525S (-Seismic 8, without L, without S)",
+          "name": "ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (-Seismic 8, without L, without S)",
           "design_basis": "AllowableStress",
           "factors": {
             "1": 1.0,

@@ -89,6 +89,19 @@ class LoadCase:
     def add_plate_pressure(self, plate_pressure):
         self.plate_pressures.append(plate_pressure)
 
+    def has_loads(self) -> bool:
+        return any(
+            (
+                self.nodal_loads,
+                self.nodal_moments,
+                self.distributed_loads,
+                self.surface_loads,
+                self.member_point_loads,
+                self.member_point_moments,
+                self.plate_pressures,
+            )
+        )
+
     @classmethod
     def reset_counter(cls):
         cls._load_case_counter = 1

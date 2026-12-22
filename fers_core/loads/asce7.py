@@ -77,7 +77,7 @@ STRENGTH: Sequence[Row] = (
     Row("0.9D - Ev + Eh", dead=0.9, seismic=1.0, ev=-0.2),
 )
 
-# §2.4.1 and §2.4.5. Snow, a strength-level load, takes 0.7.
+# §2.4.1 and §2.4.5. Snow, a strength-level load, takes 0.7, and 0.1 beside E and 0.75·L.
 ALLOWABLE: Sequence[Row] = (
     Row("D", dead=1.0),
     Row("D + L", dead=1.0, live=1.0),
@@ -94,12 +94,12 @@ ALLOWABLE: Sequence[Row] = (
     Row("0.6D + 0.6W", dead=0.6, wind=0.6),
     Row("D + 0.7Ev + 0.7Eh", dead=1.0, seismic=0.7, ev=0.14),
     Row(
-        "D + 0.525Ev + 0.525Eh + 0.75L + 0.525S",
+        "D + 0.525Ev + 0.525Eh + 0.75L + 0.1S",
         dead=1.0,
         live=0.75,
         seismic=0.525,
         ev=0.105,
-        snow_with_seismic=0.525,
+        snow_with_seismic=0.1,
     ),
     Row("0.6D - 0.7Ev + 0.7Eh", dead=0.6, seismic=0.7, ev=-0.14),
 )
