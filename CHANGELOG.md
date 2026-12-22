@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.93
+
+- **Pins engine 0.2.154** (plates, and the concrete check of slabs; results change), and with it 0.2.153:
+  - A Mindlin plate, which `Auto` is, no longer favours one corner of each element. A square slab on its four edges was
+    sheared most in one corner, and a thin plate on a coarse mesh came out far too stiff: a square 100 times as wide as
+    it is thick deflected 32 % of what it should on 8 x 8 quads, and deflects 72 % now. On fine meshes the numbers move
+    a little. Kirchhoff plates and membranes keep theirs.
+  - An ordinary floor slab no longer fails in shear. 6 x 6 m of 200 mm on four held edges under 12.6 kN/m² read 0.92 to
+    2.14 where a hand calculation gives 0.29, and reads 0.23 to 0.30. An element beside a wall, a beam or a row of held
+    nodes counts its shear toward them, and along them only what bends the slab that way: the rest is where its twist
+    closes. A light bar, a kerb or a stair's riser is no such support, and there all of the shear counts.
+  - A slab of two elements each way reads `NotChecked` where it does not fail: such a mesh cannot show its shear.
+  - The slab check says when the moment at a wall or a fixed edge asks for more than the one at the element's centre,
+    which it reads, and whether the check would fail with it. The verdict does not change.
+  - A steel or timber column without a buckling length says so in the result's `message` in a first-order solve, as a
+    concrete one does: a column that holds the frame against sway buckles over more than its own length.
+  - A seismic mass source whose load has no part along `gravity_direction` is refused, and one with less than half of
+    it there is warned of. The mass was lost without a word, as in a model drawn with Z up that gives no direction.
+- **The skill's slab example** reads the bars from the worst plate element. The governing result can be a node's
+  punching, which asks for none, and the example stopped with an error there.
+
 ## 0.2.92
 
 - **Pins engine 0.2.152** (the steel and the timber member check; results change for some members):
