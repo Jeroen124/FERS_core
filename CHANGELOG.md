@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.92
+## 0.2.93
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
   solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.154.
@@ -20,9 +20,22 @@
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
-- **Compression in part of a member** is checked for buckling by the EN 1993 and EN 1995 checks, also beside a larger
-  tension in the rest of it (results change; engine 0.2.152). An HEA 120 held at both ends with a load along it that
-  read 0.40 on its tension reads 1.11 on its compression. A tension-only member is no longer checked for buckling.
+- **A seismic mass source off the gravity direction is refused** (engine 0.2.153). It lost its mass without a word: the
+  mass of a source is the part of its load along `gravity_direction`, −Y where the model gives none, so a model drawn
+  with Z up gave its loads no mass. Two warnings name a source of which only a part, or nothing, counts. No number
+  changes.
+
+## 0.2.92
+
+- **Pins engine 0.2.152** (the steel and the timber member check; results change for some members):
+  - A member in tension over one part and in compression over the rest is checked for buckling on that compression,
+    also where the tension is the larger. The checks to EN 1993-1-1 and EN 1995-1-1 read one axial force per member,
+    the largest of either sign. An HEA 120 in S235 over 5 m with 240 kN of tension and 160 kN of compression read 0.40
+    on the tension; its compression is 1.11 times the buckling resistance, and that is what it reads now.
+  - The timber check gives such a member its tension rows and its compression rows.
+  - A tension-only member or a cable is no longer checked for buckling, in the AISC check too: its own weight leaves a
+    trace of compression near its lower end, and a long rod could fail on that.
+  - A member whose axial force keeps one sign reads as before.
 
 ## 0.2.91
 
