@@ -25,6 +25,10 @@ print(f"M {beam.local_minimums.mz / 1e3:.1f} kNm, sag {dy * 1e3:.1f} mm, EC3 {ec
 arguments without the check and splits the span into 8 elements, so nodal results
 exist along it (its load case is `"Load"`).
 
+The EN 1993-1-1 check works out the cross-section class from the section's plate sizes,
+for each combination, and `ec3["governing"]["message"]` names it. Angles and channels carry
+no plate sizes: class 1 is assumed there, and the message says so. Pass that on.
+
 ## A steel beam, checked to AISC 360-22
 
 ```python
