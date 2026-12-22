@@ -69,8 +69,7 @@ _GEOM_KEYS = [
     "principal_axis_angle",
     # EN 1993-1-1 design parameters. Without them the solver defaults every
     # buckling curve to b - wrong for a channel (c) and for a cold-formed hollow
-    # section (c) - and infers class 1 from the presence of wpl_y, which silently
-    # bypasses the class 4 guard for the whole catalogue.
+    # section (c). No class: that depends on the forces.
     "ec3",
 ]
 
@@ -130,9 +129,10 @@ def _payload(catalogue: str, sections: dict) -> dict:
             "_note": (
                 "Geometry, elastic/plastic section moduli (wel/wpl), the product of "
                 "inertia and principal-axis angle where the section has one, and the "
-                "EN 1993-1-1 `ec3` block (section class, buckling curves, a_eff for a "
-                "class 4 section, and the §6.2.6(3) shear areas a_v_y/a_v_z where the "
-                "clause has a formula) derived by fers_core.members.ec3_section. "
+                "EN 1993-1-1 `ec3` block (buckling curves, and the §6.2.6(3) shear areas "
+                "a_v_y/a_v_z where the clause has a formula) derived by "
+                "fers_core.members.ec3_section. The section class depends on the forces: the "
+                "solver works it out from the plate sizes. "
                 "Where the section has a product of inertia (an angle), wel/wpl and "
                 "a_sy/a_sz are about its principal axes, as the solver reads them, and "
                 "`geometric` holds the leg-axis values. A hollow section's `standard` is EN 10210-2 "
