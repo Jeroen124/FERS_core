@@ -109,8 +109,8 @@ def _scaled(props: dict, length: float) -> dict:
 
 
 def _profile(kind: str, **dims: Any) -> Dict[str, Any]:
-    """`Section.profile` for the AISC 360 check: the kind and the plate sizes
-    given, in the model's length unit."""
+    """`Section.profile` for the EN 1993-1-1 and AISC 360 checks: the kind and the
+    plate sizes given, in the model's length unit."""
     out: Dict[str, Any] = {"kind": kind}
     for key, value in dims.items():
         if value is not None and value is not False:
@@ -231,15 +231,15 @@ class Section:
         # effective properties), shaped like the solver's `Section.ec3` block.
         # The factories fill this from the profile's own dimensions via
         # `fers_core.members.ec3_section`; a hand-built Section can pass it
-        # directly. Without it the solver defaults every buckling curve to b and
-        # infers class 1 from the presence of `wpl_y`, which is wrong for a
-        # channel (curve c) and unsafe for anything class 4.
+        # directly. Without it the solver takes curve b about both axes, wrong for a
+        # channel (curve c). A class given here goes before the one the solver works
+        # out from `profile`; with neither it assumes class 1 and says so.
         self.ec3 = ec3
         # Bars and links of a concrete section, for the EN 1992-1-1 check only.
         self.reinforcement = reinforcement
         # Plate thicknesses of a steel profile ({"kind", "t_f", "t_w", "r",
-        # "k_des", "welded"}, lengths in the model's unit), which the AISC 360
-        # check classifies the section from. The factories fill it.
+        # "k_des", "welded"}, lengths in the model's unit), which the EN 1993-1-1 and
+        # AISC 360 checks classify the section from. The factories fill it.
         self.profile = profile
         self.centroid_y = centroid_y
         self.centroid_z = centroid_z

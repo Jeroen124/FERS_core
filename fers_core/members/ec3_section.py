@@ -1,11 +1,11 @@
 """EN 1993-1-1 cross-section classification and EN 1993-1-5 effective areas.
 
-The solver consumes `Section.ec3` (section class, buckling curves, `a_eff`) but
-never derives it: classification needs the flange/web decomposition, and a
-`Section` only stores integrated properties. This module supplies that missing
-step for the parametric profiles the section factories build, so a section
-created from dimensions arrives at the solver already carrying its class, its
-effective area and its buckling curves.
+This module makes the `Section.ec3` block the solver reads, for the parametric
+profiles the section factories build: the buckling curves and shear areas always,
+the class and `a_eff` for uniform compression on request. The solver classifies an
+I, a rectangular or a round hollow section itself, from `Section.profile` and the
+forces of each combination; a class given in the block goes before that one. A
+channel or an angle has no profile, and its class can only come from here.
 
 Two things it deliberately does not do:
 
@@ -742,12 +742,14 @@ def section_ec3(
     72·eps), while `Section.ec3.section_class` is a single field the solver uses
     for both. Stamping the compression class onto a section that will be used as
     a beam would have the solver demand effective moduli for a check that never
-    needed them - 28 of the 348 catalogue sections are affected.
+    needed them. Without a class the solver finds it from `Section.profile` for the
+    forces of each combination.
 
     So the buckling curves, which do not depend on the stress state, are always
     emitted; the class and `a_eff` only when the caller says how the member is
-    loaded. Pass ``classify_for="compression"`` for a strut or a brace. The
-    §6.2.6(3) shear areas (`code_shear_areas`) do not depend on it either.
+    loaded. Pass ``classify_for="compression"`` for a strut or a brace of a channel
+    or an angle, which have no `profile`. The §6.2.6(3) shear areas
+    (`code_shear_areas`) do not depend on it either.
     """
     if classify_for not in (None, "compression"):
         raise ValueError(

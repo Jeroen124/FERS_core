@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.94
+
+- **Pins engine 0.2.157** (the steel check; results change for slender sections):
+  - The check to EN 1993-1-1 works out the cross-section class itself, for each load combination, from the plate sizes
+    in `Section.profile`. It took class 1 for every section with plastic moduli, so a slender section was checked on
+    its full area. An SHS 400 x 400 x 6 in S355 as a 3 m strut under 2,850 kN reads 1.39, where it read 0.88.
+  - Class 3 takes the elastic moduli, class 4 the effective area and moduli to EN 1993-1-5. A round tube of class 4
+    reads `NotChecked` with the reason, and the check as a whole no longer passes on the other members.
+  - A `section_class` you give goes first, as before. An angle, a channel or a section made from bare numbers has no
+    plate sizes: class 1 is assumed for it, and the message says so.
+  - The message names the class, the part of the section that sets it and where it came from.
+
 ## 0.2.93
 
 - **Pins engine 0.2.154** (plates, and the concrete check of slabs; results change), and with it 0.2.153:
