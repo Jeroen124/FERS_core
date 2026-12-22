@@ -87,16 +87,17 @@ def test_slab_on_four_supports():
     assert shear["capacity"] == pytest.approx(0.75 * 4.0 * sqrt(4000.0) / 1000.0, rel=1e-6)
     assert shear["demand"] >= v_u / (b_o * d)
 
-    # Flexure in the middle of the slab, the twisting moment added (Wood and Armer).
+    # Flexure along x between two supports: the moment at the side that the element shares with the
+    # next one, which is the mean of their centres plus w·a² with 2a the element's length, and the
+    # twisting moment added (Wood and Armer).
     label = "Bending along x, −z face (22.3)"
     away = [e for e in plates if "carries the slab" not in (e["message"] or "")]
     plate = max(away, key=lambda e: _rows(e)[label]["demand"] if label in _rows(e) else 0.0)
-    forces = (
-        model.resultsbundle.loadcombinations["U"]
-        .plate_results[str(plate["entity"]["plate_element_id"])]
-        .resultants
-    )
-    m_u = forces.mx + abs(forces.mxy)
+    results = model.resultsbundle.loadcombinations["U"].plate_results
+    number, a = plate["entity"]["plate_element_id"], SPAN / 12.0 / 2.0
+    here = results[str(number)].resultants
+    beside = max(results[str(k)].resultants.mx for k in (number - 1, number + 1))
+    m_u = 0.5 * (here.mx + beside) + 1.4 * 100.0 / 144_000.0 * a**2 + abs(here.mxy)
     flexure = _rows(plate)[label]
     assert flexure["demand"] == pytest.approx(m_u, rel=1e-9)
     a_s, d_x = pi * FIVE**2 / 4.0 / 10.0, H - 0.75 - 0.5 * FIVE
