@@ -17,7 +17,7 @@ from fers_core import (
     PlateReinforcement,
     PlateSurface,
 )
-from fers_core.unity_checks import ec2_concrete_check, plate_elements, plate_surfaces
+from fers_core.unity_checks import all_plates, ec2_concrete_check, plate_elements, plate_surfaces
 
 BOTTOM = {"x": (0.016, 0.15), "y": (0.016, 0.15)}
 TOP = {"x": (0.012, 0.15), "y": (0.012, 0.15)}
@@ -212,7 +212,7 @@ def test_a_slab_without_bars_reads_what_it_needs():
     # Near the supports the shear force is over v_Rd,c with the steel bending asks
     # for, and that is a verdict.
     failing = [e for e in plates if e["status"].value == "Red"]
-    assert (len(unchecked), len(failing)) == (128, 16)
+    assert (len(unchecked), len(failing)) == (132, 12)
     assert all(_rows(e)["Governing"]["formula"] == "Shear (6.2.2)" for e in failing)
     assert all("a row fails with the steel this combination asks for" in e["message"] for e in failing)
     # Every stretched layer is sized, at the default 45 mm from its face, and never
@@ -227,3 +227,36 @@ def test_a_slab_without_bars_reads_what_it_needs():
     assert [n["status"].value for n in nodes] == ["NotChecked"] * 4
     assert all("has no bars either way" in n["message"] for n in nodes)
     assert all(_rows(n)["V_Ed"]["value"] == pytest.approx(15.3e3 * 36 / 4, rel=1e-6) for n in nodes)
+
+
+def test_an_ordinary_floor_passes_in_shear():
+    # 6 x 6 m and 200 mm thick on four held edges: 0.338·q·a by thin-plate theory, 0.29 of v_Rd,c.
+    n, q = 12, 12_600.0
+    c30 = MaterialLibrary.concrete_C30_37()
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    held = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+    grid = [
+        [
+            Node(6.0 * i / n, 6.0 * j / n, 0.0, nodal_support=held if {i, j} & {0, n} else None)
+            for i in range(n + 1)
+        ]
+        for j in range(n + 1)
+    ]
+    face = {"x": (0.010, 0.15), "y": (0.010, 0.15)}
+    bars = PlateReinforcement.from_cover(0.025, z_negative=face, z_positive=face)
+    case = model.create_load_case("q")
+    for j in range(n):
+        for i in range(n):
+            corners = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+            plate = PlateElement(corners, c30, 0.2, local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars)
+            model.add_plate(plate)
+            PlatePressure(case, q, plate_element_id=plate.id)
+    model.create_load_combination("ULS", {case: 1.0}, limit_state="ULS")
+    model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=all_plates()))
+    model.run_analysis()
+    (check,) = model.unity_check_results()
+    assert check["status"].value == "Green"
+    read = [_rows(e)["Shear (6.2.2)"]["demand"] for e in check["per_entity"] if "Shear (6.2.2)" in _rows(e)]
+    # Beside the edges an element reads its shear at its centre, 0.25 m in.
+    assert 0.75 < max(read) / (0.338 * q * 6.0) < 1.0

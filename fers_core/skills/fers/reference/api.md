@@ -174,8 +174,10 @@ check = model.unity_check_results()[0]
 for result in check["per_entity"]:
     if result["entity"]["type"].value == "Node":
         print(f"punching at node {result['entity']['node_id']}: {result['utilization']:.2f}")
-worst = check["governing"]
-print(f"EC2 slab {check['max_utilization']:.2f}: {worst['trace'][-1]['formula']}")
+print(f"EC2 slab {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
+# The bars are asked for per plate element; the governing result can be a node's punching.
+plates = [r for r in check["per_entity"] if r["entity"]["type"].value == "PlateElement"]
+worst = max(plates, key=lambda r: r["utilization"])
 for steel in worst["required_reinforcement"]["layers"]:
     print(f"a_s required, {steel['layer'].value}: {steel['area_per_width'] * 1e6:.0f} mm2/m")
 ```
