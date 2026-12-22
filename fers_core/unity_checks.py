@@ -28,6 +28,7 @@ Example::
     calc.add_unity_check(ec3_steel_check("ec3", "EC3 steel member", limit_state="ULS"))
     calc.add_unity_check(ec5_timber_check("ec5", "EC5 timber member", service_class=1))
     calc.add_unity_check(ec2_concrete_check("ec2", "EC2 concrete member"))
+    calc.add_unity_check(aci318_concrete_check("aci", "ACI 318-19 concrete"))
 
 Cross-member / serviceability quantities (solver ≥ 0.2.39)::
 
@@ -456,6 +457,92 @@ def aisc360_steel_check(
         id,
         name,
         {"Aisc360Steel": spec},
+        applies_to,
+        limit_state,
+        load_combination_ids,
+        thresholds,
+        description,
+    )
+
+
+ACI_TRANSVERSE = ("Tied", "Spiral")
+
+
+def aci318_concrete_check(
+    id: str,
+    name: str,
+    *,
+    member_role: Optional[str] = None,
+    transverse: str = "Tied",
+    axis_distance: Optional[float] = None,
+    braced: bool = True,
+    include_slenderness: bool = True,
+    beta_dns: Optional[float] = None,
+    deflection_limit: float = 240.0,
+    live_deflection_limit: float = 360.0,
+    sustained_months: Optional[float] = None,
+    punching_support_width: Optional[float] = None,
+    applies_to: Optional[Dict[str, Any]] = None,
+    limit_state: Optional[str] = None,
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+) -> Dict[str, Any]:
+    """A built-in ACI 318-19 check of reinforced concrete: members with a solid rectangle, and slabs.
+
+    The bars and stirrups are the section's (``Section.reinforcement``; ``f_yk``
+    is f_y, omitted Grade 60), f'c the material's
+    (``ConcreteProperties(fc_prime=...)``). Strength combinations
+    (``FERS.generate_asce7_combinations``) get axial force with flexure, shear and
+    the limits on bars, stirrups and ties; SLS combinations get the bar spacing for
+    crack control and the deflections of Table 24.2.2, split by each load case's
+    ``action`` and ``psi_2`` (the sustained share). Every result states the
+    reinforcement the forces ask for; a section without bars reads NotChecked with
+    that.
+
+    ``member_role`` is ``"Beam"`` or ``"Column"``; omitted, a member with P_u over
+    0.10·f'c·A_g is a column. ``transverse`` ("Tied" or "Spiral") sets φ and
+    P_n,max of a column. In a first-order solve a slender member of a ``braced``
+    frame gets the moment magnifier of §6.6.4, in rows of its own, with
+    ``beta_dns`` (omitted: 0.6); ``include_slenderness=False`` leaves it out.
+    ``deflection_limit`` and ``live_deflection_limit`` are the n of L/n on the
+    deflection after the nonstructural elements are attached and on the immediate
+    live-load deflection; ``sustained_months`` sets ξ (omitted: five years).
+    ``axis_distance``, from a face to its bar centres where the face has no bars,
+    is in the model's length unit (omitted: 2.5 in, in a slab 1.375 in).
+
+    On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
+    ``plate_elements([...])``) the bars are the plate's (``PlateReinforcement``):
+    flexure with the twisting moment in it, one-way shear, the least steel and the
+    bar spacing. After the plates comes one result per node where a column or a
+    point support carries the slab: two-way shear with the moment the column
+    passes (§22.6, §8.4.4.2), the bars over it, and one-way shear across the slab.
+    A point support needs ``punching_support_width``, the side of the area it
+    carries the slab on.
+    """
+    if member_role is not None and member_role not in MEMBER_ROLES:
+        raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")
+    if transverse not in ACI_TRANSVERSE:
+        raise ValueError(f"Unknown transverse '{transverse}'. Known: {', '.join(ACI_TRANSVERSE)}.")
+    spec: Dict[str, Any] = {
+        "transverse": transverse,
+        "braced": braced,
+        "include_slenderness": include_slenderness,
+        "deflection_limit": deflection_limit,
+        "live_deflection_limit": live_deflection_limit,
+    }
+    optional = {
+        "member_role": member_role,
+        "axis_distance": axis_distance,
+        "beta_dns": beta_dns,
+        "sustained_months": sustained_months,
+        "punching_support_width": punching_support_width,
+    }
+    spec.update({key: value for key, value in optional.items() if value is not None})
+    return _check(
+        id,
+        name,
+        {"Aci318Concrete": spec},
         applies_to,
         limit_state,
         load_combination_ids,

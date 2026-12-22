@@ -6,7 +6,7 @@ description: Structural analysis with FERS, a finite-element solver for beams, f
 # FERS: structural analysis
 
 FERS solves structural models with a finite-element engine and checks steel members to
-EN 1993-1-1 or AISC 360-22 (timber and concrete to EN 1995-1-1 and EN 1992-1-1). Use it for the numbers instead of working them out by hand, then sanity-check
+EN 1993-1-1 or AISC 360-22 (timber to EN 1995-1-1, concrete to EN 1992-1-1 or ACI 318-19). Use it for the numbers instead of working them out by hand, then sanity-check
 them by hand: a large mismatch with a textbook formula means a modelling error.
 
 ## Pick the route (first that applies)

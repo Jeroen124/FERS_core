@@ -5,7 +5,7 @@ from .members.enums import MemberType
 from .fers.fers import FERS, SolveWarning
 from .members.material import ConcreteProperties, Material, OrthotropicPlateMaterial, TimberProperties
 from .members.material_library import MaterialLibrary
-from .members.reinforcement import SectionReinforcement
+from .members.reinforcement import SectionReinforcement, us_bar
 from .members.section import Section
 from .members.shapepath import ShapePath
 from .members.memberset import MemberSet
@@ -132,6 +132,7 @@ __all__ = [
     "TimberProperties",
     "ConcreteProperties",
     "SectionReinforcement",
+    "us_bar",
     "PlateReinforcement",
     "WorkAxis",
     "WorkPlane",

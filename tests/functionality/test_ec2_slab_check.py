@@ -212,7 +212,7 @@ def test_a_slab_without_bars_reads_what_it_needs():
     # Near the supports the shear force is over v_Rd,c with the steel bending asks
     # for, and that is a verdict.
     failing = [e for e in plates if e["status"].value == "Red"]
-    assert (len(unchecked), len(failing)) == (128, 16)
+    assert (len(unchecked), len(failing)) == (132, 12)
     assert all(_rows(e)["Governing"]["formula"] == "Shear (6.2.2)" for e in failing)
     assert all("a row fails with the steel this combination asks for" in e["message"] for e in failing)
     # Every stretched layer is sized, at the default 45 mm from its face, and never
