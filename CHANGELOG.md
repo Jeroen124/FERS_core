@@ -9,6 +9,8 @@
     `action` and `psi_2`. Every result states the steel its forces ask for.
   - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
     be marked `braced=True`; else it reads `NotChecked`.
+  - A slab with one or two elements from support to support reads `NotChecked`: their centres show none or half of the
+    largest moment.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
   `MaterialLibrary.concrete_3000psi()` to `concrete_8000psi()`, and `us_bar("#8")` for the diameter of a bar.
 - **The shear force of a quadrilateral plate balances the forces at its nodes** (results change for `qx` and `qy`; the

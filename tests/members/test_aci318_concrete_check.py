@@ -171,10 +171,10 @@ def test_beam_deflection_and_crack_control_under_service_loads():
 
     assert live["demand"] == pytest.approx(deflection(1.3) - deflection(0.7), rel=1e-6)
 
-    # After the attachment of the nonstructural elements: ξ = 2 on the sustained part, D + L/4, and the rest.
+    # After the attachment of the nonstructural elements: ξ = 2 on the sustained part, D + L/4, and all of L.
     after = _rows(check)["Deflection after attachment (24.2.2)"]
     sustained = deflection(0.7 + 0.25 * 0.6)
-    assert after["demand"] == pytest.approx(2.0 * sustained + deflection(1.3) - sustained, rel=1e-6)
+    assert after["demand"] == pytest.approx(2.0 * sustained + deflection(1.3) - deflection(0.7), rel=1e-6)
     assert after["capacity"] == pytest.approx(SPAN / 240.0)
 
 

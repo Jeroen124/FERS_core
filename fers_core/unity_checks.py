@@ -516,19 +516,21 @@ def aci318_concrete_check(
     solve between its own two nodes. ``beta_dns`` is the sustained share of its axial
     force (omitted: 0.6); ``include_slenderness=False`` leaves the magnifier out.
     ``deflection_limit`` and ``live_deflection_limit`` are the n of L/n on the
-    deflection after the nonstructural elements are attached and on the immediate
-    live-load deflection; ``sustained_months`` sets ξ (omitted: five years).
+    deflection after the nonstructural elements are attached (the live load's and
+    λ_Δ times the sustained loads') and on the immediate live-load deflection;
+    ``sustained_months`` sets ξ (omitted: five years).
     ``axis_distance``, from a face to its bar centres where the face has no bars,
     is in the model's length unit (omitted: 2.5 in, in a slab 1.375 in).
 
     On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
     ``plate_elements([...])``) the bars are the plate's (``PlateReinforcement``):
     flexure with the twisting moment in it, one-way shear, the least steel and the
-    bar spacing. After the plates comes one result per node where a column or a
-    point support carries the slab: two-way shear with the moment the column
-    passes (§22.6, §8.4.4.2), the bars over it, and one-way shear across the slab.
-    A point support needs ``punching_support_width``, the side of the area it
-    carries the slab on.
+    bar spacing. The moments are those at the centres of the elements: a slab with
+    one or two from support to support reads NotChecked. After the plates comes one
+    result per node where a column or a point support carries the slab: two-way
+    shear with the moment the column passes (§22.6, §8.4.4.2), the bars over it, and
+    one-way shear across the slab. A point support needs
+    ``punching_support_width``, the side of the area it carries the slab on.
     """
     if member_role is not None and member_role not in MEMBER_ROLES:
         raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")
