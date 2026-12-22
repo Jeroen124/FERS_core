@@ -27,10 +27,11 @@ PSI = 6894.757293168361
 
 def test_builder_writes_the_engines_spec():
     check = aci318_concrete_check(
-        "aci", "ACI 318-19", member_role="Column", transverse="Spiral", braced=False, beta_dns=0.4
+        "aci", "ACI 318-19", member_role="Column", transverse="Spiral", braced=True, beta_dns=0.4
     )
     spec = check["spec"]["Aci318Concrete"]
-    assert (spec["member_role"], spec["transverse"], spec["braced"]) == ("Column", "Spiral", False)
+    assert (spec["member_role"], spec["transverse"], spec["braced"]) == ("Column", "Spiral", True)
+    assert aci318_concrete_check("aci", "ACI 318-19")["spec"]["Aci318Concrete"]["braced"] is False
     assert (spec["deflection_limit"], spec["live_deflection_limit"], spec["beta_dns"]) == (240.0, 360.0, 0.4)
     # Left to the engine: 2.5 in, five years, no width of a point support.
     for omitted in ("axis_distance", "sustained_months", "punching_support_width"):

@@ -482,7 +482,7 @@ def aci318_concrete_check(
     member_role: Optional[str] = None,
     transverse: str = "Tied",
     axis_distance: Optional[float] = None,
-    braced: bool = True,
+    braced: bool = False,
     include_slenderness: bool = True,
     beta_dns: Optional[float] = None,
     deflection_limit: float = 240.0,
@@ -508,10 +508,13 @@ def aci318_concrete_check(
     that.
 
     ``member_role`` is ``"Beam"`` or ``"Column"``; omitted, a member with P_u over
-    0.10·f'c·A_g is a column. ``transverse`` ("Tied" or "Spiral") sets φ and
-    P_n,max of a column. In a first-order solve a slender member of a ``braced``
-    frame gets the moment magnifier of §6.6.4, in rows of its own, with
-    ``beta_dns`` (omitted: 0.6); ``include_slenderness=False`` leaves it out.
+    0.10·f'c·A_g is a column, and so is one in compression that stands upright in a
+    model with self-weight. ``transverse`` ("Tied" or "Spiral") sets φ and P_n,max
+    of a column. The moments of a slender column are magnified (§6.6.4), in rows of
+    their own: in a first-order solve along its buckling length, only in a frame
+    ``braced`` against sway (else a slender one reads NotChecked); in a second-order
+    solve between its own two nodes. ``beta_dns`` is the sustained share of its axial
+    force (omitted: 0.6); ``include_slenderness=False`` leaves the magnifier out.
     ``deflection_limit`` and ``live_deflection_limit`` are the n of L/n on the
     deflection after the nonstructural elements are attached and on the immediate
     live-load deflection; ``sustained_months`` sets ξ (omitted: five years).

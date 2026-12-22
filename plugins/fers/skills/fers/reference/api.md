@@ -239,10 +239,12 @@ for steel in needed["longitudinal"]:
 ```
 
 One check covers the strength combinations (axial force with flexure, shear, the limits on bars,
-stirrups and ties, and in a braced frame the moment magnifier of a slender column) and SLS ones:
-bar spacing for crack control, and the deflections of Table 24.2.2 with the cracked section. Dead
-and live loads are told apart by each case's `action`, the sustained share is its `psi_2`, and the
-SLS combination is yours to add. `f_yk` of the bars is f_y, Grade 60 when omitted. Presets:
+stirrups and ties, the magnified moments of a slender column) and SLS ones: bar spacing for crack
+control, and the deflections of Table 24.2.2 with the cracked section. In a first-order solve a
+slender column needs `braced=True`, which says the frame is braced against sway; without it the
+column reads `NotChecked`, and a second-order solve holds the sway itself. Dead and live loads are
+told apart by each case's `action`, the sustained share is its `psi_2`, and the SLS combination is
+yours to add. `f_yk` of the bars is f_y, Grade 60 when omitted. Presets:
 `concrete_3000psi` to `concrete_8000psi`; any other through
 `Material(..., concrete=ConcreteProperties(fc_prime=...))`. The analysis runs on the uncracked
 section, and the check says so where the code asks for more.
