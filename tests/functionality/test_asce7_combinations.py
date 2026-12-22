@@ -1,11 +1,12 @@
 """ASCE 7-22 load combinations from the load cases' actions."""
 
 import json
+import warnings
 from pathlib import Path
 
 import pytest
 
-from fers_core import FERS
+from fers_core import FERS, NodalLoad, Node
 from fers_core.loads import asce7
 from fers_core.loads.loadcase import LoadCase
 from fers_core.loads.loadcombination import LoadCombination
@@ -63,6 +64,44 @@ def test_live_half_vertical_seismic_and_redundancy():
     assert minus.factors == pytest.approx({1: 0.7, 3: -1.3})
     # 1.6·L where L leads stays 1.6.
     assert next(c for c in combos if "1.6L" in c.name).factors[2] == 1.6
+
+
+def test_snow_beside_an_earthquake():
+    got = {c.name: c.factors for c in asce7.generate([(1, "Dead"), (2, "Live"), (3, "Snow"), (4, "Seismic")])}
+    assert got["LRFD 1.2D + Ev + Eh + L + 0.15S (+Seismic 4, Snow 3)"] == {1: 1.2, 2: 1.0, 4: 1.0, 3: 0.15}
+    # §2.4.5 equation 9; ASCE 7-22 slides of ICC and SEAU print the same.
+    assert got["ASD D + 0.525Ev + 0.525Eh + 0.75L + 0.1S (+Seismic 4, Snow 3)"] == {
+        1: 1.0,
+        2: 0.75,
+        4: 0.525,
+        3: 0.1,
+    }
+
+
+def test_a_loaded_case_without_an_action_is_named():
+    calc = FERS()
+    calc.create_load_case("D", action="Dead")
+    quake = calc.create_load_case("Quake +X")
+    calc.create_load_case("Empty")
+    NodalLoad(Node(0, 0, 0), quake, 1000.0, (1, 0, 0))
+    with pytest.warns(UserWarning, match=r"'Quake \+X'") as caught:
+        made = calc.generate_asce7_combinations()
+    assert made and "Empty" not in str(caught[0].message)
+    quake.action = "Seismic"
+    calc.load_combinations.clear()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert any("Seismic" in c.name for c in calc.generate_asce7_combinations())
+
+
+def test_a_self_weight_case_without_an_action_is_named():
+    calc = FERS()
+    calc.create_load_case("G", self_weight=True)
+    calc.create_load_case("Superimposed", action="Dead")
+    for generate in (calc.generate_asce7_combinations, calc.analysis.generate_asce7_combinations):
+        with pytest.warns(UserWarning, match="'G'") as caught:
+            generate()
+        assert caught[0].filename == __file__
 
 
 def test_inputs_it_cannot_use_are_refused():
