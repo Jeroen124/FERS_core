@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.92
+
+- **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.154.
+  - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
+    stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
+    `action` and `psi_2`. Every result states the steel its forces ask for.
+  - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
+    be marked `braced=True`; else it reads `NotChecked`.
+- **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
+  `MaterialLibrary.concrete_3000psi()` to `concrete_8000psi()`, and `us_bar("#8")` for the diameter of a bar.
+- **The shear force of a quadrilateral plate balances the forces at its nodes** (results change for `qx` and `qy`; the
+  moments, membrane forces and displacements stay). It was read from one of the two splits into triangles that the
+  plate's stiffness is the mean of, and could be out by half of the largest shear in a two-way slab.
+- **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
+  out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
+- **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
+  of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
+  not a corner one.
+- An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+- **Compression in part of a member** is checked for buckling by the EN 1993 and EN 1995 checks, also beside a larger
+  tension in the rest of it (results change; engine 0.2.152). An HEA 120 held at both ends with a load along it that
+  read 0.40 on its tension reads 1.11 on its compression. A tension-only member is no longer checked for buckling.
+
 ## 0.2.91
 
 - **Pins engine 0.2.151** (the concrete check, and plates in a model drawn at an angle; results change):

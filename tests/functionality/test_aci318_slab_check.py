@@ -73,13 +73,15 @@ def test_slab_on_four_supports():
     assert (len(plates), len(nodes)) == (144, 4)
 
     # Two-way shear at a corner: the support's 16 in square stands on the slab's corner, so a
-    # quarter of it carries the slab and the critical section is two sides of 8 + d/2.
-    v_u = 1.4 * 0.1 * 16.0 * 16.0 / 4.0
+    # quarter of it carries the slab and the critical section is two sides of 8 + d/2. The load
+    # inside the section does not cross it.
     rows = _rows(nodes[0])
-    assert rows["V_u"]["value"] == pytest.approx(v_u, rel=1e-6)
     d = 0.5 * ((H - 0.75 - 0.5 * FIVE) + (H - 0.75 - 1.5 * FIVE))
     assert rows["d (22.6.2.1)"]["value"] == pytest.approx(d)
-    b_o = 2.0 * (8.0 + d / 2.0)
+    side = 8.0 + d / 2.0
+    v_u = 1.4 * 0.1 * (16.0 * 16.0 / 4.0 - (side / 12.0) ** 2)
+    assert rows["V_u"]["value"] == pytest.approx(v_u, rel=1e-6)
+    b_o = 2.0 * side
     assert rows["b_o (22.6.4.1)"]["value"] == pytest.approx(b_o)
     shear = rows["Two-way shear (22.6.5, 8.4.4.2)"]
     assert shear["capacity"] == pytest.approx(0.75 * 4.0 * sqrt(4000.0) / 1000.0, rel=1e-6)
