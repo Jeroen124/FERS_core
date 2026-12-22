@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.91
+
+- **Pins engine 0.2.151** (the concrete check, and plates in a model drawn at an angle; results change):
+  - A braced column with small end moments is no longer taken as stocky in a first-order solve. The slenderness limit
+    of EN 1992-1-1 §5.8.3.1 read the end moments however small they were; r_m is now 1.0 while the imperfection moment
+    N_Ed·e_i is the larger part, and counts that moment in both ends above it. A 300 x 300 column over 5 m that read
+    0.50 with ±0.1 kNm at its ends reads 0.97, as it does without them.
+  - A column without a buckling length says so in the result's `message` in a first-order solve, unless `braced=True`:
+    one that holds the frame against sway buckles over more than its own length.
+  - Slabs: the shear of an element in the punching zone of a column or a support is that node's punching check, so a
+    flat slab no longer fails at every support on the peak the mesh gives there. An element beside a column that
+    passes a moment to the slab can still fail in shear.
+  - Two plate surfaces that share an edge stay joined when the model is turned. Where a coordinate on that edge was
+    zero but for rounding, as after a rotation in code, they came apart without a warning: two 4 x 4 m slabs turned a
+    quarter gave 23.1 mm for 13.1. Models typed on a square grid were right.
+  - The punching perimeter at an edge or corner column of a turned slab keeps all its corners. It read too short,
+    which was on the safe side.
+
+## 0.2.90
+
+- **ASCE 7-22 combinations, §2.4.5 equation 9** (allowable stress, snow beside an earthquake) takes 0.1·S, where it
+  took 0.525·S (results change: that combination gets lighter).
+- **`generate_asce7_combinations()` warns** when a load case that carries load, or the self-weight, has no `action`:
+  such a case is in no combination, which nothing said. The warning names the cases.
+- **W24X55 to AISC 360-22** carries the Manual's k_des in its `profile`, so its web is beyond the limit of G2.1(a) at
+  50 ksi, as the Specification's note says: φ_v = 0.90 where it was 1.00 (results change: 10 % less shear strength). Its
+  web also counts as slightly more slender in compression (about 1 % less strength for a short column).
+
 ## 0.2.89
 
 - **Steel members to AISC 360-22, in LRFD or ASD.** `unity_checks.aisc360_steel_check(...)`, and `check_beam(...,

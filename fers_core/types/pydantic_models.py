@@ -2156,7 +2156,7 @@ class Ec2ConcreteSpec(BaseModel):
     )
     braced: bool | None = Field(
         False,
-        description="Whether the structure is braced. Then C = 1.7 − r_m in λ_lim (5.13N) and\nthe equivalent moment M_0e (5.32) apply to a member with end moments\nonly; unbraced, C = 0.7 and the largest moment is taken.",
+        description="Whether the structure is braced. Then C = 1.7 − r_m in λ_lim (5.13N) and\nthe equivalent moment M_0e (5.32) apply to a member with end moments\nonly; unbraced, C = 0.7 and the largest moment is taken. The end moments\nof r_m carry N_Ed·e_i, and r_m is 1 up to M_02 = N_Ed·e_i (§5.8.3.1).\nWithout a buckling length l_0 is the length of the member or its set\nbetween restraints either way (twice that past a free end): a column\nthat holds the frame against sway buckles over more (5.16). While this\nis false and the check adds the second-order moments\n(`include_second_order`, a first-order solve) the result says so.",
     )
     cot_theta: confloat(ge=1.0, le=2.5) | None = Field(
         None,

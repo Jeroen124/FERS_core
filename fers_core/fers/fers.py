@@ -293,7 +293,7 @@ class _AnalysisView:
         )
 
     def generate_asce7_combinations(self, **options):
-        return self._f.generate_asce7_combinations(**options)
+        return self._f.generate_asce7_combinations(**options, _stacklevel=3)
 
     def create_imperfection_case(self, load_combinations):
         return self._f.create_imperfection_case(load_combinations)
@@ -1027,17 +1027,26 @@ class FERS:
         live_half=False,
         sds=0.0,
         rho=1.0,
+        _stacklevel=2,
     ):
         """Add the ASCE 7-22 combinations of this model's load cases and return them.
 
         Each load case's ``action`` decides where it goes; a case without one is
-        left out. ``strength`` adds the §2.3 (LRFD) combinations as ULS,
-        ``allowable`` the §2.4 (ASD) ones as ULS with design basis AllowableStress.
+        left out, with a warning if it carries load. ``strength`` adds the §2.3 (LRFD)
+        combinations as ULS, ``allowable`` the §2.4 (ASD) ones as ULS with design basis
+        AllowableStress.
         ``live_half`` takes the 0.5·L exception of §2.3.1, ``sds`` (S_DS) gives
         E_v = 0.2·S_DS·D and ``rho`` is the redundancy factor on Q_E.
         """
         from fers_core.loads import asce7
 
+        options = self.settings.analysis_options
+        self_weight_id = options.self_weight_load_case_id if options.enable_self_weight else None
+        left_out = [
+            f"'{lc.name}' (id {lc.id})"
+            for lc in self.load_cases
+            if lc.action is None and (lc.has_loads() or lc.id == self_weight_id)
+        ]
         by_id = {lc.id: lc for lc in self.load_cases}
         made = []
         for combo in asce7.generate(
@@ -1055,6 +1064,12 @@ class FERS:
                     limit_state="ULS",
                     design_basis=combo.design_basis,
                 )
+            )
+        if left_out:
+            warnings.warn(
+                f"No ASCE 7 combination has load case {', '.join(left_out)}: it has no action. "
+                f"Set LoadCase.action to one of {', '.join(asce7.ACTION_TYPES)}.",
+                stacklevel=_stacklevel,
             )
         return made
 

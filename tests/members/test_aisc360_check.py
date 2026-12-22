@@ -3,7 +3,19 @@ presets and catalogue sections in US units."""
 
 import pytest
 
-from fers_core import Material, MaterialLibrary, Section
+from fers_core import (
+    FERS,
+    AnalysisOrder,
+    Material,
+    MaterialLibrary,
+    Member,
+    MemberSet,
+    NodalLoad,
+    NodalSupport,
+    Node,
+    Section,
+)
+from fers_core.sections import aisc, british_steel
 from fers_core.unity_checks import aisc360_steel_check
 
 
@@ -58,6 +70,51 @@ def test_w18x50_in_inches_carries_its_profile():
     assert not s.si_library and s.curve_length_unit == "in"
     again = Section.from_dict(s.to_dict(), {steel.id: steel}, {})
     assert again.profile == p
+
+
+def test_webs_beyond_g21a_at_50_ksi_are_the_specifications_eight():
+    """The note to G2.1(a): every current W and HP shape has h/t_w ≤ 2.24·√(E/F_y) at
+    50 ksi (φ_v = 1.00) but these eight."""
+    beyond = set()
+    for source in (british_steel, aisc):
+        for family in ("W", "HP"):
+            for name in source.FAMILIES[family][0]:
+                d = source.dimensions(name)
+                k_des = aisc.k_des(name) or d["t_f"] + d["r"]
+                if (d["h"] - 2 * k_des) / d["t_w"] > 2.24 * (29_000 / 50) ** 0.5:
+                    beyond.add(name)
+    assert beyond == {
+        "W44X230",
+        "W40X149",
+        "W36X135",
+        "W33X118",
+        "W30X90",
+        "W24X55",
+        "W16X26",
+        "W12X14",
+    }
+
+
+def test_w24x55_in_shear_takes_phi_090():
+    section = Section.from_name("W24X55", MaterialLibrary.A992())
+    assert section.profile["k_des"] == pytest.approx(1.01 * 0.0254)
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    fixed, free = Node(0, 0, 0, nodal_support=NodalSupport()), Node(0.5, 0, 0)
+    model.add_member_set(MemberSet([Member(fixed, free, section)]))
+    case = model.create_load_case("D", action="Dead")
+    NodalLoad(free, case, 1_115e3, (0, -1, 0))
+    model.create_load_combination("1.0D", {case: 1.0}, limit_state="ULS")
+    model.add_unity_check(
+        aisc360_steel_check(
+            "shear", "AISC 360-22", stability_method="EffectiveLength", braced_frame=True, include_ltb=False
+        )
+    )
+    model.run_analysis()
+    trace = model.unity_check_results()[0]["per_entity"][0]["trace"]
+    shear = [row for row in trace if "shear" in row["label"].lower()]
+    # φ_v·V_n = 0.90·0.6·F_y·d·t_w = 1,115 kN; with φ_v = 1.00 it read 0.90.
+    assert max(row["value"] for row in shear) == pytest.approx(1.0, abs=2e-3)
 
 
 def test_aisc_tubes_leave_the_corner_radius_to_the_check():

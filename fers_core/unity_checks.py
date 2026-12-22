@@ -345,6 +345,13 @@ def ec2_concrete_check(
     (each case's ``psi_2``). Every result states the reinforcement the forces ask
     for; a section without bars reads NotChecked with that.
 
+    A column's l_0 is the length of its member set, as if both ends were held
+    sideways. One that holds the frame against sway buckles over more: give its
+    set ``buckling_length_y``/``_z``. In a first-order solve the result's message
+    says when none is given, unless ``braced`` is True. In a second-order solve,
+    the default of ``AnalysisOptions``, the check adds neither an imperfection nor
+    a second-order moment: the model must carry the imperfections.
+
     The partial factors and ``alpha_cc``, ``alpha_ct`` default to the recommended
     values: set them for a National Annex (the UK takes ``alpha_cc=0.85``).
     ``member_role`` is ``"Beam"`` or ``"Column"`` for the limits of section 9;

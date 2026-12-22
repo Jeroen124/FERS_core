@@ -99,8 +99,9 @@ same check and the bars on its plate surface (`PlateReinforcement`). A check dec
 or `fail`. Undecided means it evaluated nothing, left members out, or a combination did not
 solve: the reasons name which, and the note says the check is open.
 
-An EC3 check takes each member set's length as its buckling length unless you set
-`effective_length_factor_y`/`_z`. Write the buckling lengths it used in the note.
+An EC3 check, and an EC2 check of a column, takes each member set's length as its buckling length
+unless you set `buckling_length_y`/`_z` or `effective_length_factor_y`/`_z` on the set. Write the
+buckling lengths it used in the note.
 
 ## 9. Calculation note
 

@@ -41,7 +41,8 @@ print(f"AISC 360-22 (LRFD) {aisc['max_utilization']:.2f}")
 `design_method="ASD"` takes the load at 1.0 against R_n/Ω. A model of your own gets the
 check with `unity_checks.aisc360_steel_check(...)`, and its combinations from each load
 case's `action` with `model.generate_asce7_combinations()`: the §2.3 (LRFD) set, and the
-§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads.
+§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads. A case
+that carries load without an `action` is in no combination: the call warns and names it.
 Library sections carry the plate thicknesses (`profile`) the check classifies from;
 `Section.from_name("W18X50", steel, length_unit="in")` and
 `MaterialLibrary.A992().in_units("ksi", "lb/ft3")` give them in US units.
@@ -123,6 +124,12 @@ One check covers ULS combinations (bending with axial force, shear, the slendern
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
 under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
 section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
+A column's l_0 is the length of its member set, as if both ends were held sideways. One that holds
+the frame against sway buckles over more: give its set `buckling_length_y`/`_z`
+(`effective_length_factor_y`/`_z` multiplies the length of each member in the set). In a first-order
+solve the result's `message` says when neither is given, unless `braced=True`. In a second-order
+solve, the default, the check adds no imperfection and no second-order moment: put the
+imperfections in the model.
 Every result states the reinforcement the forces ask for, and a section without bars reads
 `NotChecked` with that. The analysis runs on the uncracked concrete section. National Annex
 values are arguments (`alpha_cc`, `gamma_c`, `gamma_s`). Presets: `concrete_C20_25` to

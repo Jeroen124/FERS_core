@@ -635,7 +635,11 @@ def _build_tabulated(source, family: str, name: str, material: Material) -> Sect
             name=name, material=material, diameter=d["d"], thickness=d["t"], fabrication="cold_formed"
         )
     factory = Section.create_u_section if family == "PFC" else Section.create_ipe_section
-    return factory(name=name, material=material, h=d["h"], b=d["b"], t_w=d["t_w"], t_f=d["t_f"], r=d["r"])
+    section = factory(name=name, material=material, h=d["h"], b=d["b"], t_w=d["t_w"], t_f=d["t_f"], r=d["r"])
+    k_des = aisc.k_des(name)
+    if k_des is not None:
+        section.profile["k_des"] = k_des
+    return section
 
 
 def _published_shear_areas(source, family: str, name: str, area: float) -> dict:
