@@ -103,8 +103,8 @@ class MaterialLibrary:
 
     @staticmethod
     def A500_GrC_round() -> Material:
-        """ASTM A500 Grade C, round HSS: F_y = 46 ksi, F_u = 62 ksi."""
-        return _astm("A500 Gr C round", 46.0, 62.0)
+        """ASTM A500 Grade C, round HSS: F_y = 50 ksi (46 ksi before A500-21), F_u = 62 ksi."""
+        return _astm("A500 Gr C round", 50.0, 62.0)
 
     @staticmethod
     def A53_GrB() -> Material:

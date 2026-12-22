@@ -1,31 +1,64 @@
 # Changelog
 
-## 0.2.93
+## 0.2.95
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
-  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.154.
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.159.
   - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
     stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
     `action` and `psi_2`. Every result states the steel its forces ask for.
   - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
     be marked `braced=True`; else it reads `NotChecked`.
-  - A slab with one or two elements from support to support reads `NotChecked`: their centres show none or half of the
-    largest moment.
+  - The moments of a slab are followed over each element, so that a strip reads right on a coarse mesh too. What a mesh
+    cannot show reads `NotChecked`: one element between two supports that take a moment, or two from column to column.
+  - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
+    cracking it, nor for what Poisson's ratio brings across the span.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
   `MaterialLibrary.concrete_3000psi()` to `concrete_8000psi()`, and `us_bar("#8")` for the diameter of a bar.
-- **The shear force of a quadrilateral plate balances the forces at its nodes** (results change for `qx` and `qy`; the
-  moments, membrane forces and displacements stay). It was read from one of the two splits into triangles that the
-  plate's stiffness is the mean of, and could be out by half of the largest shear in a two-way slab.
+- **The AISC 360-22 check under the Direct Analysis Method** (results change). Over α·P_r/P_ns = 0.5 the magnifier B1
+  takes the stiffness 0.8·τ_b·EI; it took 0.8·EI, by which a stocky beam-column could read up to 2 % too low. P_ns of a
+  section with slender parts is that of its effective area. Slender flanges about the weak axis hold 1.4 % more
+  (F6-4 of the 2022 edition).
+- **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
 - **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
   out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
 - **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
-- **A seismic mass source off the gravity direction is refused** (engine 0.2.153). It lost its mass without a word: the
-  mass of a source is the part of its load along `gravity_direction`, −Y where the model gives none, so a model drawn
-  with Z up gave its loads no mass. Two warnings name a source of which only a part, or nothing, counts. No number
-  changes.
+
+## 0.2.94
+
+- **Pins engine 0.2.157** (the steel check; results change for slender sections):
+  - The check to EN 1993-1-1 works out the cross-section class itself, for each load combination, from the plate sizes
+    in `Section.profile`. It took class 1 for every section with plastic moduli, so a slender section was checked on
+    its full area. An SHS 400 x 400 x 6 in S355 as a 3 m strut under 2,850 kN reads 1.39, where it read 0.88.
+  - Class 3 takes the elastic moduli, class 4 the effective area and moduli to EN 1993-1-5. A round tube of class 4
+    reads `NotChecked` with the reason, and the check as a whole no longer passes on the other members.
+  - A `section_class` you give goes first, as before. An angle, a channel or a section made from bare numbers has no
+    plate sizes: class 1 is assumed for it, and the message says so.
+  - The message names the class, the part of the section that sets it and where it came from.
+
+## 0.2.93
+
+- **Pins engine 0.2.154** (plates, and the concrete check of slabs; results change), and with it 0.2.153:
+  - A Mindlin plate, which `Auto` is, no longer favours one corner of each element. A square slab on its four edges was
+    sheared most in one corner, and a thin plate on a coarse mesh came out far too stiff: a square 100 times as wide as
+    it is thick deflected 32 % of what it should on 8 x 8 quads, and deflects 72 % now. On fine meshes the numbers move
+    a little. Kirchhoff plates and membranes keep theirs.
+  - An ordinary floor slab no longer fails in shear. 6 x 6 m of 200 mm on four held edges under 12.6 kN/m² read 0.92 to
+    2.14 where a hand calculation gives 0.29, and reads 0.23 to 0.30. An element beside a wall, a beam or a row of held
+    nodes counts its shear toward them, and along them only what bends the slab that way: the rest is where its twist
+    closes. A light bar, a kerb or a stair's riser is no such support, and there all of the shear counts.
+  - A slab of two elements each way reads `NotChecked` where it does not fail: such a mesh cannot show its shear.
+  - The slab check says when the moment at a wall or a fixed edge asks for more than the one at the element's centre,
+    which it reads, and whether the check would fail with it. The verdict does not change.
+  - A steel or timber column without a buckling length says so in the result's `message` in a first-order solve, as a
+    concrete one does: a column that holds the frame against sway buckles over more than its own length.
+  - A seismic mass source whose load has no part along `gravity_direction` is refused, and one with less than half of
+    it there is warned of. The mass was lost without a word, as in a model drawn with Z up that gives no direction.
+- **The skill's slab example** reads the bars from the worst plate element. The governing result can be a node's
+  punching, which asks for none, and the example stopped with an error there.
 
 ## 0.2.92
 

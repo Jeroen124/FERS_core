@@ -231,7 +231,12 @@ def ec3_steel_check(
     thresholds: Optional[List[float]] = None,
     description: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """A built-in EN 1993-1-1 steel member check (§6.2 + §6.3)."""
+    """A built-in EN 1993-1-1 steel member check (§6.2 + §6.3).
+
+    The cross-section class is the one in `Section.ec3`, else it is worked out from
+    `Section.profile` for the forces of each combination. With neither, class 1 is assumed.
+    The result's `message` names the class and which of the three it is.
+    """
     spec: Dict[str, Any] = {
         "gamma_m0": gamma_m0,
         "gamma_m1": gamma_m1,
@@ -525,11 +530,14 @@ def aci318_concrete_check(
     On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
     ``plate_elements([...])``) the bars are the plate's (``PlateReinforcement``):
     flexure with the twisting moment in it, one-way shear, the least steel and the
-    bar spacing. The moments are those at the centres of the elements: a slab with
-    one or two from support to support reads NotChecked. After the plates comes one
-    result per node where a column or a point support carries the slab: two-way
-    shear with the moment the column passes (§22.6, §8.4.4.2), the bars over it, and
-    one-way shear across the slab. A point support needs
+    bar spacing. The moments are followed over each element, so that a strip reads
+    right on a coarse mesh; what a mesh cannot show, one element between two
+    supports that take a moment or two from column to column, reads NotChecked.
+    ``one_way_span`` on the reinforcement asks no bars for a face that only the
+    slab's twist stretches, nor for Poisson's share across the span. After the
+    plates comes one result per node where a column or a point support carries the
+    slab: two-way shear with the moment the column passes (§22.6, §8.4.4.2), the
+    bars over it, and one-way shear across the slab. A point support needs
     ``punching_support_width``, the side of the area it carries the slab on.
     """
     if member_role is not None and member_role not in MEMBER_ROLES:
