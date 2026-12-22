@@ -113,6 +113,9 @@ def _tabulated_extras(name: str) -> dict:
             extra["c_y"] = p["Cy"]
         if "non_astm" in p:
             extra.update(family=british_steel.family_of(name), non_astm_weight=p["non_astm"])
+        k_des = aisc.k_des(name)
+        if k_des is not None:
+            extra["k_des"] = k_des
     extra["mass"] = p["mass"]
     if "w_lbft" in p:
         extra.update(w_lbft=p["w_lbft"], metric_designation=p["metric_designation"])

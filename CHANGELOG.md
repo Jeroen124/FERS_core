@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.90
+
+- **ASCE 7-22 combinations, §2.4.5 equation 9** (allowable stress, snow beside an earthquake) takes 0.1·S, where it
+  took 0.525·S (results change: that combination gets lighter).
+- **`generate_asce7_combinations()` warns** when a load case that carries load, or the self-weight, has no `action`:
+  such a case is in no combination, which nothing said. The warning names the cases.
+- **W24X55 to AISC 360-22** carries the Manual's k_des in its `profile`, so its web is beyond the limit of G2.1(a) at
+  50 ksi, as the Specification's note says: φ_v = 0.90 where it was 1.00 (results change: 10 % less shear strength). Its
+  web also counts as slightly more slender in compression (about 1 % less strength for a short column).
+
 ## 0.2.89
 
 - **Steel members to AISC 360-22, in LRFD or ASD.** `unity_checks.aisc360_steel_check(...)`, and `check_beam(...,

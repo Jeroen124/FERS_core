@@ -41,7 +41,8 @@ print(f"AISC 360-22 (LRFD) {aisc['max_utilization']:.2f}")
 `design_method="ASD"` takes the load at 1.0 against R_n/Ω. A model of your own gets the
 check with `unity_checks.aisc360_steel_check(...)`, and its combinations from each load
 case's `action` with `model.generate_asce7_combinations()`: the §2.3 (LRFD) set, and the
-§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads.
+§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads. A case
+that carries load without an `action` is in no combination: the call warns and names it.
 Library sections carry the plate thicknesses (`profile`) the check classifies from;
 `Section.from_name("W18X50", steel, length_unit="in")` and
 `MaterialLibrary.A992().in_units("ksi", "lb/ft3")` give them in US units.
