@@ -85,7 +85,8 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
 
 ## Conventions that change answers
 
-- Units are SI throughout: m, N, Pa, kg. A load of 10 kN/m is `10_000.0`.
+- Units are SI (m, N, Pa, kg) unless the model's `unit_settings` say otherwise. In SI a
+  load of 10 kN/m is `10_000.0`.
 - Global Y is up; gravity acts along -Y.
 - A section's `i_z` is its strong axis: Eurocode tables' I_y is FERS `i_z`.
 - A member result's `start_node_forces`, `end_node_forces`, `maximums` and `minimums` are
@@ -100,7 +101,7 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   `rotation_angle=90` to bend about its strong axis in that plane; at 0 it bends about
   its weak axis.
 - `NodalSupport()` is fixed in every direction; `"Free"` releases a direction; a number is
-  a spring stiffness (N/m, or N·m/rad for rotations).
+  a spring stiffness in the model's units (SI: N/m, or N·m/rad for rotations).
 - A load's `direction` multiplies its magnitude: give a unit vector.
 - A combination needs `limit_state` ("ULS", "SLS"): a check scoped to a limit state
   selects only combinations that carry it. An ASCE 7 §2.4 (ASD) combination also carries
