@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.92
+
+- **Pins engine 0.2.152** (the steel and the timber member check; results change for some members):
+  - A member in tension over one part and in compression over the rest is checked for buckling on that compression,
+    also where the tension is the larger. The checks to EN 1993-1-1 and EN 1995-1-1 read one axial force per member,
+    the largest of either sign. An HEA 120 in S235 over 5 m with 240 kN of tension and 160 kN of compression read 0.40
+    on the tension; its compression is 1.11 times the buckling resistance, and that is what it reads now.
+  - The timber check gives such a member its tension rows and its compression rows.
+  - A tension-only member or a cable is no longer checked for buckling, in the AISC check too: its own weight leaves a
+    trace of compression near its lower end, and a long rod could fail on that.
+  - A member whose axial force keeps one sign reads as before.
+
 ## 0.2.91
 
 - **Pins engine 0.2.151** (the concrete check, and plates in a model drawn at an angle; results change):
