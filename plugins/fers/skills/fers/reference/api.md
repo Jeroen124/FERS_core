@@ -259,8 +259,11 @@ On plates (`applies_to=plate_surfaces([...])`, bars as in the slab example above
 gives flexure, one-way shear, the least steel and bar spacing per element, and one result per node
 where a column or a point support carries the slab: two-way shear with the moment the column
 passes (§22.6), the bars over it, and one-way shear across the slab. A point support needs
-`punching_support_width`. Not checked, and said in the result: shear reinforcement of a slab, its
-deflection and least thickness, T-beams, torsion past the threshold, and seismic detailing.
+`punching_support_width`, and a surface its `local_x_direction`, the way its x bars run. Mesh two
+or more elements between walls and six or more from column to column: a slab whose mesh cannot show
+how it bends reads `NotChecked`. Not checked, and said in the result: shear reinforcement of a
+slab, its deflection and least thickness, T-beams, torsion past the threshold, and seismic
+detailing.
 
 ## A portal frame built by hand
 
