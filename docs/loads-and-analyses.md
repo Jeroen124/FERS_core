@@ -87,6 +87,13 @@ x = model.resultsbundle.seismic["modal_response_spectrum"]["per_direction"][0]
 print(f"{x['participating_mass_ratio']:.0%} of the mass, base shear {x['base_shear'] / 1000:.1f} kN")
 ```
 
+Without `directions` the solver shakes the model along its two horizontal axes, X
+and Z with Y up. It refuses that, and says what to give, where `gravity_direction`
+is left at −Y and neither the mass sources nor the supports show that Y is up. For
+a building of three storeys or more give `storeys`: the lateral-force method then
+takes 15 % off the base shear where the period allows it (λ = 0.85, EN 1998-1
+§4.3.3.2.2), and without it says that it did not.
+
 `mass_sources=[(load_case, psi)]` turns gravity load cases into seismic mass
 (ψE = 1.0 for permanent loads). The self-weight the solver puts in a case is left
 out of it here while `include_structural_mass` is on, because the structural mass

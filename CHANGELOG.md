@@ -1,16 +1,18 @@
 # Changelog
 
-## 0.2.95
+## 0.2.98
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
-  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.159.
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.161.
   - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
     stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
     `action` and `psi_2`. Every result states the steel its forces ask for.
   - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
     be marked `braced=True`; else it reads `NotChecked`.
   - The moments of a slab are followed over each element, so that a strip reads right on a coarse mesh too. What a mesh
-    cannot show reads `NotChecked`: one element between two supports that take a moment, or two from column to column.
+    cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
+    longer or wider than a quarter of the shorter span.
+  - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile.
   - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
     cracking it, nor for what Poisson's ratio brings across the span.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
@@ -24,8 +26,47 @@
   out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
 - **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
-  not a corner one.
+  not a corner one; and coordinates rounded to three decimals no longer move a result.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
+## 0.2.97
+
+- **Pins engine 0.2.160** (the concrete check of slabs; results change):
+  - An element beside a support that is wider than twice the effective depth read its shear too far from the support, so a
+    coarse mesh could pass a slab that fails. It is now read at its centre and at d from the support with all of the load
+    between: it fails by the first, passes by the second, and between the two it is `NotChecked`. The message then says how
+    wide the elements may be. A cover of 3 x 3 m and 400 mm that carries 1.12 of its shear resistance passed at 0.90 on
+    three elements a side.
+  - A light partition, or a small force on a node near a support, no longer makes a floor fail in shear. A floor of 6 x 6 m
+    and 200 mm under 20 kN/m² with a partition of 3 kN/m read up to 1.41, and reads 0.39 to 0.43.
+  - A floor drawn as a surface on held nodes no longer fails in its corners with a mesh of triangles.
+- **With it engine 0.2.159** (automatic meshes of plate surfaces; results change where the old mesh was off):
+  - Surfaces of one `mesh_group_id` keep to their `target_size`. The mesh along shared edges could grow until it was
+    many times finer than asked, or stop with "Plate element triangle is degenerate": nine bays of 5.7 x 6.1 m at
+    0.75 m got 31,202 nodes and get 907. The coarser mesh that was asked for deflects a little less; give a smaller
+    `target_size` for the old accuracy.
+  - Walls and slabs drawn as one group no longer read too high in the concrete shear check: 6 x 6 m of 200 mm on four
+    walls under 12.6 kN/m² read 1.12 to 1.21 before and 0.30 to 0.35 now. By hand it is 0.29.
+  - A model turned in plan gets the same mesh, and so the same results, as the model drawn square.
+  - A wall with a door from the floor and a triangular surface are refined to the target size. A surface with nodes
+    along a slanted edge solves, and an opening on a sloped edge no longer stops the engine.
+
+## 0.2.95
+
+- **Pins engine 0.2.158** (the seismic analysis; results change):
+  - Without `directions` a model is shaken along its two horizontal axes, X and Z with Y up. It was X and Y, so along
+    the vertical and never along Z. A plane model that is held out of its plane is shaken in it alone. Where
+    `gravity_direction` is left at −Y and neither the mass sources nor the supports show that Y is up, the solver
+    refuses and says what to give. It also refuses where Z would be shaken with another spectrum than the other axis.
+  - The lateral-force method takes 15 % off the base shear (λ = 0.85) only for a building that says it has three
+    storeys or more. It took that from three different node heights on: a frame of one storey with a node halfway a post
+    read 144.5 kN for 170.0, one of two storeys 257.9 for 303.5. A taller building reads 18 % more until it gives its
+    storeys, and the result says so.
+  - New warnings: the vertical shaken on a horizontal spectrum, a horizontal axis that is not shaken, a spectrum that is
+    not read, storey heights along a `gravity_direction` that looks forgotten, and mass sources with loads that point
+    up. A negative ψ is refused.
+- **`SeismicAnalysisSettings(storeys=...)`**, the number of storeys the lateral-force method asks for. The texts of the
+  spectra and of `directions` say what the solver does with them.
 
 ## 0.2.94
 
