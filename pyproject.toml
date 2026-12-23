@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "FERS"
-version          = "0.2.101"
+version          = "0.2.102"
 description = "Structural analysis (FEM) in Python: 3D frames, trusses and plates; second-order P-Delta, modal, buckling and seismic; Eurocode 3 and AISC 360 steel checks. JSON command line, MCP server and Claude skill for AI agents. Solves locally."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -58,7 +58,7 @@ dependencies = [
     "numpy>=2.1.0",
     "ujson>=5.10.0",
     "pydantic>=2.10.0",
-    "fers_calculations==0.2.162",
+    "fers_calculations==0.2.163",
 ]
 
 # Everything else is an extra, so `pip install FERS` stays small enough for an
