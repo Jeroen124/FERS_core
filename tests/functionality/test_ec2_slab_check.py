@@ -8,6 +8,7 @@ from fers_core import (
     FERS,
     AnalysisOrder,
     MaterialLibrary,
+    NodalLoad,
     NodalSupport,
     Node,
     PlateElement,
@@ -229,34 +230,92 @@ def test_a_slab_without_bars_reads_what_it_needs():
     assert all(_rows(n)["V_Ed"]["value"] == pytest.approx(15.3e3 * 36 / 4, rel=1e-6) for n in nodes)
 
 
-def test_an_ordinary_floor_passes_in_shear():
-    # 6 x 6 m and 200 mm thick on four held edges: 0.338·q·a by thin-plate theory, 0.29 of v_Rd,c.
-    n, q = 12, 12_600.0
+def _floor(n, size, thickness, q, bar, cover=0.025, forces=()):
+    """A square slab of n x n elements on four held edges, with forces on some of its nodes."""
     c30 = MaterialLibrary.concrete_C30_37()
     model = FERS()
     model.settings.analysis_options.order = AnalysisOrder.LINEAR
     held = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
     grid = [
         [
-            Node(6.0 * i / n, 6.0 * j / n, 0.0, nodal_support=held if {i, j} & {0, n} else None)
+            Node(size * i / n, size * j / n, 0.0, nodal_support=held if {i, j} & {0, n} else None)
             for i in range(n + 1)
         ]
         for j in range(n + 1)
     ]
-    face = {"x": (0.010, 0.15), "y": (0.010, 0.15)}
-    bars = PlateReinforcement.from_cover(0.025, z_negative=face, z_positive=face)
+    face = {"x": bar, "y": bar}
+    bars = PlateReinforcement.from_cover(cover, z_negative=face, z_positive=face)
     case = model.create_load_case("q")
     for j in range(n):
         for i in range(n):
             corners = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
-            plate = PlateElement(corners, c30, 0.2, local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars)
+            plate = PlateElement(
+                corners, c30, thickness, local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars
+            )
             model.add_plate(plate)
             PlatePressure(case, q, plate_element_id=plate.id)
+    for i, j, force in forces:
+        NodalLoad(grid[j][i], case, force, (0, 0, -1))
     model.create_load_combination("ULS", {case: 1.0}, limit_state="ULS")
     model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=all_plates()))
     model.run_analysis()
     (check,) = model.unity_check_results()
+    rows = [_rows(e)["Shear (6.2.2)"] for e in check["per_entity"] if "Shear (6.2.2)" in _rows(e)]
+    return check, max(row["demand"] for row in rows)
+
+
+def test_an_ordinary_floor_passes_in_shear():
+    # 6 x 6 m and 200 mm thick on four held edges: 0.338·q·a by thin-plate theory, 0.29 of v_Rd,c.
+    n, q, bar = 12, 12_600.0, (0.010, 0.15)
+    check, shear = _floor(n, 6.0, 0.2, q, bar)
     assert check["status"].value == "Green"
-    read = [_rows(e)["Shear (6.2.2)"]["demand"] for e in check["per_entity"] if "Shear (6.2.2)" in _rows(e)]
-    # Beside the edges an element reads its shear at its centre, 0.25 m in.
-    assert 0.75 < max(read) / (0.338 * q * 6.0) < 1.0
+    assert 0.75 < shear / (0.338 * q * 6.0) < 1.0
+
+    # A partition of 3 kN/m at 1 m from a side adds the shear it brings and no more.
+    partition = [(i, 2, 1500.0) for i in range(1, n)]
+    check, with_it = _floor(n, 6.0, 0.2, q, bar, forces=partition)
+    assert check["status"].value == "Green"
+    assert with_it / shear < 1.15
+
+
+def test_wide_elements_leave_the_shear_of_a_thick_cover_open():
+    # 3 x 3 m and 400 mm thick under 350 kN/m²: 1.12 of v_Rd,c at d from the edges. Elements of
+    # 1.0 m read it 0.5 m from them, and those of 0.375 m nearer than d.
+    bar = (0.020, 0.10)
+    coarse, _ = _floor(3, 3.0, 0.4, 350e3, bar)
+    assert coarse["status"].value == "NotChecked"
+    messages = [e["message"] or "" for e in coarse["per_entity"]]
+    assert any("give the slab elements no wider than" in m for m in messages)
+    fine, _ = _floor(8, 3.0, 0.4, 350e3, bar)
+    assert fine["status"].value == "Red"
+
+
+def test_a_slab_and_its_walls_drawn_as_one_mesh_group():
+    # Engines before 0.2.159 put elements of a few millimetres along the edges, or stopped on them.
+    c30 = MaterialLibrary.concrete_C30_37()
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    square = ((0, 0), (6, 0), (6, 6), (0, 6))
+    top = [Node(x, y, 0.0) for x, y in square]
+    foot = [Node(x, y, -3.0, nodal_support=NodalSupport()) for x, y in square]
+    face = {"x": (0.010, 0.15), "y": (0.010, 0.15)}
+    bars = PlateReinforcement.from_cover(0.025, z_negative=face, z_positive=face)
+    rings = [top] + [[foot[k], foot[(k + 1) % 4], top[(k + 1) % 4], top[k]] for k in range(4)]
+    slab, *_ = surfaces = [
+        PlateSurface(
+            ring, c30, 0.2, mesh=PlateMeshSettings(target_size=0.25), mesh_group_id=1, reinforcement=bars
+        )
+        for ring in rings
+    ]
+    for surface in surfaces:
+        model.add_plate_surface(surface)
+    case = model.create_load_case("q")
+    PlatePressure(case, 12_600.0, surface_id=slab.id)
+    model.create_load_combination("ULS", {case: 1.0}, limit_state="ULS")
+    model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=plate_surfaces([slab.id])))
+    model.run_analysis()
+    (check,) = model.unity_check_results()
+    shear = [r["Shear (6.2.2)"] for r in map(_rows, check["per_entity"]) if "Shear (6.2.2)" in r]
+    # By hand 0.29. Triangles of 0.25 m a side: 1,330 at the least.
+    assert 0.25 < max(r["demand"] / r["capacity"] for r in shear) < 0.4
+    assert len(check["per_entity"]) < 2500
