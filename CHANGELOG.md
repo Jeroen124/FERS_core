@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.98
+
+- The Claude plugin's README no longer tells users to add the local MCP server: the plugin does not declare it, and the
+  Claude directory refuses a plugin that points to a server it does not declare. The hosted connector and
+  `pip install FERS` stay as they were. Results do not change.
+
 ## 0.2.97
 
 - **Pins engine 0.2.160** (the concrete check of slabs; results change):

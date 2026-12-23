@@ -36,15 +36,12 @@ In Claude Code:
 - For numbers inside the chat, the skill runs `pip install FERS`, which downloads
   the SDK and engine from PyPI and solves on your machine, with nothing sent to
   FERS.
-- To solve inside the chat through MCP instead, add the local server yourself:
-  `claude mcp add fers-local -- npx -y @ferscloud/fers-mcp` (Node.js 18 or newer).
-  It solves on your machine and sends the model nowhere.
 
 ## Licence
 
 The plugin's files are under the BSD 3-Clause License (`LICENSE`). The engine
-behind the connector, the local server and the SDK is free for non-commercial use, up to 100 members
-per model; commercial use needs a FERS Cloud Pro plan
+behind the connector and the SDK is free for non-commercial use, up to 100
+members per model; commercial use needs a FERS Cloud Pro plan
 (https://ferscloud.com/pricing).
 
 More: https://ferscloud.com/mcp
