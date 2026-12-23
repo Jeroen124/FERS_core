@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.95
+
+- **Pins engine 0.2.158** (the seismic analysis; results change):
+  - Without `directions` a model is shaken along its two horizontal axes, X and Z with Y up. It was X and Y, so along
+    the vertical and never along Z. A plane model that is held out of its plane is shaken in it alone. Where
+    `gravity_direction` is left at −Y and neither the mass sources nor the supports show that Y is up, the solver
+    refuses and says what to give. It also refuses where Z would be shaken with another spectrum than the other axis.
+  - The lateral-force method takes 15 % off the base shear (λ = 0.85) only for a building that says it has three
+    storeys or more. It took that from three different node heights on: a frame of one storey with a node halfway a post
+    read 144.5 kN for 170.0, one of two storeys 257.9 for 303.5. A taller building reads 18 % more until it gives its
+    storeys, and the result says so.
+  - New warnings: the vertical shaken on a horizontal spectrum, a horizontal axis that is not shaken, a spectrum that is
+    not read, storey heights along a `gravity_direction` that looks forgotten, and mass sources with loads that point
+    up. A negative ψ is refused.
+- **`SeismicAnalysisSettings(storeys=...)`**, the number of storeys the lateral-force method asks for. The texts of the
+  spectra and of `directions` say what the solver does with them.
+
 ## 0.2.94
 
 - **Pins engine 0.2.157** (the steel check; results change for slender sections):

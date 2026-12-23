@@ -539,6 +539,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         method="BOTH",
         num_modes=4,
         directions=["X", "Y", "Z"],
+        storeys=4,
         modal_combination="SRSS",
         directional_combination="PERCENT30",
         damping=0.03,
@@ -922,6 +923,7 @@ def test_seismic_and_report_options_survive():
     assert seismic.method == "BOTH"
     assert seismic.spectrum_z == {"CustomPoints": {"points": [[0.0, 2.0], [0.5, 5.0], [2.0, 1.0]]}}
     assert seismic.mass_sources == [{"load_case_id": reloaded.load_cases[1].id, "psi": 0.3}]
+    assert seismic.storeys == 4
     options = reloaded.settings.analysis_options
     assert options.include_report_html is True
     assert options.render_unity_reports is True
