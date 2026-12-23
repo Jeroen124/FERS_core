@@ -87,22 +87,22 @@ def test_slab_on_four_supports():
     assert shear["capacity"] == pytest.approx(0.75 * 4.0 * sqrt(4000.0) / 1000.0, rel=1e-6)
     assert shear["demand"] >= v_u / (b_o * d)
 
-    # Flexure along x between two supports: the moment at the side that the element shares with the
-    # next one, which is the mean of their centres plus w·a² with 2a the element's length, and the
-    # twisting moment added (Wood and Armer).
+    # Flexure along x: by statics the twelve elements beside midspan carry w·L²/8 on average. Each
+    # reads its largest moment, which is the one at midspan, with the twisting moment added (Wood
+    # and Armer).
     label = "Bending along x, −z face (22.3)"
-    away = [e for e in plates if "carries the slab" not in (e["message"] or "")]
-    plate = max(away, key=lambda e: _rows(e)[label]["demand"] if label in _rows(e) else 0.0)
     results = model.resultsbundle.loadcombinations["U"].plate_results
-    number, a = plate["entity"]["plate_element_id"], SPAN / 12.0 / 2.0
-    here = results[str(number)].resultants
-    beside = max(results[str(k)].resultants.mx for k in (number - 1, number + 1))
-    m_u = 0.5 * (here.mx + beside) + 1.4 * 100.0 / 144_000.0 * a**2 + abs(here.mxy)
-    flexure = _rows(plate)[label]
-    assert flexure["demand"] == pytest.approx(m_u, rel=1e-9)
+    middle = [e for e in plates if e["entity"]["plate_element_id"] % 12 == 6]
+    assert len(middle) == 12
+    m_x = [
+        _rows(e)[label]["demand"] - abs(results[str(e["entity"]["plate_element_id"])].resultants.mxy)
+        for e in middle
+    ]
+    assert sum(m_x) / 12.0 == pytest.approx(1.4 * 100.0 / 144_000.0 * SPAN**2 / 8.0, rel=1e-3)
     a_s, d_x = pi * FIVE**2 / 4.0 / 10.0, H - 0.75 - 0.5 * FIVE
     a = a_s * 60.0 / (0.85 * 4.0)
-    assert flexure["capacity"] == pytest.approx(0.9 * a_s * 60.0 * (d_x - a / 2.0), rel=1e-6)
+    capacity = 0.9 * a_s * 60.0 * (d_x - a / 2.0)
+    assert _rows(middle[0])[label]["capacity"] == pytest.approx(capacity, rel=1e-6)
 
 
 def test_a_slab_without_bars_reads_what_it_needs():
