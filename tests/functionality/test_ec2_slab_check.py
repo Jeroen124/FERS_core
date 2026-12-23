@@ -288,3 +288,34 @@ def test_wide_elements_leave_the_shear_of_a_thick_cover_open():
     assert any("give the slab elements no wider than" in m for m in messages)
     fine, _ = _floor(8, 3.0, 0.4, 350e3, bar)
     assert fine["status"].value == "Red"
+
+
+def test_a_slab_and_its_walls_drawn_as_one_mesh_group():
+    # Engines before 0.2.159 put elements of a few millimetres along the edges, or stopped on them.
+    c30 = MaterialLibrary.concrete_C30_37()
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    square = ((0, 0), (6, 0), (6, 6), (0, 6))
+    top = [Node(x, y, 0.0) for x, y in square]
+    foot = [Node(x, y, -3.0, nodal_support=NodalSupport()) for x, y in square]
+    face = {"x": (0.010, 0.15), "y": (0.010, 0.15)}
+    bars = PlateReinforcement.from_cover(0.025, z_negative=face, z_positive=face)
+    rings = [top] + [[foot[k], foot[(k + 1) % 4], top[(k + 1) % 4], top[k]] for k in range(4)]
+    slab, *_ = surfaces = [
+        PlateSurface(
+            ring, c30, 0.2, mesh=PlateMeshSettings(target_size=0.25), mesh_group_id=1, reinforcement=bars
+        )
+        for ring in rings
+    ]
+    for surface in surfaces:
+        model.add_plate_surface(surface)
+    case = model.create_load_case("q")
+    PlatePressure(case, 12_600.0, surface_id=slab.id)
+    model.create_load_combination("ULS", {case: 1.0}, limit_state="ULS")
+    model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=plate_surfaces([slab.id])))
+    model.run_analysis()
+    (check,) = model.unity_check_results()
+    shear = [r["Shear (6.2.2)"] for r in map(_rows, check["per_entity"]) if "Shear (6.2.2)" in r]
+    # By hand 0.29. Triangles of 0.25 m a side: 1,330 at the least.
+    assert 0.25 < max(r["demand"] / r["capacity"] for r in shear) < 0.4
+    assert len(check["per_entity"]) < 2500

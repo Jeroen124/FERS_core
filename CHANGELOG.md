@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.97
+
+- **Pins engine 0.2.160** (the concrete check of slabs; results change):
+  - An element beside a support that is wider than twice the effective depth read its shear too far from the support, so a
+    coarse mesh could pass a slab that fails. It is now read at its centre and at d from the support with all of the load
+    between: it fails by the first, passes by the second, and between the two it is `NotChecked`. The message then says how
+    wide the elements may be. A cover of 3 x 3 m and 400 mm that carries 1.12 of its shear resistance passed at 0.90 on
+    three elements a side.
+  - A light partition, or a small force on a node near a support, no longer makes a floor fail in shear. A floor of 6 x 6 m
+    and 200 mm under 20 kN/m² with a partition of 3 kN/m read up to 1.41, and reads 0.39 to 0.43.
+  - A floor drawn as a surface on held nodes no longer fails in its corners with a mesh of triangles.
+- **With it engine 0.2.159** (automatic meshes of plate surfaces; results change where the old mesh was off):
+  - Surfaces of one `mesh_group_id` keep to their `target_size`. The mesh along shared edges could grow until it was
+    many times finer than asked, or stop with "Plate element triangle is degenerate": nine bays of 5.7 x 6.1 m at
+    0.75 m got 31,202 nodes and get 907. The coarser mesh that was asked for deflects a little less; give a smaller
+    `target_size` for the old accuracy.
+  - Walls and slabs drawn as one group no longer read too high in the concrete shear check: 6 x 6 m of 200 mm on four
+    walls under 12.6 kN/m² read 1.12 to 1.21 before and 0.30 to 0.35 now. By hand it is 0.29.
+  - A model turned in plan gets the same mesh, and so the same results, as the model drawn square.
+  - A wall with a door from the floor and a triangular surface are refined to the target size. A surface with nodes
+    along a slanted edge solves, and an opening on a sloped edge no longer stops the engine.
+
 ## 0.2.95
 
 - **Pins engine 0.2.158** (the seismic analysis; results change):
