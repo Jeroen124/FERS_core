@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.100
+
+- The README's first example shows what it prints now: utilization 3.19 at a ULS moment of 67.5 kNm. It still had the
+  2.87 of a load factor of 1.35. The README links to a guide for building your own agent. Results do not change.
+
 ## 0.2.99
 
 - **Pins engine 0.2.161** (the steel check of slender webs, and vibration of models with hinged members; results change):

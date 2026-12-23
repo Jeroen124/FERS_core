@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "FERS"
-version          = "0.2.99"
-description = "FERS structural analysis (FEM) in Python: 3D frames, trusses and plates; second-order P-Delta, modal and buckling; Eurocode 3 (EN 1993-1-1) member checks with lateral-torsional buckling; JSON CLI, MCP server and Claude skill for AI agents; solves locally"
+version          = "0.2.100"
+description = "Structural analysis (FEM) in Python: 3D frames, trusses and plates; second-order P-Delta, modal, buckling and seismic; Eurocode 3 and AISC 360 steel checks. JSON command line, MCP server and Claude skill for AI agents. Solves locally."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
