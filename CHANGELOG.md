@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.99
+
+- **Pins engine 0.2.161** (the steel check of slender webs, and vibration of models with hinged members; results change):
+  - The check to EN 1993-1-1 looks at shear buckling of a slender web, to EN 1993-1-5 §5. It compared the shear with
+    the resistance to yielding however thin the web was, and did not say so. A welded girder of 1500 x 300 x 8 x 15 in
+    S355 under 1,000 kN of shear reads 1.31, where it read 0.69.
+  - Where the shear is over half of what the web holds, the bending beside it is checked too (§7.1).
+  - Both work from the plate sizes in `Section.profile`, for the web of an I and the walls of a rectangular tube: with
+    stiffeners at the supports and none between them, as the message says. An angle, a channel or a section made from
+    bare numbers reads as before, and its message now says that shear buckling is not checked.
+  - The mass of a member with a hinge, or of a `Truss`, `Tension` or `Compression` member, reaches its joints through its
+    releases. A joint had to swing the beams that only lean on it, so frequencies and earthquake forces came out too low. A
+    clamped column of 4 m with a beam of 12 m pinned to its top reads 3.22 Hz and 745 N of base shear, for 2.96 Hz and
+    605 N. A model without such members keeps its numbers.
+  - A beam that can spin about its own axis with its two joints no longer stops the search for modes. It reads 0 Hz and
+    takes one of the modes asked for: ask for more where `participating_mass_ratio` is low.
+  - With X up, the refusal of a seismic analysis with two spectra and no `directions` gave advice that led to too small a
+    base shear. It now says which spectrum each axis takes. Only words change.
+
 ## 0.2.98
 
 - The Claude plugin's README no longer tells users to add the local MCP server: the plugin does not declare it, and the

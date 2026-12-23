@@ -239,10 +239,11 @@ def check_beam(
         A :class:`FERS` model - call ``.run_analysis()`` then ``.unity_check_results()``.
 
     Note:
-        Covers cross-section resistance (bending, shear, N+M) and lateral-torsional
-        buckling (6.3.2), both on the actual strong (major) axis - verified against
-        hand calculations. Requires ``fers_calculations >= 0.2.42`` (the major-axis
-        LTB fix); an older solver reports the LTB row as 0.
+        Covers cross-section resistance (bending, shear, N+M), shear buckling of a slender
+        web (EN 1993-1-5) and lateral-torsional buckling (6.3.2), on the actual strong
+        (major) axis - verified against hand calculations. Requires
+        ``fers_calculations >= 0.2.42`` (the major-axis LTB fix); an older solver reports
+        the LTB row as 0.
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")

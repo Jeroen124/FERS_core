@@ -239,7 +239,8 @@ class Section:
         self.reinforcement = reinforcement
         # Plate thicknesses of a steel profile ({"kind", "t_f", "t_w", "r",
         # "k_des", "welded"}, lengths in the model's unit), which the EN 1993-1-1 and
-        # AISC 360 checks classify the section from. The factories fill it.
+        # AISC 360 checks classify the section from, and the first tells from whether its
+        # web buckles in shear. The factories fill it.
         self.profile = profile
         self.centroid_y = centroid_y
         self.centroid_z = centroid_z
