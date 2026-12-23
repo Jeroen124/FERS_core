@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.98
+## 0.2.100
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
-  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.161.
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.162.
   - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
     stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
     `action` and `psi_2`. Every result states the steel its forces ask for.
@@ -13,7 +13,9 @@
     cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
     longer or wider than a quarter of the shorter span.
   - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile.
-    A footing under one column bends by the moment of the soil pressure past the column's face, shared over its width.
+    A footing under one column bends by the moment of the soil pressure past the column's face, shared over its width; a
+    steel column loads it up to midway between its sides and the edges of its base plate, whose side is
+    `punching_support_width`.
   - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
     cracking it, nor for what Poisson's ratio brings across the span.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
@@ -29,6 +31,31 @@
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one; and coordinates rounded to three decimals no longer move a result.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
+## 0.2.99
+
+- **Pins engine 0.2.161** (the steel check of slender webs, and vibration of models with hinged members; results change):
+  - The check to EN 1993-1-1 looks at shear buckling of a slender web, to EN 1993-1-5 §5. It compared the shear with
+    the resistance to yielding however thin the web was, and did not say so. A welded girder of 1500 x 300 x 8 x 15 in
+    S355 under 1,000 kN of shear reads 1.31, where it read 0.69.
+  - Where the shear is over half of what the web holds, the bending beside it is checked too (§7.1).
+  - Both work from the plate sizes in `Section.profile`, for the web of an I and the walls of a rectangular tube: with
+    stiffeners at the supports and none between them, as the message says. An angle, a channel or a section made from
+    bare numbers reads as before, and its message now says that shear buckling is not checked.
+  - The mass of a member with a hinge, or of a `Truss`, `Tension` or `Compression` member, reaches its joints through its
+    releases. A joint had to swing the beams that only lean on it, so frequencies and earthquake forces came out too low. A
+    clamped column of 4 m with a beam of 12 m pinned to its top reads 3.22 Hz and 745 N of base shear, for 2.96 Hz and
+    605 N. A model without such members keeps its numbers.
+  - A beam that can spin about its own axis with its two joints no longer stops the search for modes. It reads 0 Hz and
+    takes one of the modes asked for: ask for more where `participating_mass_ratio` is low.
+  - With X up, the refusal of a seismic analysis with two spectra and no `directions` gave advice that led to too small a
+    base shear. It now says which spectrum each axis takes. Only words change.
+
+## 0.2.98
+
+- The Claude plugin's README no longer tells users to add the local MCP server: the plugin does not declare it, and the
+  Claude directory refuses a plugin that points to a server it does not declare. The hosted connector and
+  `pip install FERS` stay as they were. Results do not change.
 
 ## 0.2.97
 

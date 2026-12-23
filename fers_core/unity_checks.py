@@ -236,6 +236,11 @@ def ec3_steel_check(
     The cross-section class is the one in `Section.ec3`, else it is worked out from
     `Section.profile` for the forces of each combination. With neither, class 1 is assumed.
     The result's `message` names the class and which of the three it is.
+
+    A slender web of an I or wall of a rectangular tube is checked for shear buckling
+    (EN 1993-1-5 §5, §7.1) from `Section.profile`, also when `include_buckling` is False:
+    with stiffeners at the supports and none between them. The `message` says so, or that it
+    is not checked.
     """
     spec: Dict[str, Any] = {
         "gamma_m0": gamma_m0,

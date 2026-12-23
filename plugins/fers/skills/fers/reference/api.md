@@ -26,8 +26,10 @@ arguments without the check and splits the span into 8 elements, so nodal result
 exist along it (its load case is `"Load"`).
 
 The EN 1993-1-1 check works out the cross-section class from the section's plate sizes,
-for each combination, and `ec3["governing"]["message"]` names it. Angles and channels carry
-no plate sizes: class 1 is assumed there, and the message says so. Pass that on.
+for each combination, and `ec3["governing"]["message"]` names it. From the same sizes it checks
+a slender web for shear buckling (EN 1993-1-5), with no stiffeners between the supports.
+Angles and channels carry no plate sizes: class 1 is assumed there and the web is not checked,
+and the message says so. Pass that on.
 
 ## A steel beam, checked to AISC 360-22
 
