@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.101
+## 0.2.102
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
   solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.164.
@@ -26,20 +26,32 @@
   section with slender parts is that of its effective area. Slender flanges about the weak axis hold 1.4 % more
   (F6-4 of the 2022 edition).
 - **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
-- **A column or a beam drawn in pieces is checked over its whole length** (results change, for the steel, timber and
-  concrete checks). A member in no set, or in a set that is not one straight line, was measured over its own length: a
-  node halfway up an HEA140 column of 6 m made 0.377 of 1.105. It is now measured along the straight run through it, up
-  to a node where another member, a plate or a support comes in, and the message names the run. A set that is one
-  straight line keeps its numbers. A row of beams in one set is no longer read as one long beam.
-- **Every part of a model has to balance**, and not only the whole. Where a part loses more than 1 % of its load the
-  solve reports the new error `reactions_miss_load` and `converged: False`, and the checks do not read it. Point loads a
-  rounding apart, which could cause that, now act at one place (results change).
 - **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
   out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
 - **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one; and coordinates rounded to three decimals no longer move a result.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
+## 0.2.101
+
+- **Pins engine 0.2.162** (members that are drawn in pieces, and loads that a solve lost; results change):
+  - The steel, timber and concrete checks measure a member along the straight run it is part of, where it is in no member
+    set or in one whose members do not all lie on one line. They took the length of the piece, and did not say so: a pinned
+    column of 6 m, HEA140 in S355 under 200 kN, reads 1.105 in one piece and read 0.377 in two. It reads 1.105 either way
+    now. The run ends where another member, a plate or a support that holds it both ways comes in, and the message names it.
+  - What comes in from the side counts as a hold, whether anything braces it or not. Where two columns are only tied to
+    each other halfway, give their set its buckling lengths.
+  - `buckling_restraints` count along the run. In a set that is not one line they were ignored.
+  - A post or a beam that carries an arm at its free end is a cantilever: a GL24h post with a bracket on top reads 0.611,
+    where it read 0.183.
+  - A long row of posts or beams in one set no longer passes for one beam. 41 beams IPE400 of 4 m, 5 m apart under 300 kN
+    each, read 0.174 and read 0.241 now, as 40 of them did.
+  - Point loads a rounding apart, such as 0.3 and 3 * 0.1, act at one place. The engine stopped on them or lost part of the
+    load, and 150 kN at 0.1 mm from a node gave 150.488 kN of reactions.
+  - Every part of a model has to balance by itself, not only the whole. A result that lost over 1 % of its load has the new
+    error `reactions_miss_load`, which `fers solve` and `fers check` exit 4 on; between 0.1 and 1 % it is a warning.
+  - A member whose set is one straight line keeps its numbers.
 
 ## 0.2.100
 
