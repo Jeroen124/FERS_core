@@ -398,19 +398,24 @@ class SeismicAnalysisSettings:
     are not written, and the solver's default applies.
 
     Args:
-        spectrum_x: Design spectrum for the X direction, from
-            :meth:`eurocode_spectrum`, :meth:`direct_spectrum` or
-            :meth:`custom_spectrum` (or the solver's tagged dict).
+        spectrum_x: Design spectrum for the X direction, and for Y and Z where
+            they have none of their own, from :meth:`eurocode_spectrum`,
+            :meth:`direct_spectrum` or :meth:`custom_spectrum` (or the solver's
+            tagged dict).
         method: ``"MODAL_RESPONSE_SPECTRUM"`` (the default), ``"LATERAL_FORCE"``
             or ``"BOTH"``, in any case.
         num_modes: Vibration modes to extract for MRSA (>= 1). Check the
             participating mass ratio in the results; EN 1998-1 §4.3.3.3.1 asks
             for 90 %.
-        spectrum_y: Spectrum for Y. ``None``: the solver uses ``spectrum_x``.
-        spectrum_z: Spectrum for Z, used when ``directions`` includes Z.
-            ``None``: the solver uses ``spectrum_x``.
-        directions: Excitation directions, for example ``["X", "Y"]``.
-            ``None``: X and Y.
+        spectrum_y: Spectrum for Y, the vertical in a model with Y up. ``None``:
+            the solver uses ``spectrum_x``.
+        spectrum_z: Spectrum for Z, a horizontal direction in a model with Y up.
+            ``None``: the solver uses ``spectrum_x``. The vertical is not shaken
+            unless ``directions`` names it, and its spectrum can be left out.
+        directions: Excitation directions, for example ``["X", "Z"]``.
+            ``None``: the two axes square to the model's ``gravity_direction``, X
+            and Z with Y up. An axis along which nothing can move is left out,
+            and a model that does not show which way is up is refused.
         modal_combination: ``"CQC"`` (solver default) or ``"SRSS"``.
         directional_combination: ``"SRSS"`` (solver default) or
             ``"PERCENT30"``: 100 % in one direction and 30 % in the others,
@@ -430,6 +435,10 @@ class SeismicAnalysisSettings:
             ``stiffness_reference``.
         tolerance: Eigen convergence tolerance. ``None``: 1e-6.
         max_iterations: Maximum subspace-iteration sweeps. ``None``: 100.
+        storeys: Number of storeys of the building. With three or more the
+            lateral-force method takes 15 % off the base shear (λ = 0.85) where
+            the period allows it, EN 1998-1 §4.3.3.2.2. ``None``: it does not, and
+            the results say so.
     """
 
     def __init__(
@@ -450,9 +459,12 @@ class SeismicAnalysisSettings:
         include_geometric_stiffness: Optional[bool] = None,
         tolerance: Optional[float] = None,
         max_iterations: Optional[int] = None,
+        storeys: Optional[int] = None,
     ):
         if int(num_modes) < 1:
             raise ValueError(f"num_modes must be >= 1, got {num_modes}")
+        if storeys is not None and int(storeys) < 1:
+            raise ValueError(f"storeys must be >= 1, got {storeys}")
         self.spectrum_x = _seismic_spectrum(spectrum_x, "spectrum_x")
         self.method = _seismic_token(method, _SEISMIC_METHODS)
         self.num_modes = int(num_modes)
@@ -492,6 +504,7 @@ class SeismicAnalysisSettings:
             )
         self.tolerance = float(tolerance) if tolerance is not None else None
         self.max_iterations = int(max_iterations) if max_iterations is not None else None
+        self.storeys = int(storeys) if storeys is not None else None
 
     @staticmethod
     def eurocode_spectrum(
@@ -562,6 +575,8 @@ class SeismicAnalysisSettings:
             data["spectrum_z"] = _seismic_spectrum(self.spectrum_z, "spectrum_z")
         if self.directions is not None:
             data["directions"] = list(self.directions)
+        if self.storeys is not None:
+            data["storeys"] = self.storeys
         if self.modal_combination is not None:
             data["modal_combination"] = self.modal_combination
         if self.directional_combination is not None:
@@ -605,4 +620,5 @@ class SeismicAnalysisSettings:
             include_geometric_stiffness=data.get("include_geometric_stiffness"),
             tolerance=data.get("tolerance"),
             max_iterations=data.get("max_iterations"),
+            storeys=data.get("storeys"),
         )
