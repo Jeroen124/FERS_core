@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.100
+## 0.2.101
 
 - **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
-  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.162.
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.164.
   - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
     stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
     `action` and `psi_2`. Every result states the steel its forces ask for.
@@ -40,6 +40,11 @@
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one; and coordinates rounded to three decimals no longer move a result.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
+## 0.2.100
+
+- The README's first example shows what it prints now: utilization 3.19 at a ULS moment of 67.5 kNm. It still had the
+  2.87 of a load factor of 1.35. The README links to a guide for building your own agent. Results do not change.
 
 ## 0.2.99
 

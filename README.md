@@ -34,13 +34,13 @@ print(f"EC3 utilization {ec3['max_utilization']:.2f}")
 
 ```text
 M -45.0 kNm, sag -41.8 mm at x/L 0.50
-EC3 utilization 2.87
+EC3 utilization 3.19
 ```
 
-The sag is 41.3 mm of bending (5wL⁴/384EI) plus 0.4 mm of shear deformation,
-which the engine includes. The beam fails: the ULS moment of 60.75 kNm exceeds
+The sag is 41.3 mm of bending (5wL⁴/384EI) plus 0.5 mm of shear deformation,
+which the engine includes. The beam fails: the ULS moment of 67.5 kNm exceeds
 its bending resistance of 51.9 kNm, and with nothing restraining its compression
-flange, lateral-torsional buckling takes the utilization to 2.87.
+flange, lateral-torsional buckling takes the utilization to 3.19.
 
 ## How it is checked
 
@@ -102,9 +102,12 @@ that fails.
 [docs/command-line.md](https://github.com/Jeroen124/FERS_core/blob/main/docs/command-line.md)
 has every command and exit code.
 
-For AI agents there is a skill (`fers skill --install .`), an
-[MCP server](https://ferscloud.com/mcp) (source: [FERS_mcp](https://github.com/Jeroen124/FERS_mcp)), and a
-Claude Code plugin with both:
+To build your own agent, call the package from Python, run
+`fers check model.json --json` from a shell, or start the
+[MCP server](https://github.com/Jeroen124/FERS_mcp):
+[Build an agent](https://ferscloud.com/docs/build-an-agent) has a complete
+example. For a coding agent there is a skill (`fers skill --install .`) and a
+Claude Code plugin with the skill, a checker agent and the hosted connector:
 `/plugin install fers --marketplace Jeroen124/FERS_core`.
 
 ## More
