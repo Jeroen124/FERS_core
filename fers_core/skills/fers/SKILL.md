@@ -75,7 +75,7 @@ calculation note.
 | 0 | done; `check`: every check passes |
 | 2 | bad input; the message names the field |
 | 3 | licence: a key or solve token was refused, or the licence check timed out |
-| 4 | solved, but **do not use the numbers**: solver errors (a mechanism is `singular_model`), not converged, or recorded failures. Fix the model; never report them. |
+| 4 | solved, but **do not use the numbers**: solver errors (a mechanism is `singular_model`, a lost load `reactions_miss_load`), not converged, or recorded failures. Fix the model; never report them. |
 | 5 | `check`: nothing decided (an Indeterminate check, unsolved combinations, no checks). Not a pass. |
 | 6 | `check`: a check fails (utilization above 1) |
 
@@ -120,8 +120,10 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   short or deep member. Textbook formulas leave it out; to compare with one, set
   `model.settings.analysis_options.include_shear_deformation = False`.
 - An EC3 check takes each member set's length as its buckling length (factor 1.0, both
-  ends held). A sway frame's columns need `effective_length_factor_y`/`_z` on their
-  member set, or the column check is unconservative.
+  ends held); in a set that is not one straight line, that of the straight run through
+  each member, up to where another member comes in. A sway frame's columns need
+  `effective_length_factor_y`/`_z` on their member set, or the column check is
+  unconservative.
 - A planar model built in 3D must still hold its out-of-plane directions at every node:
   `model.hold_out_of_plane()` does that. Left free, a second-order solve refuses the
   frame, which can buckle sideways (`second_order_instability`), and any out-of-plane

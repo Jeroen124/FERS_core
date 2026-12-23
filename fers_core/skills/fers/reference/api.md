@@ -130,8 +130,9 @@ One check covers ULS combinations (bending with axial force, shear, the slendern
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
 under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
 section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
-A column's l_0 is the length of its member set, as if both ends were held sideways. One that holds
-the frame against sway buckles over more: give its set `buckling_length_y`/`_z`
+A column's l_0 is the length of its member set (where that is not one line, of the straight run
+through the column), as if both ends were held sideways. One that holds the frame against sway
+buckles over more: give its set `buckling_length_y`/`_z`
 (`effective_length_factor_y`/`_z` multiplies the length of each member in the set). In a first-order
 solve the result's `message` says when neither is given, unless `braced=True`. In a second-order
 solve, the default, the check adds no imperfection and no second-order moment: put the
