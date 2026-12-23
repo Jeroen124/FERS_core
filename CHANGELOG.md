@@ -12,10 +12,11 @@
   - The moments of a slab are followed over each element, so that a strip reads right on a coarse mesh too. What a mesh
     cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
     longer or wider than a quarter of the shorter span.
-  - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile.
-    A footing under one column bends by the moment of the soil pressure past the column's face, shared over its width; a
-    steel column loads it up to midway between its sides and the edges of its base plate, whose side is
-    `punching_support_width`.
+  - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile, and
+    equal ones 30 in or more apart, which may be either, get no verdict. A footing under one column bends by the moment
+    of the soil pressure past the column's face, shared over its width.
+  - A column of steel or timber needs `punching_support_width`, the side of its base or cap plate: the slab counts as
+    loaded up to midway between the column's sides and the plate's edges (§13.2.7).
   - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
     cracking it, nor for what Poisson's ratio brings across the span.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
@@ -25,6 +26,14 @@
   section with slender parts is that of its effective area. Slender flanges about the weak axis hold 1.4 % more
   (F6-4 of the 2022 edition).
 - **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
+- **A column or a beam drawn in pieces is checked over its whole length** (results change, for the steel, timber and
+  concrete checks). A member in no set, or in a set that is not one straight line, was measured over its own length: a
+  node halfway up an HEA140 column of 6 m made 0.377 of 1.105. It is now measured along the straight run through it, up
+  to a node where another member, a plate or a support comes in, and the message names the run. A set that is one
+  straight line keeps its numbers. A row of beams in one set is no longer read as one long beam.
+- **Every part of a model has to balance**, and not only the whole. Where a part loses more than 1 % of its load the
+  solve reports the new error `reactions_miss_load` and `converged: False`, and the checks do not read it. Point loads a
+  rounding apart, which could cause that, now act at one place (results change).
 - **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
   out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
 - **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
