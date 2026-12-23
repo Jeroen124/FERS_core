@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.101
+
+- **Pins engine 0.2.162** (members that are drawn in pieces, and loads that a solve lost; results change):
+  - The steel, timber and concrete checks measure a member along the straight run it is part of, where it is in no member
+    set or in one whose members do not all lie on one line. They took the length of the piece, and did not say so: a pinned
+    column of 6 m, HEA140 in S355 under 200 kN, reads 1.105 in one piece and read 0.377 in two. It reads 1.105 either way
+    now. The run ends where another member, a plate or a support that holds it both ways comes in, and the message names it.
+  - What comes in from the side counts as a hold, whether anything braces it or not. Where two columns are only tied to
+    each other halfway, give their set its buckling lengths.
+  - `buckling_restraints` count along the run. In a set that is not one line they were ignored.
+  - A post or a beam that carries an arm at its free end is a cantilever: a GL24h post with a bracket on top reads 0.611,
+    where it read 0.183.
+  - A long row of posts or beams in one set no longer passes for one beam. 41 beams IPE400 of 4 m, 5 m apart under 300 kN
+    each, read 0.174 and read 0.241 now, as 40 of them did.
+  - Point loads a rounding apart, such as 0.3 and 3 * 0.1, act at one place. The engine stopped on them or lost part of the
+    load, and 150 kN at 0.1 mm from a node gave 150.488 kN of reactions.
+  - Every part of a model has to balance by itself, not only the whole. A result that lost over 1 % of its load has the new
+    error `reactions_miss_load`, which `fers solve` and `fers check` exit 4 on; between 0.1 and 1 % it is a warning.
+  - A member whose set is one straight line keeps its numbers.
+
 ## 0.2.100
 
 - The README's first example shows what it prints now: utilization 3.19 at a ULS moment of 67.5 kNm. It still had the

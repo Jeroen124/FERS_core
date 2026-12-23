@@ -54,8 +54,9 @@ class MemberSet:
         # Buckling-length control for the EN 1993-1-1 §6.3 checks. Precedence per
         # axis, as the solver applies it: an explicit length wins, then an
         # effective-length factor, then `buckling_restraints` spacing, then the
-        # member length. Note the factor multiplies the individual FE member's
-        # length, so on a split chain prefer an explicit length or restraints.
+        # length of the set or, where the set is not one line, of the straight
+        # run through each member. Note the factor multiplies the individual FE
+        # member's length, so on a split chain prefer an explicit length or restraints.
         self.buckling_length_y = buckling_length_y
         self.buckling_length_z = buckling_length_z
         self.ltb_length = ltb_length

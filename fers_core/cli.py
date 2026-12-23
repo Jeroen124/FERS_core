@@ -13,7 +13,8 @@ Exit codes::
        (for ``check``, and ``validate --strict``, also a key the schema does not know)
     3  licence: no key where one is needed, a rejected key, a licence timeout
     4  solved, but do not use the numbers: a result set has errors (a
-       mechanism is ``singular_model``), did not converge, or the results
+       mechanism is ``singular_model``, a load that the solve lost
+       ``reactions_miss_load``), did not converge, or the results
        record ``solve_failures`` or ``load_case_failures``, or self-weight
        reaches none of the load combinations (``self_weight_not_in_combinations``),
        or the engine ignored input fields it does not know (``ignored_input_fields``)
