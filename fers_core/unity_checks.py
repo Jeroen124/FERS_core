@@ -538,7 +538,8 @@ def aci318_concrete_check(
     plates comes one result per node where a column or a point support carries the
     slab: two-way shear with the moment the column passes (§22.6, §8.4.4.2), the
     bars over it, and one-way shear across the slab. A point support needs
-    ``punching_support_width``, the side of the area it carries the slab on.
+    ``punching_support_width``, the side of the area it carries the slab on; so does
+    a steel column on a footing: there it is the side of its base plate (§13.2.7).
     """
     if member_role is not None and member_role not in MEMBER_ROLES:
         raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")

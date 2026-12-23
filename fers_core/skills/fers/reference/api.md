@@ -262,10 +262,11 @@ passes (§22.6), the bars over it, and one-way shear across the slab. A point su
 `punching_support_width`, and a surface its `local_x_direction`, the way its x bars run. Mesh two
 or more elements between walls and six or more from column to column: a slab whose mesh cannot show
 how it bends reads `NotChecked`. Springs at the slab's nodes, no more than four thicknesses apart,
-are soil. A footing under one column, drawn as a member, bends by the moment of the soil pressure
-past the column's face, shared over the footing's width (§13.2.6.6). Not checked, and said in the
-result: shear reinforcement of a slab, its deflection and least thickness, T-beams, torsion past
-the threshold, and seismic detailing.
+are soil; piles drawn as springs need two or more elements from one to the next. A footing under
+one column, drawn as a member, bends by the moment of the soil pressure past the column's face,
+shared over the footing's width (§13.2.6.6); for a steel column `punching_support_width` is the side
+of its base plate. Not checked, and said in the result: shear reinforcement of a slab, its
+deflection and least thickness, T-beams, torsion past the threshold, and seismic detailing.
 
 ## A portal frame built by hand
 
