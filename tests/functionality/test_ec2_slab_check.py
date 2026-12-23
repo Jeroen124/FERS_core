@@ -290,6 +290,57 @@ def test_wide_elements_leave_the_shear_of_a_thick_cover_open():
     assert fine["status"].value == "Red"
 
 
+def _two_spans(n):
+    """1 m out of a wide floor over two spans of 5 m, n elements each: C30/37, 200 mm, 10 mm at 150 mm."""
+    c30 = MaterialLibrary.concrete_C30_37()
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    # The floor runs on beside it, so nothing turns about the span.
+    turns = {"X": "Fixed", "Y": "Free", "Z": "Free"}
+    held = NodalSupport(rotation_conditions=turns)
+    free = {"X": "Free", "Y": "Free", "Z": "Free"}
+    loose = NodalSupport(displacement_conditions=free, rotation_conditions=turns)
+    rows = [
+        [Node(5.0 * i / n, y, 0.0, nodal_support=held if i % n == 0 else loose) for i in range(2 * n + 1)]
+        for y in (0.0, 0.5, 1.0)
+    ]
+    face = {"x": (0.010, 0.15), "y": (0.010, 0.15)}
+    bars = PlateReinforcement.from_cover(0.025, z_negative=face, z_positive=face)
+    case = model.create_load_case("q")
+    for low, high in zip(rows, rows[1:]):
+        for i in range(2 * n):
+            plate = PlateElement(
+                [low[i], low[i + 1], high[i + 1], high[i]],
+                c30,
+                0.2,
+                local_x_direction=(1.0, 0.0, 0.0),
+                reinforcement=bars,
+            )
+            model.add_plate(plate)
+            PlatePressure(case, 12_600.0, plate_element_id=plate.id)
+    model.create_load_combination("ULS", {case: 1.0}, limit_state="ULS")
+    model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=all_plates()))
+    model.run_analysis()
+    (check,) = model.unity_check_results()
+    return check
+
+
+def test_the_moment_over_a_wall_counts():
+    # By hand q·l²/8 = 39.4 kNm/m over the middle support, where the bars hold 37.4: 1.05. The
+    # centres of the elements beside it read 0.55 on four elements a span.
+    check = _two_spans(4)
+    assert check["status"].value == "Red"
+    worst = max(check["per_entity"], key=lambda e: e["utilization"] or 0.0)
+    assert worst["utilization"] == pytest.approx(1.05, abs=0.01)
+    assert "Moment at the line support" in _rows(worst)
+
+    # Two elements a span are too few to tell, and the message says how wide they may be.
+    coarse = _two_spans(2)
+    assert coarse["status"].value == "NotChecked"
+    messages = [e["message"] or "" for e in coarse["per_entity"]]
+    assert any("give the slab elements no wider than" in m for m in messages)
+
+
 def test_a_slab_and_its_walls_drawn_as_one_mesh_group():
     # Engines before 0.2.159 put elements of a few millimetres along the edges, or stopped on them.
     c30 = MaterialLibrary.concrete_C30_37()

@@ -200,7 +200,10 @@ of the principal bars at least. The check does not guess the span from the momen
 and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
 reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
 shear of an element at a point support are the mesh's peak there, not a mean over the support. A
-check that holds a result without a verdict reads `NotChecked` as a whole, unless it fails.
+moment is read at the element's centre and at a wall, a beam or a fixed edge beside it. In the span
+and over a column a coarse mesh reads too little: give a slab at least eight elements from support
+to support, and twelve where it spans both ways or stands on columns. A check that holds a result
+without a verdict reads `NotChecked` as a whole, unless it fails.
 
 ## A portal frame built by hand
 
