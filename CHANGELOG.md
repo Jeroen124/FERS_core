@@ -13,7 +13,7 @@
     cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
     longer or wider than a quarter of the shorter span.
   - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile, and
-    equal ones 30 in or more apart, which may be either, get no verdict. A footing under one column bends by the moment
+    equal ones 0.6 m or more apart, which may be either, get no verdict. A footing under one column bends by the moment
     of the soil pressure past the column's face, shared over its width.
   - A column of steel or timber needs `punching_support_width`, the side of its base or cap plate: the slab counts as
     loaded up to midway between the column's sides and the plate's edges (§13.2.7).
