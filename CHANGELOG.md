@@ -13,6 +13,7 @@
     cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
     longer or wider than a quarter of the shorter span.
   - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile.
+    A footing under one column bends by the moment of the soil pressure past the column's face, shared over its width.
   - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
     cracking it, nor for what Poisson's ratio brings across the span.
 - **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
