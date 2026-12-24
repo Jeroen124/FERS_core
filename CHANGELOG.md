@@ -28,6 +28,15 @@
 - **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
 - **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
   out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
+- **Bending of slabs to EN 1992** (engine 0.2.163; results change):
+  - The moment at a wall, a beam or a fixed edge counts. An element read its moment at its own centre, where it is
+    smaller, so a coarse mesh could pass a slab that fails: two spans of 5 m over a wall read 0.55 on four elements a
+    span, and read 1.05 now, as by hand.
+  - It is read at the face of a wall of plates or of a rectangular concrete beam, and at the axis of any other support.
+    The row `Moment at the line support` says which.
+  - Where the mesh is too coarse to tell, the result is `NotChecked` and names the width of element that settles it.
+  - Moments in the span and over a column are still read at the elements' centres, too little on a coarse mesh: give a slab
+    at least eight elements from support to support, and twelve where it spans both ways or stands on columns.
 - **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one; and coordinates rounded to three decimals no longer move a result.

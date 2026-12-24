@@ -375,7 +375,10 @@ def ec2_concrete_check(
     (``PlateReinforcement``): each layer meets its design moment with the twisting
     moment in it, and the result holds bending, shear without links and the
     detailing of section 9, at SLS stresses and crack width, and the steel per
-    width each layer needs. After the plates comes one result per node where a
+    width each layer needs. Moments are read at the elements' centres and at the
+    walls, beams and fixed edges beside them: give a slab eight elements or more
+    from support to support, twelve where it spans both ways or stands on
+    columns. After the plates comes one result per node where a
     column or a point support carries the slab: punching (6.4), with
     ``punching_beta`` for the moment the column takes (omitted: 1.15 inside, 1.4
     at an edge, 1.5 at a corner) and ``punching_support_width``, the side of the
