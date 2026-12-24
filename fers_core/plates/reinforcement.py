@@ -8,7 +8,7 @@ SPANS = {"x": "AlongX", "y": "AlongY"}
 
 
 class PlateReinforcement:
-    """The bars of a concrete slab, which the engine's EN 1992-1-1 check reads.
+    """The bars of a concrete slab, which the EN 1992-1-1 and ACI 318-19 checks read.
 
     One layer per face and direction: ``z_negative_x``, ``z_negative_y``,
     ``z_positive_x`` and ``z_positive_y``, each ``(diameter, spacing,
@@ -16,14 +16,16 @@ class PlateReinforcement:
     the plate's local x or y (``local_x_direction``). −z and +z are the plate's
     faces: local z is the normal of its node order, so −z is the underside of a
     slab whose nodes run counter-clockwise seen from above. ``axis_distance`` is
-    from the layer's own face to the centre of its bars. ``f_yk`` is in the
-    model's pressure unit; omitted, the engine takes 500 MPa (B500).
+    from the layer's own face to the centre of its bars. ``f_yk`` (f_y of ACI
+    318) is in the model's pressure unit; omitted, the EN check takes 500 MPa
+    (B500) and the ACI check 60,000 psi (Grade 60).
 
     ``one_way_span`` is ``"x"`` or ``"y"`` for a slab that spans one way along
     that local axis: the bars along the other axis are then its secondary
-    reinforcement (§9.3.1.1(2)), a fifth of the principal bars at least.
-    Omitted, the bars of both directions are principal ones (9.1N); the check
-    does not guess a span from the moments.
+    reinforcement, a fifth of the principal bars at least (EN 1992-1-1
+    §9.3.1.1(2)), or its shrinkage and temperature bars (ACI 318 §24.4).
+    Omitted, the bars of both directions are principal ones; the check does not
+    guess a span from the moments.
 
     The analysis does not read it: the solve runs on the plain concrete plate.
     """

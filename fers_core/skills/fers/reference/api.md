@@ -201,7 +201,80 @@ of the principal bars at least. The check does not guess the span from the momen
 and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
 reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
 shear of an element at a point support are the mesh's peak there, not a mean over the support. A
-check that holds a result without a verdict reads `NotChecked` as a whole, unless it fails.
+moment is read at the element's centre and at a wall, a beam or a fixed edge beside it. In the span
+and over a column a coarse mesh reads too little: give a slab at least eight elements from support
+to support, and twelve where it spans both ways or stands on columns. A check that holds a result
+without a verdict reads `NotChecked` as a whole, unless it fails.
+
+## A concrete beam with the ACI 318-19 check
+
+```python
+from fers_core import (
+    FERS, AnalysisOrder, DistributedLoad, MaterialLibrary, Member, MemberSet, NodalSupport, Node,
+    Section, SectionReinforcement, us_bar,
+)
+from fers_core.settings.units_settings import UnitSettings
+from fers_core.unity_checks import aci318_concrete_check, member_sets
+
+# In inches, kips and ksi: f'c = 4,000 psi, 12 x 20 in, simply supported over 20 ft, 0.7 kip/ft dead
+# and 0.6 kip/ft live.
+model = FERS()
+model.settings.unit_settings = UnitSettings(
+    system="imperial", length_unit="in", force_unit="kip", pressure_unit="ksi", density_unit="lb/ft3"
+)
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+concrete = MaterialLibrary.concrete_4000psi().in_units("ksi", "lb/ft3")
+bars = SectionReinforcement.rectangular(
+    20.0, 12.0, cover=1.5, bottom=(3, us_bar("#8")), link_diameter=us_bar("#3"), link_spacing=8.0
+)
+section = Section.create_rectangular_section("12x20", concrete, h=20.0, b=12.0, reinforcement=bars)
+pin = NodalSupport(rotation_conditions={"X": "Fixed", "Y": "Free", "Z": "Free"})
+roller = NodalSupport(
+    displacement_conditions={"X": "Free"}, rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"}
+)
+beam = Member(Node(0, 0, 0, nodal_support=pin), Node(240, 0, 0, nodal_support=roller), section)
+beam_set = MemberSet(members=[beam])
+model.add_member_set(beam_set)
+dead = model.create_load_case("D", action="Dead")
+live = model.create_load_case("L", action="Live", psi_2=0.25)
+DistributedLoad(member=beam, load_case=dead, magnitude=0.7 / 12, direction=(0.0, -1.0, 0.0))
+DistributedLoad(member=beam, load_case=live, magnitude=0.6 / 12, direction=(0.0, -1.0, 0.0))
+model.generate_asce7_combinations(allowable=False)
+model.create_load_combination("D + L", {dead: 1.0, live: 1.0}, limit_state="SLS")
+model.add_unity_check(aci318_concrete_check("aci", "ACI 318-19", applies_to=member_sets([beam_set.id])))
+model.run_analysis()
+check = model.unity_check_results()[0]
+print(f"ACI 318-19 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
+needed = check["governing"]["required_reinforcement"]
+for steel in needed["longitudinal"]:
+    print(f"A_s required, {steel['location'].value}: {steel['area']:.2f} in2")
+```
+
+One check covers the strength combinations (axial force with flexure, shear, the limits on bars,
+stirrups and ties, the magnified moments of a slender column) and SLS ones: bar spacing for crack
+control, and the deflections of Table 24.2.2 with the cracked section. In a first-order solve a
+slender column needs `braced=True`, which says the frame is braced against sway; without it the
+column reads `NotChecked`, and a second-order solve holds the sway itself. Dead and live loads are
+told apart by each case's `action`, the sustained share is its `psi_2`, and the SLS combination is
+yours to add. `f_yk` of the bars is f_y, Grade 60 when omitted. Presets:
+`concrete_3000psi` to `concrete_8000psi`; any other through
+`Material(..., concrete=ConcreteProperties(fc_prime=...))`. The analysis runs on the uncracked
+section, and the check says so where the code asks for more.
+
+On plates (`applies_to=plate_surfaces([...])`, bars as in the slab example above) the same check
+gives flexure, one-way shear, the least steel and bar spacing per element, and one result per node
+where a column or a point support carries the slab: two-way shear with the moment the column
+passes (§22.6), the bars over it, and one-way shear across the slab. A point support needs
+`punching_support_width`, and so does a column of steel or timber: there it is the side of its base
+or cap plate. A surface needs its `local_x_direction`, the way its x bars run. Mesh two or more
+elements between walls and six or more from column to column: a slab whose mesh cannot show how it
+bends reads `NotChecked`. Springs at the slab's nodes, no more than four thicknesses apart, are
+soil: give each the stiffness under its own part of the slab, half at an edge and a quarter at a
+corner. Piles drawn as springs need two or more elements from one to the next, and a wall drawn as
+nodal loads needs those no more than two thicknesses apart. A footing under one column, drawn as a
+member, bends by the moment of the soil pressure past the column's face, shared over the footing's
+width (§13.2.6.6). Not checked, and said in the result: shear reinforcement of a slab, its
+deflection and least thickness, T-beams, torsion past the threshold, and seismic detailing.
 
 ## A portal frame built by hand
 

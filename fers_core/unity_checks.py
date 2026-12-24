@@ -28,6 +28,7 @@ Example::
     calc.add_unity_check(ec3_steel_check("ec3", "EC3 steel member", limit_state="ULS"))
     calc.add_unity_check(ec5_timber_check("ec5", "EC5 timber member", service_class=1))
     calc.add_unity_check(ec2_concrete_check("ec2", "EC2 concrete member"))
+    calc.add_unity_check(aci318_concrete_check("aci", "ACI 318-19 concrete"))
 
 Cross-member / serviceability quantities (solver ≥ 0.2.39)::
 
@@ -374,7 +375,10 @@ def ec2_concrete_check(
     (``PlateReinforcement``): each layer meets its design moment with the twisting
     moment in it, and the result holds bending, shear without links and the
     detailing of section 9, at SLS stresses and crack width, and the steel per
-    width each layer needs. After the plates comes one result per node where a
+    width each layer needs. Moments are read at the elements' centres and at the
+    walls, beams and fixed edges beside them: give a slab eight elements or more
+    from support to support, twelve where it spans both ways or stands on
+    columns. After the plates comes one result per node where a
     column or a point support carries the slab: punching (6.4), with
     ``punching_beta`` for the moment the column takes (omitted: 1.15 inside, 1.4
     at an edge, 1.5 at a corner) and ``punching_support_width``, the side of the
@@ -473,6 +477,102 @@ def aisc360_steel_check(
         id,
         name,
         {"Aisc360Steel": spec},
+        applies_to,
+        limit_state,
+        load_combination_ids,
+        thresholds,
+        description,
+    )
+
+
+ACI_TRANSVERSE = ("Tied", "Spiral")
+
+
+def aci318_concrete_check(
+    id: str,
+    name: str,
+    *,
+    member_role: Optional[str] = None,
+    transverse: str = "Tied",
+    axis_distance: Optional[float] = None,
+    braced: bool = False,
+    include_slenderness: bool = True,
+    beta_dns: Optional[float] = None,
+    deflection_limit: float = 240.0,
+    live_deflection_limit: float = 360.0,
+    sustained_months: Optional[float] = None,
+    punching_support_width: Optional[float] = None,
+    applies_to: Optional[Dict[str, Any]] = None,
+    limit_state: Optional[str] = None,
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+) -> Dict[str, Any]:
+    """A built-in ACI 318-19 check of reinforced concrete: members with a solid rectangle, and slabs.
+
+    The bars and stirrups are the section's (``Section.reinforcement``; ``f_yk``
+    is f_y, omitted Grade 60), f'c the material's
+    (``ConcreteProperties(fc_prime=...)``). Strength combinations
+    (``FERS.generate_asce7_combinations``) get axial force with flexure, shear and
+    the limits on bars, stirrups and ties; SLS combinations get the bar spacing for
+    crack control and the deflections of Table 24.2.2, split by each load case's
+    ``action`` and ``psi_2`` (the sustained share). Every result states the
+    reinforcement the forces ask for; a section without bars reads NotChecked with
+    that.
+
+    ``member_role`` is ``"Beam"`` or ``"Column"``; omitted, a member with P_u over
+    0.10·f'c·A_g is a column, and so is one in compression that stands upright in a
+    model with self-weight. ``transverse`` ("Tied" or "Spiral") sets φ and P_n,max
+    of a column. The moments of a slender column are magnified (§6.6.4), in rows of
+    their own: in a first-order solve along its buckling length, only in a frame
+    ``braced`` against sway (else a slender one reads NotChecked); in a second-order
+    solve between its own two nodes. ``beta_dns`` is the sustained share of its axial
+    force (omitted: 0.6); ``include_slenderness=False`` leaves the magnifier out.
+    ``deflection_limit`` and ``live_deflection_limit`` are the n of L/n on the
+    deflection after the nonstructural elements are attached (the live load's and
+    λ_Δ times the sustained loads') and on the immediate live-load deflection;
+    ``sustained_months`` sets ξ (omitted: five years).
+    ``axis_distance``, from a face to its bar centres where the face has no bars,
+    is in the model's length unit (omitted: 2.5 in, in a slab 1.375 in).
+
+    On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
+    ``plate_elements([...])``) the bars are the plate's (``PlateReinforcement``):
+    flexure with the twisting moment in it, one-way shear, the least steel and the
+    bar spacing. The moments are followed over each element, so that a strip reads
+    right on a coarse mesh; what a mesh cannot show, one element between two
+    supports that take a moment or two from column to column, reads NotChecked.
+    ``one_way_span`` on the reinforcement asks no bars for a face that only the
+    slab's twist stretches, nor for Poisson's share across the span. After the
+    plates comes one result per node where a column or a point support carries the
+    slab: two-way shear with the moment the column passes (§22.6, §8.4.4.2), the
+    bars over it, and one-way shear across the slab. A point support needs
+    ``punching_support_width``, the side of the area it carries the slab on. So does
+    a column of steel or timber: there it is the side of its base or cap plate
+    (§13.2.7).
+    """
+    if member_role is not None and member_role not in MEMBER_ROLES:
+        raise ValueError(f"Unknown member_role '{member_role}'. Known: {', '.join(MEMBER_ROLES)}.")
+    if transverse not in ACI_TRANSVERSE:
+        raise ValueError(f"Unknown transverse '{transverse}'. Known: {', '.join(ACI_TRANSVERSE)}.")
+    spec: Dict[str, Any] = {
+        "transverse": transverse,
+        "braced": braced,
+        "include_slenderness": include_slenderness,
+        "deflection_limit": deflection_limit,
+        "live_deflection_limit": live_deflection_limit,
+    }
+    optional = {
+        "member_role": member_role,
+        "axis_distance": axis_distance,
+        "beta_dns": beta_dns,
+        "sustained_months": sustained_months,
+        "punching_support_width": punching_support_width,
+    }
+    spec.update({key: value for key, value in optional.items() if value is not None})
+    return _check(
+        id,
+        name,
+        {"Aci318Concrete": spec},
         applies_to,
         limit_state,
         load_combination_ids,

@@ -22,7 +22,7 @@ def is_steel_like(material: "Material") -> bool:
 
 
 def is_concrete_like(material: "Material") -> bool:
-    """The engine's `Material::is_concrete_like`: whether its EN 1992 check reads this material."""
+    """The engine's `Material::is_concrete_like`: whether its concrete checks read this material."""
     if material.family is not None:
         return material.family == "Concrete"
     return material.concrete is not None
@@ -127,16 +127,19 @@ class TimberProperties:
 
 
 CEMENT_CLASSES = ("S", "N", "R")
-_CONCRETE_VALUES = ("f_ck", "f_ctm", "e_cm")
+_CONCRETE_STRESSES = ("f_ck", "f_ctm", "e_cm", "fc_prime")
+_CONCRETE_FIELDS = ("strength_class",) + _CONCRETE_STRESSES + ("cement_class", "lightweight_factor")
 
 
 class ConcreteProperties:
-    """What the engine's EN 1992-1-1 check reads of a concrete.
+    """What the engine's EN 1992-1-1 and ACI 318-19 checks read of a concrete.
 
-    A strength class ("C30/37": Table 3.1, C12/15 to C90/105) gives every value; a
-    value given here replaces the table's. Stresses are in the model's pressure
-    unit. ``cement_class`` ("S", "N" or "R"; omitted: N) sets how fast the concrete
-    creeps and shrinks (Annex B).
+    EN 1992: a strength class ("C30/37": Table 3.1, C12/15 to C90/105) gives every
+    value; ``f_ck``, ``f_ctm`` and ``e_cm`` given here replace the table's.
+    ``cement_class`` ("S", "N" or "R"; omitted: N) sets how fast the concrete
+    creeps and shrinks (Annex B). ACI 318: ``fc_prime`` is f'c (omitted: f_ck) and
+    ``lightweight_factor`` λ (omitted: 1, normal weight). Stresses are in the
+    model's pressure unit.
     """
 
     def __init__(
@@ -146,18 +149,29 @@ class ConcreteProperties:
         f_ctm: Optional[float] = None,
         e_cm: Optional[float] = None,
         cement_class: Optional[str] = None,
+        fc_prime: Optional[float] = None,
+        lightweight_factor: Optional[float] = None,
     ):
         if cement_class is not None and cement_class not in CEMENT_CLASSES:
             raise ValueError(f"Unknown cement class '{cement_class}'. Known: {', '.join(CEMENT_CLASSES)}.")
+        if lightweight_factor is not None and not 0.0 < lightweight_factor <= 1.0:
+            raise ValueError("lightweight_factor is λ of ACI 318: over 0, 1 for normal-weight concrete.")
         self.strength_class = strength_class
         self.f_ck = f_ck
         self.f_ctm = f_ctm
         self.e_cm = e_cm
         self.cement_class = cement_class
+        self.fc_prime = fc_prime
+        self.lightweight_factor = lightweight_factor
+
+    def _scaled(self, stress: float) -> "ConcreteProperties":
+        """A copy with every stress multiplied by ``stress``."""
+        data = {k: v * stress if k in _CONCRETE_STRESSES else v for k, v in self.to_dict().items()}
+        return ConcreteProperties(**data)
 
     def to_dict(self) -> dict:
         data = {}
-        for key in ("strength_class",) + _CONCRETE_VALUES + ("cement_class",):
+        for key in _CONCRETE_FIELDS:
             value = getattr(self, key)
             if value is not None:
                 data[key] = value
@@ -167,7 +181,7 @@ class ConcreteProperties:
     def from_dict(cls, data: Optional[dict]) -> Optional["ConcreteProperties"]:
         if data is None:
             return None
-        return cls(**{k: data.get(k) for k in ("strength_class",) + _CONCRETE_VALUES + ("cement_class",)})
+        return cls(**{k: data.get(k) for k in _CONCRETE_FIELDS})
 
 
 class Material:
@@ -244,16 +258,6 @@ class Material:
         if self.timber is not None or self.orthotropic_plate is not None:
             raise ValueError(f"Material '{self.name}' has timber or plate values; build it in your own units")
         stress = PRESSURE_TO_PA[self.pressure_unit or "Pa"] / PRESSURE_TO_PA[pressure_unit]
-        concrete = None
-        if self.concrete is not None:
-            c = self.concrete
-            concrete = ConcreteProperties(
-                strength_class=c.strength_class,
-                f_ck=None if c.f_ck is None else c.f_ck * stress,
-                f_ctm=None if c.f_ctm is None else c.f_ctm * stress,
-                e_cm=None if c.e_cm is None else c.e_cm * stress,
-                cement_class=c.cement_class,
-            )
         return Material(
             self.name,
             e_mod=self.e_mod * stress,
@@ -263,7 +267,7 @@ class Material:
             ultimate_stress=None if self.ultimate_stress is None else self.ultimate_stress * stress,
             family=self.family,
             pressure_unit=pressure_unit,
-            concrete=concrete,
+            concrete=None if self.concrete is None else self.concrete._scaled(stress),
         )
 
     def to_dict(self):

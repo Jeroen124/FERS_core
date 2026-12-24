@@ -74,7 +74,7 @@ def _require_steel(material: Material, builder: str) -> None:
     elif what == "concrete":
         advice = (
             "build the model with create_beam, give its section a SectionReinforcement and add "
-            "unity_checks.ec2_concrete_check, the EN 1992-1-1 check."
+            "unity_checks.ec2_concrete_check (EN 1992-1-1) or aci318_concrete_check (ACI 318-19)."
         )
     else:
         advice = "FERS has no check for it yet: build the model with create_beam and read its forces."

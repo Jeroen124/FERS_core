@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.2.102
+
+- **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.164.
+  - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
+    stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
+    `action` and `psi_2`. Every result states the steel its forces ask for.
+  - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
+    be marked `braced=True`; else it reads `NotChecked`.
+  - The moments of a slab are followed over each element, so that a strip reads right on a coarse mesh too. What a mesh
+    cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
+    longer or wider than a quarter of the shorter span.
+  - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile, and
+    equal ones 0.6 m or more apart, which may be either, get no verdict. A footing under one column bends by the moment
+    of the soil pressure past the column's face, shared over its width.
+  - A column of steel or timber needs `punching_support_width`, the side of its base or cap plate: the slab counts as
+    loaded up to midway between the column's sides and the plate's edges (§13.2.7).
+  - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
+    cracking it, nor for what Poisson's ratio brings across the span.
+- **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
+  `MaterialLibrary.concrete_3000psi()` to `concrete_8000psi()`, and `us_bar("#8")` for the diameter of a bar.
+- **The AISC 360-22 check under the Direct Analysis Method** (results change). Over α·P_r/P_ns = 0.5 the magnifier B1
+  takes the stiffness 0.8·τ_b·EI; it took 0.8·EI, by which a stocky beam-column could read up to 2 % too low. P_ns of a
+  section with slender parts is that of its effective area. Slender flanges about the weak axis hold 1.4 % more
+  (F6-4 of the 2022 edition).
+- **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
+- **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
+  out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
+- **Bending of slabs to EN 1992** (engine 0.2.163; results change):
+  - The moment at a wall, a beam or a fixed edge counts. An element read its moment at its own centre, where it is
+    smaller, so a coarse mesh could pass a slab that fails: two spans of 5 m over a wall read 0.55 on four elements a
+    span, and read 1.05 now, as by hand.
+  - It is read at the face of a wall of plates or of a rectangular concrete beam, and at the axis of any other support.
+    The row `Moment at the line support` says which.
+  - Where the mesh is too coarse to tell, the result is `NotChecked` and names the width of element that settles it.
+  - Moments in the span and over a column are still read at the elements' centres, too little on a coarse mesh: give a slab
+    at least eight elements from support to support, and twelve where it spans both ways or stands on columns.
+- **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
+  of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
+  not a corner one; and coordinates rounded to three decimals no longer move a result.
+- An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
 ## 0.2.101
 
 - **Pins engine 0.2.162** (members that are drawn in pieces, and loads that a solve lost; results change):

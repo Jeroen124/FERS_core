@@ -48,6 +48,11 @@ ALL_FACTORIES = [
     MaterialLibrary.concrete_C35_45,
     MaterialLibrary.concrete_C40_50,
     MaterialLibrary.concrete_C45_55,
+    MaterialLibrary.concrete_3000psi,
+    MaterialLibrary.concrete_4000psi,
+    MaterialLibrary.concrete_5000psi,
+    MaterialLibrary.concrete_6000psi,
+    MaterialLibrary.concrete_8000psi,
     # cast iron
     MaterialLibrary.cast_iron_grey,
     MaterialLibrary.cast_iron_ductile,
@@ -58,7 +63,7 @@ ALL_FACTORIES = [
     MaterialLibrary.glulam_GL28h,
 ]
 
-EXPECTED_TOTAL = 34  # update this when new materials are added
+EXPECTED_TOTAL = 39  # update this when new materials are added
 
 
 # Return type and completeness
