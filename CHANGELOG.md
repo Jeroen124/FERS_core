@@ -41,6 +41,15 @@
   of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
   not a corner one; and coordinates rounded to three decimals no longer move a result.
 - An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+- **Frames on hinged columns sway as by hand** (first order; results change). A beam pinned at both ends between columns that
+  are hinged at their tops can spin about its own axis. The solver held that with springs, and they took part of the load:
+  two columns of 4 m, HEA140 about the weak axis, with 1 kN sideways swayed 9.12 mm where 13.05 mm is right. 0.2.101 called
+  most of those frames a mechanism (`singular_model`).
+- **A rod with a `pretension` goes slack** (results change). A `Tension` or `Compression` member with a `pretension` took
+  force of the wrong sign too: of two crossing rods with 1 N in them the one pulled with 60.6 kN and the other pushed with
+  62.4. The first pulls with 120.9 now and the second hangs slack, as without a pretension.
+- **A seismic analysis warns when its modes take too little of the mass** (`seismic_too_few_modes`), as the base shear then
+  comes out too low, down to nothing in a hall with pinned beams. The warning says to raise `num_modes`. No number changes.
 
 ## 0.2.101
 
