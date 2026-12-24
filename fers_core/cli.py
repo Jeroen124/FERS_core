@@ -171,11 +171,11 @@ def _assess(results: Any) -> dict[str, Any]:
     loadcombinations = _field(results, "loadcombinations") or {}
     not_converged = 0
     errors = 0
-    warnings = 0
     error_codes: list[str] = []
     warning_codes: list[str] = []
     first_error = None
     untrustworthy_warning = None
+    warning_messages: list[Any] = []
     for result_set in [*loadcases.values(), *loadcombinations.values()]:
         diagnostics = _field(result_set, "solver_diagnostics") or {}
         if _field(diagnostics, "converged") is False:
@@ -188,13 +188,17 @@ def _assess(results: Any) -> dict[str, Any]:
                 error_codes.append(code)
             if first_error is None:
                 first_error = message if isinstance(message, str) else _field(message, "message")
-        for message in _field(messages, "warnings") or []:
-            warnings += 1
-            code = message if isinstance(message, str) else _field(message, "code")
-            if code and code not in warning_codes:
-                warning_codes.append(code)
-            if code in _UNTRUSTWORTHY_WARNINGS and untrustworthy_warning is None:
-                untrustworthy_warning = _field(message, "message")
+        warning_messages += _field(messages, "warnings") or []
+    # The seismic analysis has a list of its own; the engine also puts some of it on the result sets above.
+    said = {_field(message, "message") for message in warning_messages}
+    seismic_warnings = _field(_field(results, "seismic"), "warnings") or []
+    warning_messages += [message for message in seismic_warnings if _field(message, "message") not in said]
+    for message in warning_messages:
+        code = message if isinstance(message, str) else _field(message, "code")
+        if code and code not in warning_codes:
+            warning_codes.append(code)
+        if code in _UNTRUSTWORTHY_WARNINGS and untrustworthy_warning is None:
+            untrustworthy_warning = _field(message, "message")
     solve_failures = _field(results, "solve_failures") or []
     load_case_failures = _field(results, "load_case_failures") or []
     if first_error is None:
@@ -210,7 +214,7 @@ def _assess(results: Any) -> dict[str, Any]:
         "load_case_failures": len(load_case_failures),
         "not_converged": not_converged,
         "errors": errors,
-        "warnings": warnings,
+        "warnings": len(warning_messages),
         "error_codes": error_codes,
         "warning_codes": warning_codes,
         "first_error": first_error,
