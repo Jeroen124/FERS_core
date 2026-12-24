@@ -980,7 +980,7 @@ class FERS:
         permanent-load case, G. Only one case can take the self-weight.
 
         ``load_duration`` and ``psi_2`` are for an EN 1995 timber check, ``psi_2``
-        for an EN 1992 concrete check too: see :class:`LoadCase`. ``action`` ("Dead",
+        for the EN 1992 and ACI 318 concrete checks too: see :class:`LoadCase`. ``action`` ("Dead",
         "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic") is what
         :meth:`generate_asce7_combinations` reads.
         """

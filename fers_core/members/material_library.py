@@ -27,6 +27,7 @@ Sources
 * Titanium (AMS / ASTM): Grade 2 and Grade 5 (Ti-6Al-4V)
 * Copper / Brass (ISO 1336 / Matweb)
 * Concrete (EN 1992-1-1 / EN 206): Ecm secant modulus, G = Ecm / 2.4
+* Concrete (ACI 318-19): Ec = 57,000·√f'c psi, G = Ec / 2.4
 * Cast iron (EN 1563 / EN 1561)
 * Timber (EN 338 / EN 14080): mean stiffness and density, family Timber
 """
@@ -102,8 +103,8 @@ class MaterialLibrary:
 
     @staticmethod
     def A500_GrC_round() -> Material:
-        """ASTM A500 Grade C, round HSS: F_y = 46 ksi, F_u = 62 ksi."""
-        return _astm("A500 Gr C round", 46.0, 62.0)
+        """ASTM A500 Grade C, round HSS: F_y = 50 ksi (46 ksi before A500-21), F_u = 62 ksi."""
+        return _astm("A500 Gr C round", 50.0, 62.0)
 
     @staticmethod
     def A53_GrB() -> Material:
@@ -337,6 +338,36 @@ class MaterialLibrary:
             concrete=ConcreteProperties("C45/55"),
         )
 
+    # Concrete - ACI 318-19, by its specified strength f'c, which
+    # unity_checks.aci318_concrete_check reads: E_c = 57,000·√f'c in psi (§19.2.2.1),
+    # 150 lb/ft3 with its bars. In SI like every preset; ``.in_units("ksi", "lb/ft3")``
+    # for a model in US units.
+
+    @staticmethod
+    def concrete_3000psi() -> Material:
+        """Normal-weight concrete with f'c = 3,000 psi (20.7 MPa)."""
+        return _aci_concrete(3000)
+
+    @staticmethod
+    def concrete_4000psi() -> Material:
+        """Normal-weight concrete with f'c = 4,000 psi (27.6 MPa)."""
+        return _aci_concrete(4000)
+
+    @staticmethod
+    def concrete_5000psi() -> Material:
+        """Normal-weight concrete with f'c = 5,000 psi (34.5 MPa)."""
+        return _aci_concrete(5000)
+
+    @staticmethod
+    def concrete_6000psi() -> Material:
+        """Normal-weight concrete with f'c = 6,000 psi (41.4 MPa)."""
+        return _aci_concrete(6000)
+
+    @staticmethod
+    def concrete_8000psi() -> Material:
+        """Normal-weight concrete with f'c = 8,000 psi (55.2 MPa)."""
+        return _aci_concrete(8000)
+
     # Timber - EN 338 (solid softwood) / EN 14080 (glulam)
     # Mean stiffness E0,mean and G_mean, and mean density: what a frame analysis
     # and self-weight use. The strength class is what the EN 1995 check reads
@@ -472,6 +503,20 @@ def _astm(name: str, f_y_ksi: float, f_u_ksi: float) -> Material:
         yield_stress=f_y_ksi * _KSI,
         ultimate_stress=f_u_ksi * _KSI,
         family="Steel",
+    )
+
+
+def _aci_concrete(fc_psi: int) -> Material:
+    psi = _KSI / 1000.0
+    e_c = 57_000.0 * fc_psi**0.5 * psi
+    return Material(
+        f"Concrete {fc_psi} psi",
+        e_mod=e_c,
+        g_mod=e_c / 2.4,
+        density=150.0 * _PCF,
+        yield_stress=fc_psi * psi,
+        family="Concrete",
+        concrete=ConcreteProperties(fc_prime=fc_psi * psi),
     )
 
 

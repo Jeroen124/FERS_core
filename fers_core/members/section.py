@@ -235,7 +235,7 @@ class Section:
         # channel (curve c). A class given here goes before the one the solver works
         # out from `profile`; with neither it assumes class 1 and says so.
         self.ec3 = ec3
-        # Bars and links of a concrete section, for the EN 1992-1-1 check only.
+        # Bars and links of a concrete section, for the concrete checks only.
         self.reinforcement = reinforcement
         # Plate thicknesses of a steel profile ({"kind", "t_f", "t_w", "r",
         # "k_des", "welded"}, lengths in the model's unit), which the EN 1993-1-1 and
@@ -953,7 +953,7 @@ class Section:
             h: Depth (m).
             b: Width (m).
             reinforcement: Bars and links of a concrete section, which
-                ``unity_checks.ec2_concrete_check`` reads
+                ``unity_checks.ec2_concrete_check`` and ``aci318_concrete_check`` read
                 (``SectionReinforcement.rectangular(h, b, ...)`` places them).
         """
         if not (h > 0 and b > 0):

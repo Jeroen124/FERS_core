@@ -203,7 +203,13 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         yield_stress=32e6,
         family="Concrete",
         concrete=ConcreteProperties(
-            strength_class="C32/40", f_ck=32e6, f_ctm=3.0e6, e_cm=33.3e9, cement_class="R"
+            strength_class="C32/40",
+            f_ck=32e6,
+            f_ctm=3.0e6,
+            e_cm=33.3e9,
+            cement_class="R",
+            fc_prime=33e6,
+            lightweight_factor=0.85,
         ),
     )
     strut_section = Section.create_rectangular_section(
