@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
+  It read the load cases and combinations only, so a base shear from too few modes came without a word.
+
 ## 0.2.103
 
 - **Pins engine 0.2.165** (hinged columns, rods with a pretension, seismic modes; results change):
