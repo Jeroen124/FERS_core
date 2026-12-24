@@ -37,6 +37,10 @@ class Member:
     A ``Cable`` always hangs under its section's weight and a ``Rigid`` member
     has none, whatever the override, so setting one there raises ``ValueError``
     (``0.0`` on a ``Rigid`` is accepted).
+
+    ``pretension`` is the axial force, tension positive, that a ``Cable``,
+    ``Tension`` or ``Compression`` member has before any load. A ``Tension``
+    rod still goes slack where a load uses it up.
     """
 
     _member_counter = 1

@@ -404,9 +404,10 @@ class SeismicAnalysisSettings:
             tagged dict).
         method: ``"MODAL_RESPONSE_SPECTRUM"`` (the default), ``"LATERAL_FORCE"``
             or ``"BOTH"``, in any case.
-        num_modes: Vibration modes to extract for MRSA (>= 1). Check the
-            participating mass ratio in the results; EN 1998-1 §4.3.3.3.1 asks
-            for 90 %.
+        num_modes: Vibration modes to extract (>= 1), the lowest first; the
+            lateral-force method takes its period from them too. The results
+            warn (``seismic_too_few_modes``) where they take too little of the
+            mass, EN 1998-1 §4.3.3.3.1(3).
         spectrum_y: Spectrum for Y, the vertical in a model with Y up. ``None``:
             the solver uses ``spectrum_x``.
         spectrum_z: Spectrum for Z, a horizontal direction in a model with Y up.
