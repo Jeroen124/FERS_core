@@ -94,6 +94,12 @@ a building of three storeys or more give `storeys`: the lateral-force method the
 takes 15 % off the base shear where the period allows it (λ = 0.85, EN 1998-1
 §4.3.3.2.2), and without it says that it did not.
 
+The modes are the `num_modes` lowest ones, whatever they move. Where they take too
+little of the mass the base shear comes out too low, and
+`resultsbundle.seismic["warnings"]` holds `seismic_too_few_modes`: raise `num_modes`.
+`seismic_mass_not_held` names a part that next to nothing holds, such as a frame
+that can slide.
+
 `mass_sources=[(load_case, psi)]` turns gravity load cases into seismic mass
 (ψE = 1.0 for permanent loads). The self-weight the solver puts in a case is left
 out of it here while `include_structural_mass` is on, because the structural mass
