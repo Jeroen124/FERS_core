@@ -407,6 +407,47 @@ def test_solve_flags_self_weight_that_reaches_no_combination(tmp_path, capsys):
     assert summary["warning_codes"] == ["self_weight_not_in_combinations"]
 
 
+def test_solve_counts_the_warnings_of_the_seismic_analysis(tmp_path, capsys):
+    # Two masses on a cantilever: its first mode takes too little of them.
+    model = FERS()
+    steel = Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
+    bar = Section(name="Bar", material=steel, i_y=1e-5, i_z=1e-5, j=1e-7, area=1e-3)
+    nodes = [Node(0, 0, 0, nodal_support=NodalSupport()), Node(0, 4, 0), Node(0, 8, 0)]
+    members = [Member(start_node=a, end_node=b, section=bar) for a, b in zip(nodes, nodes[1:])]
+    model.add_member_set(MemberSet(members=members))
+    masses = model.create_load_case(name="G")
+    for node in nodes[1:]:
+        NodalLoad(node=node, load_case=masses, magnitude=50_000.0, direction=(0, -1, 0))
+    path = tmp_path / "shaken.json"
+    model.save_to_json(str(path))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["analysis"]["seismic"] = {
+        "method": "MODAL_RESPONSE_SPECTRUM",
+        "num_modes": 1,
+        "directions": ["X"],
+        "mass_sources": [{"load_case_id": masses.id, "psi": 1.0}],
+        "spectrum_x": {"CustomPoints": {"points": [[0.0, 1.0], [10.0, 1.0]]}},
+    }
+    path.write_text(json.dumps(document), encoding="utf-8")
+    code, out, _ = _run(capsys, ["solve", str(path), "--out", str(tmp_path / "r.json")])
+    assert code == cli.EXIT_OK
+    assert "1 warning (seismic_too_few_modes)" in out
+
+
+def test_a_seismic_warning_that_a_result_set_carries_too_counts_once():
+    both = {"code": "seismic_load_dropped", "message": "A load has no mass."}
+    few = {"code": "seismic_too_few_modes", "message": "Raise num_modes."}
+    summary = cli._assess(
+        {
+            "loadcases": {"G": {"errors_and_warnings": {"warnings": [both]}}},
+            "seismic": {"warnings": [both, few]},
+        }
+    )
+    assert summary["warnings"] == 2
+    assert summary["warning_codes"] == ["seismic_load_dropped", "seismic_too_few_modes"]
+    assert cli._untrustworthy(summary) == []
+
+
 def test_validate_and_check_refuse_self_weight_that_reaches_no_combination(tmp_path, capsys):
     path = tmp_path / "bare.json"
     _self_weight_in_no_combination(path)
