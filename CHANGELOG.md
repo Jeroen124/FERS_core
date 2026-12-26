@@ -8,6 +8,7 @@
   - A material needs its `thermal_expansion`, and every `MaterialLibrary` preset has it now.
   - A load case takes the action `Temperature`. ASCE 7 leaves its factor to the engineer: `generate_asce7_combinations`
     names such a case and leaves it out.
+  - Checked against NAFEMS T1, a membrane with a hot spot: 48.3 MPa beside the spot for 50, and 49.7 on a finer mesh.
 - `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
   It read the load cases and combinations only, so a base shear from too few modes came without a word.
 

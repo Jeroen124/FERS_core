@@ -51,9 +51,10 @@ That suite includes:
 - closed-form beam results: cantilevers, simply supported and fixed-ended beams
   under point, uniform and triangular loads and end moments
   ([tests/beam_equation_checks](https://github.com/Jeroen124/FERS_core/tree/main/tests/beam_equation_checks));
-- nine NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
+- ten NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
   plate (FV1, FV2, FV3, FV5, FV6, FVP), an elliptic membrane (LE1), warping
-  torsion of a Z-section (LE5) and a skew plate (LE6)
+  torsion of a Z-section (LE5), a skew plate (LE6) and a membrane with a hot
+  spot (T1)
   ([tests/nafems](https://github.com/Jeroen124/FERS_core/tree/main/tests/nafems)).
   Each one's target, result and error is on
   [ferscloud.com/nafems](https://ferscloud.com/nafems), solved live in your
