@@ -25,6 +25,25 @@ _US_UNITS = {
 }
 
 
+_TEMPERATURE_UNITS = {
+    "celsius": "celsius",
+    "c": "celsius",
+    "kelvin": "kelvin",
+    "k": "kelvin",
+    "fahrenheit": "fahrenheit",
+    "f": "fahrenheit",
+}
+
+
+def temperature_symbol(token: str) -> str:
+    """The engine's word for a temperatureUnit, from it or from its letter, with or without
+    a degree sign."""
+    try:
+        return _TEMPERATURE_UNITS[str(token).strip().lstrip("°").lower()]
+    except KeyError:
+        raise ValueError(f"Unknown temperature_unit '{token}'. Known: celsius, kelvin, fahrenheit.") from None
+
+
 def pressure_symbol(token: str) -> str:
     """The engine's symbol for a pressureUnit token: it also reads pa, kpa, mpa and gpa."""
     return {"pa": "Pa", "kpa": "kPa", "mpa": "MPa", "gpa": "GPa"}.get(token, token)
@@ -37,6 +56,8 @@ class UnitSettings:
     - ``force_unit``: ``"N"``, ``"kN"``, ``"lbf"``, ``"kip"``
     - ``pressure_unit`` (E, G, yield stress): ``"Pa"``, ``"kPa"``, ``"MPa"``, ``"GPa"``, ``"psi"``, ``"ksi"``
     - ``density_unit``: ``"kg/m3"``, ``"kg/mm3"``, ``"lb/ft3"`` (mass density)
+    - ``temperature_unit`` (temperature loads, thermal expansion): ``"celsius"``, ``"kelvin"``,
+      ``"fahrenheit"``; left out, the solver reads Celsius
 
     ``system`` (``"metric"`` or ``"imperial"``) is a label: each number is read in
     the unit its own field gives. Left out, it is ``"imperial"`` when any unit field
@@ -61,14 +82,14 @@ class UnitSettings:
         density_unit: str = "kg/m3",
         weight_unit: str = "kg",
         pressure_unit: str = "Pa",
-        temperature_unit: str = "celsius",
+        temperature_unit: Optional[str] = None,
     ):
         self.length_unit = length_unit
         self.force_unit = force_unit
         self.density_unit = density_unit
         self.weight_unit = weight_unit
         self.pressure_unit = pressure_unit
-        self.temperature_unit = temperature_unit
+        self.temperature_unit = None if temperature_unit is None else temperature_symbol(temperature_unit)
         fields = {
             "lengthUnit": length_unit,
             "forceUnit": force_unit,
@@ -105,15 +126,18 @@ class UnitSettings:
             )
 
     def to_dict(self):
-        # weight_unit and temperature_unit stay SDK-side: the solver has no such
-        # settings, and `fers validate` reports a key it does not read.
-        return {
+        # weight_unit stays SDK-side: the solver has no such setting, and `fers validate`
+        # reports a key it does not read.
+        data = {
             "system": self.system,
             "lengthUnit": self.length_unit,
             "forceUnit": self.force_unit,
             "densityUnit": self.density_unit,
             "pressureUnit": self.pressure_unit,
         }
+        if self.temperature_unit is not None:
+            data["temperatureUnit"] = temperature_symbol(self.temperature_unit)
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "UnitSettings":
@@ -142,7 +166,7 @@ class UnitSettings:
             # The solver reads a missing pressureUnit as Pa; "MPa" here made such a
             # document's E and stresses 10^6 times larger once saved again.
             pressure_unit=get("pressureUnit", "pressure_unit", default="Pa"),
-            temperature_unit=get("temperatureUnit", "temperature_unit", default="celsius"),
+            temperature_unit=get("temperatureUnit", "temperature_unit"),
         )
 
     def refuse_unit_mismatches(self, sections, materials) -> None:

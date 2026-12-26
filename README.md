@@ -115,7 +115,7 @@ Claude Code plugin with the skill, a checker agent and the hosted connector:
 - [Hinges](https://github.com/Jeroen124/FERS_core/blob/main/docs/hinges.md):
   scissor hinges for a continuous beam that turns on what it crosses, and
   member hinges in global or user axes.
-- [Self-weight, seismic analysis and reports](https://github.com/Jeroen124/FERS_core/blob/main/docs/loads-and-analyses.md).
+- [Self-weight, temperature, seismic analysis and reports](https://github.com/Jeroen124/FERS_core/blob/main/docs/loads-and-analyses.md).
 - [API keys, solve tokens and timeouts](https://github.com/Jeroen124/FERS_core/blob/main/docs/keys-and-timeouts.md).
 - Plots, section properties meshed from your own dimensions and DXF import are
   extras: `pip install "FERS[plot]"`, `"FERS[sections]"`, `"FERS[dxf]"`, or

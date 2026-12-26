@@ -120,6 +120,10 @@ class TestPhysicalSanity:
         mat = factory()
         assert mat.g_mod < mat.e_mod
 
+    @pytest.mark.parametrize("name", MaterialLibrary.list_available())
+    def test_thermal_expansion_is_per_degree_celsius(self, name):
+        assert 5e-6 <= MaterialLibrary.get(name).thermal_expansion <= 24e-6
+
     @pytest.mark.parametrize(
         "factory", ALL_FACTORIES, ids=lambda f: f.__name__ if hasattr(f, "__name__") else str(f)
     )

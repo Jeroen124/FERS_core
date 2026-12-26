@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Temperature loads.** `TemperatureLoad(case, delta_t=30.0, whole_model=True)` heats the whole model, or one member,
+  member set, plate surface or element; `delta_t_y` and `delta_t_z` make one face warmer than the other. What cannot
+  expand gets the force, in first order, second order and buckling. `UnitSettings(temperature_unit=...)` gives the degree.
+  - A material needs its `thermal_expansion`, and every `MaterialLibrary` preset has it now.
+  - A load case takes the action `Temperature`. ASCE 7 leaves its factor to the engineer: `generate_asce7_combinations`
+    names such a case and leaves it out.
 - `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
   It read the load cases and combinations only, so a base shear from too few modes came without a word.
 

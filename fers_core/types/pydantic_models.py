@@ -31,6 +31,7 @@ class ActionType(Enum):
     Rain = "Rain"
     Wind = "Wind"
     Seismic = "Seismic"
+    Temperature = "Temperature"
 
 
 class Type(Enum):
@@ -1778,6 +1779,84 @@ class SurfaceLoadVertex(BaseModel):
     Z: float
 
 
+class Kind2(Enum):
+    Member = "Member"
+
+
+class TemperatureTarget1(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind2
+    member_id: conint(ge=0)
+
+
+class Kind3(Enum):
+    MemberSet = "MemberSet"
+
+
+class TemperatureTarget2(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind3
+    member_set_id: conint(ge=0)
+
+
+class Kind4(Enum):
+    Surface = "Surface"
+
+
+class TemperatureTarget3(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind4
+    surface_id: conint(ge=0)
+
+
+class Kind5(Enum):
+    Element = "Element"
+
+
+class TemperatureTarget4(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind5
+    plate_element_id: conint(ge=0)
+
+
+class Kind6(Enum):
+    Model = "Model"
+
+
+class TemperatureTarget5(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Kind6
+
+
+class TemperatureTarget(
+    RootModel[
+        TemperatureTarget1 | TemperatureTarget2 | TemperatureTarget3 | TemperatureTarget4 | TemperatureTarget5
+    ]
+):
+    root: (
+        TemperatureTarget1 | TemperatureTarget2 | TemperatureTarget3 | TemperatureTarget4 | TemperatureTarget5
+    ) = Field(
+        ...,
+        description="What a [`TemperatureLoad`] heats. `Model` is every member and plate; a rigid\nmember has no material to expand and is passed over.",
+    )
+
+
+class TemperatureUnit(Enum):
+    celsius = "celsius"
+    kelvin = "kelvin"
+    fahrenheit = "fahrenheit"
+
+
 class TimberProduct(Enum):
     SolidSoftwood = "SolidSoftwood"
     SolidHardwood = "SolidHardwood"
@@ -2322,6 +2401,10 @@ class Material(BaseModel):
     id: conint(ge=0)
     name: str
     orthotropic_plate: OrthotropicPlateMaterial | None = None
+    thermal_expansion: confloat(ge=-0.001, le=0.001) | None = Field(
+        None,
+        description="Coefficient of linear thermal expansion α, per degree of the model's\n`temperatureUnit`: steel 0.000012 per °C, or 0.0000065 per °F. A member or\nplate under a temperature load needs it; nothing else reads it.",
+    )
     timber: TimberProperties | None = None
     ultimate_stress: PositiveFloat | None = Field(
         None,
@@ -2856,6 +2939,23 @@ class SwayImperfection(BaseModel):
     )
 
 
+class TemperatureLoad(BaseModel):
+    delta_t: float | None = Field(
+        0.0,
+        description="The change at the centroid, the same over the whole section or thickness;\nnegative is cooling. In the degrees of `temperatureUnit`.",
+    )
+    delta_t_y: float | None = Field(
+        0.0,
+        description="The temperature of a member's face at local +y minus that of its face at\n−y, linear over the section's size along y between them (`h` or `b`). Only\na member that bends (Normal) takes it.",
+    )
+    delta_t_z: float | None = Field(
+        0.0,
+        description="The same from the face at local −z to the one at +z: over the section's size\nalong z, or over a plate's thickness.",
+    )
+    id: conint(ge=0)
+    target: TemperatureTarget
+
+
 class TranslationImperfection(BaseModel):
     axis: Vector3
     magnitude: float
@@ -2871,6 +2971,7 @@ class UnitSettings(BaseModel):
     lengthUnit: LengthUnit | None = None
     pressureUnit: PressureUnit | None = None
     system: UnitSystem | None = None
+    temperatureUnit: TemperatureUnit | None = None
 
 
 class VarSource1(BaseModel):
@@ -3014,6 +3115,7 @@ class LoadCase(BaseModel):
         description="EN 1990 quasi-permanent factor ψ2 of this case's action: the share that\ncreeps in the timber check, and the quasi-permanent load of the concrete\ncheck's crack width and deflection. ACI 318 reads it as the sustained\nshare of the load (§24.2.4). Omitted: 1.0.",
     )
     surface_loads: list[SurfaceLoad] | None = Field([], validate_default=True)
+    temperature_loads: list[TemperatureLoad] | None = Field([], validate_default=True)
 
 
 class MemberHinge(BaseModel):
