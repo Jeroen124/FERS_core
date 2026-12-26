@@ -4,6 +4,9 @@
 
 - `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
   It read the load cases and combinations only, so a base shear from too few modes came without a word.
+- **The AISC 360-22 check covers a flat steel bar** (results change). `Section.create_rectangular_section` writes the
+  section's `profile` for steel, as the factories for I sections, tubes and pipes do. Without it the check reported the
+  member as `NotChecked`. The Eurocode 3 check gives the same numbers and no longer says that it assumes class 1.
 
 ## 0.2.103
 
