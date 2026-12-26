@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.104
 
+- **Pins engine 0.2.166** (trusses, ties and struts under a load of their own; results change):
+  - **A `Truss`, `Tension` or `Compression` member has forces between its ends.** It had its two end forces alone, so its own
+    weight or a load on it bent it without a word: 2 m under 19.62 kN/m read 19.6 kN of shear and no moment. It reads
+    9.81 kNm now, in the diagram and in the checks: an HEA120 of 6 m under 4 kN/m goes from 0.00, passes, to 1.04, fails.
+    The steel and timber checks leave the bending of a `Tension` member out, as a rod hangs in its own weight.
+  - **A load that is not even along such a member** went to its ends as in a clamped beam: 1,418 and 82 N where 1,312.5 and
+    187.5 are right.
+  - **A steel beam in line with a loaded `Tension` member** gets the right lateral-buckling moment: 1.40, where it read 1.74.
+  - **The global `maximums` and `minimums` of an earthquake result** no longer hold forces in the member's own axes.
 - `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
   It read the load cases and combinations only, so a base shear from too few modes came without a word.
 
