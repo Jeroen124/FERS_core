@@ -9,6 +9,14 @@
   - A load case takes the action `Temperature`. ASCE 7 leaves its factor to the engineer: `generate_asce7_combinations`
     names such a case and leaves it out.
   - Checked against NAFEMS T1, a membrane with a hot spot: 48.3 MPa beside the spot for 50, and 49.7 on a finer mesh.
+- **Pins engine 0.2.170** (results change):
+  - **A floor of plates that turns with its beams and columns** leaned on nothing: an L-shaped floor under wind read forces
+    4 % too small, and a slab on one column a base shear a fifth too low. A part that only that made-up stiffness holds, such
+    as a bracket on one node of a wall, gets the warning `plate_turn_made_up`.
+  - **Cables buckle and vibrate with the tension they hang in.** At a reference load they were taut along their chord: a mast
+    with four guys read a critical load factor of 4.72 for 0.787.
+  - **A loaded beam in P-Delta on a connector that gives along it** feels its own thrust: 53.6 kNm, where it read 46.7.
+  - **A load combination numbered 0** stays out of the results of an earthquake.
 
 ## 0.2.104
 
