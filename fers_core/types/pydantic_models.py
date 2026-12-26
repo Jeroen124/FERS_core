@@ -1870,7 +1870,7 @@ class TimeHistoryRunDirection(BaseModel):
     seed: conint(ge=0) | None = Field(None, description="Seed of an artificial accelerogram.")
     spectrum_ratio: list[float] | None = Field(
         None,
-        description="The least and the greatest of an artificial accelerogram's 5 % damped\nspectrum over the one it follows, for periods from 0.02 s, or 2.5 of its time\nsteps, to 4 s.",
+        description="The least and the greatest of an artificial accelerogram's 5 % damped\nspectrum over the one it follows, for the periods it is made for.",
         max_length=2,
         min_length=2,
     )
@@ -3102,7 +3102,7 @@ class EntityUnityResult(BaseModel):
 class Artificial(BaseModel):
     seed: conint(ge=0) | None = Field(
         None,
-        description="The same seed gives the same record. Left out: one that differs for\nevery ground motion and axis.",
+        description="The same seed gives the same record over the same periods. Left out: one\nthat differs for every ground motion and axis.",
     )
     spectrum: ResponseSpectrum = Field(
         ...,
@@ -3113,7 +3113,8 @@ class Artificial(BaseModel):
         description="Length of the stationary part [s] (default 10, the least of\nEN 1998-1 §3.2.3.1.2(3) without data of the site).",
     )
     time_step: confloat(le=0.02, gt=0.0) | None = Field(
-        0.005, description="Time between two samples [s] (default 0.005)."
+        None,
+        description="Time between two samples [s]. Left out: 0.005, or 0.002 along an axis with\na `sway_period` under 0.08 s.",
     )
 
 
@@ -3124,7 +3125,7 @@ class GroundAcceleration2(BaseModel):
     Artificial_1: Artificial = Field(
         ...,
         alias="Artificial",
-        description="An artificial accelerogram (EN 1998-1 §3.2.3.1.2): made to follow the\nelastic spectrum at 5 % damping, for periods from 0.02 s, or 2.5 of its\ntime steps, to 4 s. It has 2 s of build-up before its stationary part and\n6 s of decay after it, and 50,000 samples at most.",
+        description="An artificial accelerogram (EN 1998-1 §3.2.3.1.2): made to follow the\nelastic spectrum at 5 % damping for periods of 0.02 to 4 s, and to 8 s along an\naxis with a `sway_period` over 2.5 s. Along one with a `sway_period` under\n0.08 s, or with a step over 0.008 s, it follows it from 2.5 of its steps on. It\nhas 2 s of build-up before its stationary part and 6 s of decay after it, and\n50,000 samples at most.",
     )
 
 

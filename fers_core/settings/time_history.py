@@ -89,7 +89,8 @@ class GroundMotion:
         stationary_duration: Optional[float] = None,
     ) -> dict:
         """An accelerogram along one axis that follows an elastic spectrum at 5 %
-        damping (EN 1998-1 §3.2.3.1.2), for periods from 0.02 to 4 s.
+        damping (EN 1998-1 §3.2.3.1.2) for periods of 0.02 to 4 s: from 0.005 s on for a
+        structure that sways with a period under 0.08 s, up to 8 s for one over 2.5 s.
 
         Args:
             spectrum: From ``SeismicAnalysisSettings.eurocode_spectrum()``,
@@ -97,7 +98,8 @@ class GroundMotion:
                 read: give ``q=1.0``.
             seed: The same seed gives the same record. ``None``: one that differs for
                 every ground motion and axis.
-            time_step: Time between two values in s. ``None``: 0.005.
+            time_step: Time between two values in s. ``None``: 0.005, or 0.002 for a
+                structure that sways with a period under 0.08 s.
             stationary_duration: Length of the part at full strength in s, between
                 2 s of build-up and 6 s of decay. ``None``: 10.
         """
