@@ -319,7 +319,7 @@ print(f"EC3 {model.unity_check_results()[0]['max_utilization']:.2f}")
 Supports: `NodalSupport()` is fully fixed. A pin frees the rotations,
 `NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})`; a roller
 also frees a translation, `displacement_conditions={"X": "Free"}`. A member of
-`member_type="Truss"` carries axial force only.
+`member_type="Truss"` is hinged at both ends; a load on it, its own weight too, bends it as a simple span.
 
 ## Handing the model to the user
 
