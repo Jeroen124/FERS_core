@@ -306,10 +306,14 @@ def test_values_are_plain_floats_and_filtered_blocks_read_as_zero(filtered):
     assert member.section_forces == () and member.internal_force_series == ()
 
 
-def test_the_rigid_link_has_no_entry_and_the_truss_has_no_section_forces(solved):
+def test_the_rigid_link_has_no_entry_and_the_unloaded_truss_has_only_axial_force(solved):
     single = FERS.from_json(str(solved["unfiltered"])).resultsbundle.loadcombinations["ULS1"]
     assert "7" not in single.member_results  # rigid
-    assert single.member_results["6"].section_forces == ()  # truss
+    truss = single.member_results["6"]
+    assert [s.x_frac for s in truss.section_forces] == [0.25, 0.5, 0.75]
+    for station in truss.section_forces:
+        assert station.forces.fx == pytest.approx(truss.local_start_forces.fx)
+        assert all(getattr(station.forces, c) == 0.0 for c in FORCE_COMPONENTS if c != "fx")
     assert len(single.member_results["2"].section_forces) == 3  # beam, interior stations
 
 
