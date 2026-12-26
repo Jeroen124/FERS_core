@@ -54,7 +54,7 @@ def _bar(direction):
     model.add_member_set(MemberSet(members=[bar]))
     case = model.create_load_case(name="P")
     NodalLoad(node=b, load_case=case, magnitude=P, direction=(direction, 0.0, 0.0))
-    return bar, _solve(model, "P")[str(bar.id)]
+    return bar, _solve(model, "P").copy()[str(bar.id)]
 
 
 def _plotted(result, member, diagram_type):
