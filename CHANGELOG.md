@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Time-history analysis.** `model.add_time_history_analysis(GroundMotion.from_spectrum(spectrum, count=7), combination="MEAN")`
+  shakes the model with accelerograms and follows its response in time.
+  - Artificial records follow an elastic spectrum of EN 1998-1 or your own; `GroundMotion.record(accelerations, time_step)`
+    takes a measured one. Each ground motion shakes along one, two or three axes at once.
+  - `resultsbundle.time_history` holds the greatest and the least of every displacement, force and reaction, what acts
+    together at the peak of the base shear, and the chosen nodes over time.
+  - `static_load` is the load that rests on the structure meanwhile, and `include_geometric_stiffness=True` counts its
+    P-Δ effect. The response is linear: ties and one-way supports keep the state they start in.
+  - Example 152 gives a portal frame seven artificial records. The mean of their base shears is 20.95 kN, against 20.75 kN
+    by hand from the spectrum they follow.
 - `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
   It read the load cases and combinations only, so a base shear from too few modes came without a word.
 

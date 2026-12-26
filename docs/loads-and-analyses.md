@@ -1,4 +1,4 @@
-# Self-weight, seismic analysis and reports
+# Self-weight, seismic and time-history analysis, and reports
 
 ## Self-weight
 
@@ -108,6 +108,57 @@ directly for a national annex, and `custom_spectrum` a table of periods and
 accelerations. The results are plain dicts in `resultsbundle.seismic`, one
 entry per method. `fers_core/examples/151_Seismic_Response_Spectrum.py` runs a
 portal frame through both methods.
+
+## Time-history analysis
+
+`add_time_history_analysis` shakes the model with accelerograms and follows its
+response in time (engine 0.2.166 and later). This goes on with the mast above:
+
+```python
+from fers_core import GroundMotion
+
+elastic = SeismicAnalysisSettings.eurocode_spectrum(ag=2.5, ground_type="C", q=1.0)
+model.add_time_history_analysis(
+    GroundMotion.from_spectrum(elastic, count=3, directions=["X"]),
+    history_nodes=[nodes[-1]],
+)
+model.run_analysis()
+
+history = model.resultsbundle.time_history
+x = history["directions"][0]
+print(f"base shear {x['base_shear'] / 1000:.1f} kN, in ground motion {x['ground_motion']} at {x['time']:.2f} s")
+top = history["runs"][0]["nodes"][0]
+print(f"the top feels {top['peak_acceleration'][0]:.1f} m/s² in the first one")
+```
+
+**Ground motions.** `from_spectrum` makes artificial records that follow an elastic
+spectrum at 5 % damping, one of its own for each ground motion and axis; the
+results carry their seeds. EN 1998-1 asks for at least three. A record of your own
+goes in as `GroundMotion(x=GroundMotion.record(accelerations, time_step=0.01))`, in
+m/s² whatever the model's units, or with `scale=9.81` for one in g. What `x`, `y`
+and `z` of one `GroundMotion` hold acts at the same time.
+
+**Results**, in `resultsbundle.time_history`:
+
+- `maximum` and `minimum`: the greatest and the least value of every displacement,
+  force and reaction over time, each at its own moment. They are those of the most
+  unfavourable ground motion; with `combination="MEAN"`, which EN 1998-1 allows from
+  seven on, the mean of each one's peak.
+- `directions`: per axis the greatest base shear, and in `at_peak` the forces and
+  displacements that occur together at that moment.
+- `runs`: per ground motion the base shear, the ground and the `history_nodes` over
+  time.
+- `warnings`: for example records that stay under the spectrum they were made for,
+  or a time step that is too long.
+
+**The response is linear.** No force is divided by a behaviour factor. Ties, struts,
+one-way supports and stiffness curves keep the state they have at the start, and
+`time_history_one_way_reversed` names those that would have let go.
+
+`static_load` is the load that rests on the structure meanwhile, gravity as a rule:
+with it the results are totals, without it what the ground motion adds.
+`include_geometric_stiffness=True` counts the P-Δ effect of that load. Damping is
+5 % (`damping`), and masses come from the model and `mass_sources` as above.
 
 ## Unity-check reports
 

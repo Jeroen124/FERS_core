@@ -61,6 +61,7 @@ from .settings.eigen_analysis import (
     ModalAnalysisSettings,
     SeismicAnalysisSettings,
 )
+from .settings.time_history import GroundMotion, TimeHistoryAnalysisSettings
 from .members.memberhinge import MemberHinge
 from .members.releaseaxes import ReleaseAxes
 from .members.scissorhinge import ScissorHinge
@@ -97,6 +98,7 @@ __all__ = [
     "FERS",
     "FersCloudClient",
     "ForceComponent",
+    "GroundMotion",
     "ImperfectionCase",
     "LoadCase",
     "LoadCombination",
@@ -171,6 +173,7 @@ __all__ = [
     "SupportCondition",
     "SupportConditionType",
     "SwayImperfection",
+    "TimeHistoryAnalysisSettings",
     "TranslationImperfection",
     "check_beam",
     "check_strut",

@@ -20,6 +20,7 @@ from fers_core import (
     BucklingRestraint,
     DistributedLoad,
     EntityGroup,
+    GroundMotion,
     ImperfectionCase,
     LoadCombination,
     Material,
@@ -556,6 +557,25 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         include_geometric_stiffness=True,
         tolerance=1e-7,
         max_iterations=70,
+    )
+    record = GroundMotion.record([0.0, 0.1, -0.2], time_step=0.01, scale=9.81)
+    spectrum = SeismicAnalysisSettings.eurocode_spectrum(ag=2.5, ground_type="C", q=1.0)
+    artificial = GroundMotion.artificial(spectrum, seed=7, time_step=0.02, stationary_duration=12.0)
+    model.add_time_history_analysis(
+        [GroundMotion(x=record, y=record, z=artificial, name="Main shock")],
+        combination="MEAN",
+        damping=0.03,
+        damping_periods=(0.8, 0.1),
+        time_step=0.005,
+        free_vibration=1.5,
+        mass_formulation="LUMPED",
+        include_structural_mass=False,
+        mass_sources=[(live, 0.3)],
+        static_load=dead,
+        stiffness_reference=dead,
+        include_geometric_stiffness=True,
+        history_nodes=[apex],
+        history_interval=0.05,
     )
     return model
 
