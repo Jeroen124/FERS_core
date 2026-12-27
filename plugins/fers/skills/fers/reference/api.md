@@ -91,7 +91,8 @@ print(f"EC5 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['fo
 
 One check covers ULS combinations (k_mod of the shortest `load_duration` in each) and SLS ones
 (w_fin with creep from each case's `psi_2`); its trace is the hand calculation. It covers solid
-rectangles of solid timber and glulam. `check_beam` and `check_strut` are steel-only. Presets:
+rectangles of solid timber and glulam. The deflection of a cantilever reads `NotChecked`, unless
+it is over the limit already. `check_beam` and `check_strut` are steel-only. Presets:
 `timber_C16`, `timber_C24`, `glulam_GL24h`, `glulam_GL28h`; any EN 338 or EN 14080 class through
 `Material(..., timber=TimberProperties("GL30c"))`.
 
@@ -128,7 +129,8 @@ print(f"links required: {needed['links_y'] * 1e6:.0f} mm2/m")
 
 One check covers ULS combinations (bending with axial force, shear, the slenderness of a
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
-under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
+under the loads that stay: each case's `psi_2`). The deflection of a cantilever reads
+`NotChecked`, unless it is over the limit already. It covers solid rectangles; the bars are the
 section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
 A column's l_0 is the length of its member set (where that is not one line, of the straight run
 through the column), as if both ends were held sideways. One that holds the frame against sway
@@ -199,12 +201,14 @@ directions are principal ones (9.1N) unless the slab is given as spanning one wa
 `PlateReinforcement(..., one_way_span="x")`: the bars across that span are then secondary, a fifth
 of the principal bars at least. The check does not guess the span from the moments. Not covered,
 and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
-reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
-shear of an element at a point support are the mesh's peak there, not a mean over the support. A
-moment is read at the element's centre and at a wall, a beam or a fixed edge beside it. In the span
-and over a column a coarse mesh reads too little: give a slab at least eight elements from support
-to support, and twelve where it spans both ways or stands on columns. A check that holds a result
-without a verdict reads `NotChecked` as a whole, unless it fails.
+reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The shear of an
+element at a point support is the mesh's peak there, not a mean over the support. Its moment is the
+mean over the column strip, a quarter of the shorter span to each side of the column, read at the
+column's face. In the span a moment is read by the element's nodes, and beside a wall, a beam or a
+fixed edge along that line. Give a slab at least eight elements from support to support, and twelve
+where the engine makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
+that settles it. A check that holds a result without a verdict reads `NotChecked` as a whole, unless
+it fails.
 
 ## A concrete beam with the ACI 318-19 check
 
@@ -252,7 +256,8 @@ for steel in needed["longitudinal"]:
 
 One check covers the strength combinations (axial force with flexure, shear, the limits on bars,
 stirrups and ties, the magnified moments of a slender column) and SLS ones: bar spacing for crack
-control, and the deflections of Table 24.2.2 with the cracked section. In a first-order solve a
+control, and the deflections of Table 24.2.2 with the cracked section. The deflection of a
+cantilever reads `NotChecked`, unless it is over the limit already. In a first-order solve a
 slender column needs `braced=True`, which says the frame is braced against sway; without it the
 column reads `NotChecked`, and a second-order solve holds the sway itself. Dead and live loads are
 told apart by each case's `action`, the sustained share is its `psi_2`, and the SLS combination is
@@ -319,7 +324,27 @@ print(f"EC3 {model.unity_check_results()[0]['max_utilization']:.2f}")
 Supports: `NodalSupport()` is fully fixed. A pin frees the rotations,
 `NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})`; a roller
 also frees a translation, `displacement_conditions={"X": "Free"}`. A member of
-`member_type="Truss"` carries axial force only.
+`member_type="Truss"` is hinged at both ends; a load on it, its own weight too, bends it as a simple span.
+
+## A beam that warms up
+
+```python
+from fers_core import TemperatureLoad, create_beam
+
+model = create_beam(10.0, "IPE300", support="fixed")
+summer = model.create_load_case("Summer", action="Temperature")
+TemperatureLoad(summer, delta_t=30.0, whole_model=True)  # 30 °C warmer than when it was built
+# The top 15 °C warmer than the underside: the face at local +y minus the one at -y.
+TemperatureLoad(summer, delta_t_y=15.0, member_set=model.member_sets[0])
+model.run_analysis()
+beam = model.resultsbundle.loadcases["Summer"].member_results["1"]
+print(f"held: N {beam.N_start / 1e3:.1f} kN, M {beam.local_maximums.mz / 1e3:.2f} kNm")
+```
+
+One target per load: `member`, `member_set`, `surface_id`, `plate_element_id` or
+`whole_model=True`. Loads on the same member add up. `delta_t_z` is the same difference along
+local z, and through a plate's thickness. A material of your own needs `thermal_expansion`
+per degree; the degree is Celsius unless `UnitSettings(temperature_unit="fahrenheit")`.
 
 ## Handing the model to the user
 

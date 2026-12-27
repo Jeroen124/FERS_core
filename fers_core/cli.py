@@ -79,7 +79,6 @@ _KNOWN_EXTRA_KEYS = frozenset(
     {
         "$.model.nodes[].classification",
         "$.settings.unit_settings.weightUnit",
-        "$.settings.unit_settings.temperatureUnit",
         "$.settings.general_info.description",
         "$.settings.id",
         "$.analysis.options.id",
@@ -189,10 +188,11 @@ def _assess(results: Any) -> dict[str, Any]:
             if first_error is None:
                 first_error = message if isinstance(message, str) else _field(message, "message")
         warning_messages += _field(messages, "warnings") or []
-    # The seismic analysis has a list of its own; the engine also puts some of it on the result sets above.
+    # These have a list of their own; the engine also puts some of it on the result sets above.
     said = {_field(message, "message") for message in warning_messages}
-    seismic_warnings = _field(_field(results, "seismic"), "warnings") or []
-    warning_messages += [message for message in seismic_warnings if _field(message, "message") not in said]
+    for analysis in ("seismic", "time_history"):
+        own = _field(_field(results, analysis), "warnings") or []
+        warning_messages += [message for message in own if _field(message, "message") not in said]
     for message in warning_messages:
         code = message if isinstance(message, str) else _field(message, "code")
         if code and code not in warning_codes:
@@ -616,12 +616,12 @@ def cmd_materials(args: argparse.Namespace) -> int:
         return _fail(EXIT_INPUT, str(exc), args.json)
     properties = material.to_dict()
     properties.pop("id", None)
-    properties["units"] = "Pa, kg/m3"
+    properties["units"] = "Pa, kg/m3, per °C"
     if args.json:
         print(json.dumps(properties, indent=2))
     else:
         for key, value in properties.items():
-            print(f"{key:<13} {value}")
+            print(f"{key:<18} {value}")
     return EXIT_OK
 
 

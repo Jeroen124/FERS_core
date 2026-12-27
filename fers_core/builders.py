@@ -33,12 +33,12 @@ from .loads.enums import LimitState
 from .settings.enums import AnalysisOrder, Dimensionality
 from .unity_checks import aisc360_steel_check, ec3_steel_check, all_members
 
-# Nominal EN steel grades (SI). E/G/ρ are common to all; only f_y differs.
+# Nominal EN steel grades (SI). E/G/ρ/α are common to all; only f_y differs.
 _STEEL_GRADES = {
-    "S235": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6),
-    "S275": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=275e6),
-    "S355": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=355e6),
-    "S460": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=460e6),
+    "S235": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6, thermal_expansion=12e-6),
+    "S275": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=275e6, thermal_expansion=12e-6),
+    "S355": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=355e6, thermal_expansion=12e-6),
+    "S460": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=460e6, thermal_expansion=12e-6),
 }
 
 _SUPPORTS = ("simply_supported", "cantilever", "fixed")
@@ -49,9 +49,7 @@ def _resolve_material(material: Union[str, Material]) -> Material:
         return material
     grade = str(material).upper().removeprefix("STEEL_")
     if grade in _STEEL_GRADES:
-        material = Material(name=grade, family="Steel", **_STEEL_GRADES[grade])
-        material.si_library = True
-        return material
+        return Material(name=grade, family="Steel", **_STEEL_GRADES[grade])._mark_preset()
     # A library name, or its class alone: "Timber C24" or "C24", "GL24h".
     wanted = str(material).lower()
     for name in MaterialLibrary.list_available():

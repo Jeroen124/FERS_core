@@ -26,13 +26,14 @@ class LoadCase:
         load_duration: Optional[str] = None,
         psi_2: Optional[float] = None,
         action: Optional[str] = None,
+        temperature_loads: Optional[list] = None,
     ):
         """``load_duration`` (one of ``LOAD_DURATIONS``) and ``psi_2``, the EN 1990
         quasi-permanent factor, are what the EN 1995 timber check reads: k_mod and
         creep. Omitted, a case counts as permanent and creeps whole. The EN 1992 and
         ACI 318 concrete checks read ``psi_2`` too, for the loads that stay. ``action``
         (one of ``ACTION_TYPES``) is what a generator of combinations reads: ASCE 7's D,
-        L, L_r, S, R, W and E; the ACI 318 check tells dead from live loads by it."""
+        L, L_r, S, R, W, E and T; the ACI 318 check tells dead from live loads by it."""
         if load_duration is not None:
             match = next((d for d in LOAD_DURATIONS if d.lower() == str(load_duration).lower()), None)
             if match is None:
@@ -65,6 +66,7 @@ class LoadCase:
         self.member_point_loads = member_point_loads if member_point_loads is not None else []
         self.member_point_moments = member_point_moments if member_point_moments is not None else []
         self.plate_pressures = plate_pressures if plate_pressures is not None else []
+        self.temperature_loads = temperature_loads if temperature_loads is not None else []
 
         LoadCase._all_load_cases.append(self)
 
@@ -89,6 +91,9 @@ class LoadCase:
     def add_plate_pressure(self, plate_pressure):
         self.plate_pressures.append(plate_pressure)
 
+    def add_temperature_load(self, temperature_load):
+        self.temperature_loads.append(temperature_load)
+
     def has_loads(self) -> bool:
         return any(
             (
@@ -99,6 +104,7 @@ class LoadCase:
                 self.member_point_loads,
                 self.member_point_moments,
                 self.plate_pressures,
+                self.temperature_loads,
             )
         )
 
@@ -133,6 +139,8 @@ class LoadCase:
             "member_point_moments": [mpm.to_dict() for mpm in self.member_point_moments],
             "plate_pressures": [pp.to_dict() for pp in self.plate_pressures],
         }
+        if self.temperature_loads:
+            data["temperature_loads"] = [tl.to_dict() for tl in self.temperature_loads]
         if self.load_duration is not None:
             data["load_duration"] = self.load_duration
         if self.psi_2 is not None:
@@ -148,6 +156,7 @@ class LoadCase:
         *,
         nodes: Optional[Dict[int, "Node"]] = None,
         members: Optional[Dict[int, "Member"]] = None,
+        member_sets: Optional[Dict[int, Any]] = None,
     ) -> "LoadCase":
         """
         Rebuild a LoadCase from its dict representation.
@@ -164,7 +173,8 @@ class LoadCase:
             "translation_imperfections": [ids or dicts],
         }
 
-        'nodes' and 'members' are lookup dicts (id -> instance) provided by FERS.from_dict.
+        'nodes', 'members' and 'member_sets' are lookup dicts (id -> instance) provided by
+        FERS.from_dict.
         """
         from ..loads.nodalload import NodalLoad
 
@@ -177,6 +187,7 @@ class LoadCase:
         from ..loads.memberpointload import MemberPointLoad
         from ..loads.memberpointmoment import MemberPointMoment
         from ..loads.platepressure import PlatePressure
+        from ..loads.temperatureload import TemperatureLoad
 
         nodes = nodes or {}
         members = members or {}
@@ -244,6 +255,11 @@ class LoadCase:
         for pp_data in data.get("plate_pressures") or []:
             if isinstance(pp_data, dict):
                 PlatePressure.from_dict(pp_data, load_case=load_case)
+
+        for tl_data in data.get("temperature_loads") or []:
+            TemperatureLoad.from_dict(
+                tl_data, members=members, member_sets=member_sets or {}, load_case=load_case
+            )
 
         # Imperfections are modeled via ImperfectionCase (analysis.imperfection_cases),
         # not on the load case - see imperfections/imperfectioncase.py.

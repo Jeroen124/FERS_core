@@ -28,10 +28,10 @@ def _to_plain(value: Any) -> Any:
 @dataclass
 class ResultsBundle:
     """Everything one solve returned: ``loadcases`` and ``loadcombinations`` by
-    name, each a :class:`SingleResults`, plus unity-check, eigenvalue and seismic
-    results and how the solve went (``solve_failures``, ``load_case_failures``,
-    ``engine_version``). See
-    "Reading results" in the README."""
+    name, each a :class:`SingleResults`, plus unity-check, eigenvalue, seismic and
+    time-history results and how the solve went (``solve_failures``,
+    ``load_case_failures``, ``engine_version``). See "Reading results" in the
+    README."""
 
     loadcases: Dict[str, SingleResults] = field(default_factory=dict)
     loadcombinations: Dict[str, SingleResults] = field(default_factory=dict)
@@ -73,6 +73,8 @@ class ResultsBundle:
     # Seismic (`SeismicResults`) and per-reference buckling runs (`BucklingRun`),
     # as plain dicts mirroring the solver schema. None when not requested.
     seismic: Optional[Dict[str, Any]] = None
+    # The same for a time-history analysis (`TimeHistoryResults`; engine >= 0.2.173).
+    time_history: Optional[Dict[str, Any]] = None
     buckling_runs: Optional[List[Dict[str, Any]]] = None
     # What `analysis.options.result_requests` asked for (engine >= 0.2.68): one
     # dict per request and group, its `values` a read-only numpy array shaped
@@ -132,9 +134,11 @@ class ResultsBundle:
         instance.engine_version = getattr(pyd_bundle, "engine_version", None)
         instance.seismic = _to_plain(getattr(pyd_bundle, "seismic", None))
         instance.buckling_runs = _to_plain(getattr(pyd_bundle, "buckling_runs", None))
-        # JSON mode: plain strings for the element enums, as from_raw_dict reads them.
+        # JSON mode: plain strings for the enums, as from_raw_dict reads them.
         mesh = getattr(pyd_bundle, "plate_mesh", None)
         instance.plate_mesh = mesh.model_dump(mode="json") if mesh is not None else None
+        history = getattr(pyd_bundle, "time_history", None)
+        instance.time_history = history.model_dump(mode="json") if history is not None else None
         return instance
 
     # Optional factory from already-parsed dicts (e.g., raw JSON). Not validated:
@@ -160,6 +164,7 @@ class ResultsBundle:
         instance.load_case_failures = list(raw.get("load_case_failures") or [])
         instance.engine_version = raw.get("engine_version")
         instance.seismic = raw.get("seismic")
+        instance.time_history = raw.get("time_history")
         instance.buckling_runs = raw.get("buckling_runs")
         instance.plate_mesh = raw.get("plate_mesh")
         if raw.get("selections") is not None:
@@ -186,4 +191,6 @@ class ResultsBundle:
             data["selections"] = [selection_to_dict(s) for s in self.selections]
         if self.plate_mesh is not None:
             data["plate_mesh"] = jsonable(self.plate_mesh)
+        if self.time_history is not None:
+            data["time_history"] = jsonable(self.time_history)
         return data

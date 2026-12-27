@@ -176,8 +176,11 @@ def test_slab_on_four_supports():
         .resultants
     )
     bending = _rows(plate)[label]
+    # Read by the element's nodes, which have more of the span's moment than its centre.
+    in_span = _rows(plate)["Moment in the span along x"]["value"]
+    assert 1.25 < in_span / forces.mx < 1.35
     # Wood and Armer: the twisting moment goes to both directions.
-    m_ed = forces.mx + abs(forces.mxy)
+    m_ed = in_span + abs(forces.mxy)
     assert bending["demand"] == pytest.approx(m_ed, rel=1e-9)
     # 16 mm at 150 at d = 212 mm, each layer on its own.
     force = pi * 0.016**2 / 4 / 0.15 * F_YD

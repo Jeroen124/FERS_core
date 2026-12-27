@@ -2,11 +2,87 @@
 
 ## Unreleased
 
-- `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
-  It read the load cases and combinations only, so a base shear from too few modes came without a word.
 - **The AISC 360-22 check covers a flat steel bar** (results change). `Section.create_rectangular_section` writes the
   section's `profile` for steel, as the factories for I sections, tubes and pipes do. Without it the check reported the
   member as `NotChecked`. The Eurocode 3 check gives the same numbers and no longer says that it assumes class 1.
+
+## 0.2.107
+
+- **Pins engine 0.2.175** (results change):
+  - **A slack tie or strut bends under the load on it.** A `Tension` member that is pushed, or a `Compression` member that is
+    pulled, carries no axial force, and the engine gave it no shear and no moment either, so its check passed at 0.0. It has
+    the forces of a simple span now: an HEA 120 of 6 m as a pulled strut under 3 kN/m of wind reads 0.98 to EN 1993-1-1.
+    The steel and timber checks still leave the bending of a `Tension` member out.
+  - **Its own weight shows as a small axial force**, a pull above and a push below, zero on average. "Zero at both ends" no
+    longer tells which members are slack.
+  - **A unity check does not read what did not settle** (engine 0.2.174). A combination with one-way supports, ties or struts
+    for which the solver found no settled state counts as unsolved: the check reads `Indeterminate`, or `Red` where the others
+    already fail, and names the combination in `unsolved_combination_ids`. A frame on three push-only feet read Green 0.355
+    on numbers that the result itself called wrong.
+
+## 0.2.106
+
+- **Time-history analysis.** `model.add_time_history_analysis(GroundMotion.from_spectrum(spectrum, count=7), combination="MEAN")`
+  shakes the model with accelerograms and follows its response in time.
+  - Artificial records follow an elastic spectrum of EN 1998-1 or your own; `GroundMotion.record(accelerations, time_step)`
+    takes a measured one. Each ground motion shakes along one, two or three axes at once.
+  - `resultsbundle.time_history` holds the greatest and the least of every displacement, force and reaction, what acts
+    together at the peak of the base shear, and the chosen nodes over time.
+  - `static_load` is the load that rests on the structure meanwhile, and `include_geometric_stiffness=True` counts its
+    P-Δ effect. The response is linear: ties and one-way supports keep the state they start in.
+  - Example 152 gives a portal frame seven artificial records. The mean of their base shears is 20.95 kN, against 20.75 kN
+    by hand from the spectrum they follow.
+- **Pins engine 0.2.173** (results change):
+  - **A flat slab or a mat is designed for the mean moment over a strip at its columns**, a quarter of the shorter span to
+    each side, in both concrete checks. EN 1992 read the elements' centres, which show too little of it on a coarse mesh, so
+    slabs passed that should fail: 0.37 on six elements from column to column, where it reads 0.52 now and a fine mesh 0.53.
+    ACI 318 read the mesh's peak, which is safe and asks for too much steel.
+  - **The EN 1992 check reads the moment in a span by the elements' nodes.** Their centres show too little of it as well: under
+    1.15 times the load that its bars hold, a slab of 6 x 6 m on four walls passed at 0.77 on four elements a side.
+  - **An element too coarse to tell reads `NotChecked`**, with the width that settles it. Give a slab eight elements or more
+    from support to support, and twelve where the engine makes the mesh.
+  - **An ACI 318 check in service no longer stops the solve on a rigid member.** A check on all members of a model with one
+    rigid link was enough for "index out of bounds" and no result at all. Rigid members have no row of their own now, in
+    EN 1992 and EN 1995 too, and a rigid piece inside a beam goes with that beam.
+  - **A cantilever that carries something at its tip is no longer read as a span.** Its deflection was measured from the line
+    through its ends, which goes down with the tip: a beam of 3 m with 5 kN on an arm at its tip passed on 0.24 mm of 10,
+    where the tip goes down 1.25. It is `NotChecked`: "a cantilever", as one with a bare tip was, unless it is over the limit
+    already. A row of cantilevers with a beam along their tips is still read as spans, and the result says so.
+  - **A loose ring of 32 or more members**, joined to nothing, no longer keeps a check from ending.
+  - **A `custom_spectrum` whose table starts at its longest period** was read as that one value at every period. The base
+    shear of the portal above came out at 1.5 kN; it is 20.6 kN in either order now.
+
+## 0.2.105
+
+- **Temperature loads.** `TemperatureLoad(case, delta_t=30.0, whole_model=True)` heats the whole model, or one member,
+  member set, plate surface or element; `delta_t_y` and `delta_t_z` make one face warmer than the other. What cannot
+  expand gets the force, in first order, second order and buckling. `UnitSettings(temperature_unit=...)` gives the degree.
+  - A material needs its `thermal_expansion`, and every `MaterialLibrary` preset has it now.
+  - A load case takes the action `Temperature`. ASCE 7 leaves its factor to the engineer: `generate_asce7_combinations`
+    names such a case and leaves it out.
+  - Checked against NAFEMS T1, a membrane with a hot spot: 48.3 MPa beside the spot for 50, and 49.7 on a finer mesh.
+- **Pins engine 0.2.170** (results change):
+  - **A floor of plates that turns with its beams and columns** leaned on nothing: an L-shaped floor under wind read forces
+    4 % too small, and a slab on one column a base shear a fifth too low. A part that only that made-up stiffness holds, such
+    as a bracket on one node of a wall, gets the warning `plate_turn_made_up`.
+  - **Cables buckle and vibrate with the tension they hang in.** At a reference load they were taut along their chord: a mast
+    with four guys read a critical load factor of 4.72 for 0.787.
+  - **A loaded beam in P-Delta on a connector that gives along it** feels its own thrust: 53.6 kNm, where it read 46.7.
+  - **A load combination numbered 0** stays out of the results of an earthquake.
+
+## 0.2.104
+
+- **Pins engine 0.2.166** (trusses, ties and struts under a load of their own; results change):
+  - **A `Truss`, `Tension` or `Compression` member has forces between its ends.** It had its two end forces alone, so its own
+    weight or a load on it bent it without a word: 2 m under 19.62 kN/m read 19.6 kN of shear and no moment. It reads
+    9.81 kNm now, in the diagram and in the checks: an HEA120 of 6 m under 4 kN/m goes from 0.00, passes, to 1.04, fails.
+    The steel and timber checks leave the bending of a `Tension` member out, as a rod hangs in its own weight.
+  - **A load that is not even along such a member** went to its ends as in a clamped beam: 1,418 and 82 N where 1,312.5 and
+    187.5 are right.
+  - **A steel beam in line with a loaded `Tension` member** gets the right lateral-buckling moment: 1.40, where it read 1.74.
+  - **The global `maximums` and `minimums` of an earthquake result** no longer hold forces in the member's own axes.
+- `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
+  It read the load cases and combinations only, so a base shear from too few modes came without a word.
 
 ## 0.2.103
 

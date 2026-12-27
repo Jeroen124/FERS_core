@@ -54,7 +54,7 @@ def _bar(direction):
     model.add_member_set(MemberSet(members=[bar]))
     case = model.create_load_case(name="P")
     NodalLoad(node=b, load_case=case, magnitude=P, direction=(direction, 0.0, 0.0))
-    return bar, _solve(model, "P")[str(bar.id)]
+    return bar, _solve(model, "P").copy()[str(bar.id)]
 
 
 def _plotted(result, member, diagram_type):
@@ -86,10 +86,12 @@ def test_cantilever_diagram_runs_through_the_hand_values(cantilever, diagram_typ
             assert _value_at(points, x) == pytest.approx(hand(x), abs=1e-6 * P * LENGTH)
 
 
+@pytest.mark.parametrize("ends_only", [False, True], ids=["stations", "engine before 0.2.166"])
 @pytest.mark.parametrize("direction", [1.0, -1.0])
-def test_a_truss_bar_draws_a_constant_axial_force_tension_positive(direction):
+def test_a_truss_bar_draws_a_constant_axial_force_tension_positive(direction, ends_only):
     bar, result = _bar(direction)
-    assert not result.internal_force_series and not result.section_forces
+    if ends_only:
+        result.internal_force_series = result.section_forces = []
     axial = _plotted(result, bar, "N")
     assert axial[:, 1] == pytest.approx([direction * P] * len(axial), rel=1e-6)
     assert _plotted(result, bar, "fx")[:, 1] == pytest.approx([-direction * P] * len(axial), rel=1e-6)
