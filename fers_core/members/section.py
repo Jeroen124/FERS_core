@@ -944,8 +944,9 @@ class Section:
 
         Closed-form properties, no mesh. h is the depth, along local y, so bending
         about local z is the strong axis (i_z = b·h³/12), as for the library I-sections.
-        The EC3 block (buckling curves c/c/d, "solid") is added only for a steel
-        material: the solver's steel check reports any other member NotChecked.
+        The EC3 block (buckling curves c/c/d, "solid") and the ``profile`` the AISC 360
+        check needs are added only for a steel material: the solver's steel checks report
+        any other member NotChecked.
 
         Parameters:
             name: Name of the section (e.g., "C24 75x225").
@@ -959,9 +960,10 @@ class Section:
         if not (h > 0 and b > 0):
             raise ValueError("a rectangle needs a positive depth h and width b.")
         area = b * h
-        ec3 = None
+        ec3 = profile = None
         if is_steel_like(material):
             ec3, _ = section_ec3("solid", material.yield_stress_pa, area, h=h, b=b)
+            profile = _profile("SolidRect")
         return Section(
             name=name,
             material=material,
@@ -984,6 +986,7 @@ class Section:
             centroid_z=0.0,
             shape_path=ShapePath(name=name, shape_commands=ShapePath.create_rectangle_profile(h=h, b=b)),
             ec3=ec3,
+            profile=profile,
             reinforcement=reinforcement,
         )
 
