@@ -12,6 +12,8 @@
     P-Δ effect. The response is linear: ties and one-way supports keep the state they start in.
   - Example 152 gives a portal frame seven artificial records. The mean of their base shears is 20.95 kN, against 20.75 kN
     by hand from the spectrum they follow.
+- **Pins engine @ENGINE@** (results change): a `custom_spectrum` whose table starts at its longest period was read as that
+  one value at every period. The base shear of the portal above came out at 1.5 kN; it is 20.6 kN in either order now.
 
 ## 0.2.105
 
