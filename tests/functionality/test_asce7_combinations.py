@@ -104,6 +104,18 @@ def test_a_self_weight_case_without_an_action_is_named():
         assert caught[0].filename == __file__
 
 
+def test_a_temperature_case_is_left_to_the_engineer():
+    calc = FERS()
+    calc.create_load_case("D", action="Dead")
+    calc.create_load_case("Summer", action="Temperature")
+    with pytest.warns(
+        UserWarning, match=r"'Summer' \(id 2\): the factor on a temperature load is yours"
+    ) as caught:
+        made = calc.generate_asce7_combinations()
+    assert len(caught) == 1
+    assert made and all([case.id for case in c.load_cases_factors] == [1] for c in made)
+
+
 def test_inputs_it_cannot_use_are_refused():
     with pytest.raises(ValueError, match="Dead"):
         asce7.generate([(1, "Live")])

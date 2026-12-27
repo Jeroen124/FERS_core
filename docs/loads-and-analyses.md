@@ -1,4 +1,4 @@
-# Self-weight, seismic analysis and reports
+# Self-weight, temperature, seismic analysis and reports
 
 ## Self-weight
 
@@ -54,6 +54,43 @@ the section. A `Cable` always hangs under its section's weight and a `Rigid` mem
 has none, so an override on either raises an error. `weight_override` is in the model's
 force/length units. `Member.weight` is a different thing: the member's mass as
 the SDK computes it, density·area·length, which is never sent to the solver.
+
+## Temperature
+
+```python
+from fers_core import TemperatureLoad
+from fers_core.builders import create_beam
+
+model = create_beam(10.0, "IPE300", support="fixed")                  # clamped at both ends
+summer = model.create_load_case("Summer", action="Temperature")
+TemperatureLoad(summer, delta_t=30.0, whole_model=True)               # 30 °C warmer than when built
+beam = model.member_sets[0]
+TemperatureLoad(summer, delta_t_y=15.0, member_set=beam)              # its top 15 °C warmer than its underside
+model.run_analysis()
+
+result = model.resultsbundle.loadcases["Summer"].member_results["1"]
+print(f"N {result.N_start / 1e3:.1f} kN, M {result.local_maximums.mz / 1e3:.2f} kNm")   # N -406.8 kN, M 10.53 kNm
+```
+
+What is free to expand takes no force from a temperature load; what is held back does.
+`delta_t` is the change from the temperature the structure was built at, negative when it
+cools. `delta_t_y` and `delta_t_z` are the temperature of the face at local +y (+z) minus
+that of the face opposite, over the section's `h` or `b`; a member bows towards its warmer
+face. A load takes one target: `member`, `member_set`, `surface_id`, `plate_element_id` or
+`whole_model=True`. Plates take `delta_t` and `delta_t_z`. Loads on the same member add up.
+
+Every material a load reaches needs its `thermal_expansion` per degree, and the solver
+refuses one without. The `MaterialLibrary` presets have it: steel 0.000012 per °C, from
+EN 1991-1-5 Table C.1. The degree is Celsius unless the model says
+`UnitSettings(temperature_unit="fahrenheit")`. That converts a preset's value and leaves
+yours as you gave it.
+
+The forces follow from the stiffness as entered: concrete that cracks takes less than the
+solver says. Rigid members keep their length. A time history and a pushover do not take
+these loads, and there is no heat transfer: you give the temperatures. ASCE 7 leaves the
+factor on a temperature load to the engineer, so `generate_asce7_combinations` leaves the
+case out and says so. `fers_core/examples/094_Temperature_Long_Hall.py` shows what the
+place of the bracing does to a hall of 60 m that warms up.
 
 ## Seismic analysis
 

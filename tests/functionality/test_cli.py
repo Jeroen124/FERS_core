@@ -499,7 +499,7 @@ def test_keys_cloud_models_carry_are_not_reported_as_ignored(tmp_path, capsys):
     document = check_beam(6.0, "IPE300", material="S235", udl=10000.0).to_dict()
     for node in document["model"]["nodes"]:
         node["classification"] = ""
-    document["settings"]["unit_settings"].update(weightUnit="kg", temperatureUnit="C")
+    document["settings"]["unit_settings"].update(weightUnit="kg", temperatureUnit="kelvin")
     path = tmp_path / "cloud.json"
     path.write_text(json.dumps(document), encoding="utf-8")
     code, out, _ = _run(capsys, ["validate", str(path), "--strict", "--json"])
