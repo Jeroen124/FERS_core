@@ -43,6 +43,7 @@ from ..loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from ..loads.memberpointload import MemberPointLoad
 from ..loads.memberpointmoment import MemberPointMoment
 from ..loads.platepressure import PlatePressure
+from ..loads.temperatureload import TemperatureLoad
 from ..plates.plate import PlateElement
 from ..plates.platesurface import PlateSurface
 from ..plates.components import PlateOpening
@@ -680,7 +681,10 @@ class FERS:
                 "nodes": [node.to_dict() for node in self.get_all_nodes()],
                 "members": [member.to_dict() for member in self.get_all_members()],
                 "member_sets": [member_set.to_dict() for member_set in self.member_sets],
-                "materials": [material.to_dict() for material in materials],
+                "materials": [
+                    material.to_dict(settings_dict["unit_settings"].get("temperatureUnit"))
+                    for material in materials
+                ],
                 "sections": [section.to_dict() for section in sections],
                 "nodal_supports": [
                     ns.to_dict() for ns in self.get_unique_nodal_support_from_all_member_sets()
@@ -961,18 +965,19 @@ class FERS:
         for eg_data in as_list(data.get("entity_groups"), "entity_groups"):
             fers.add_entity_group(EntityGroup.from_dict(eg_data))
 
+        membersets_by_id = {ms.id: ms for ms in fers.member_sets}
+
         # load cases
         for lc_data in as_list(data.get("load_cases"), "load_cases"):
-            lc = LoadCase.from_dict(lc_data, nodes=id_to_node, members=id_to_member)
+            lc = LoadCase.from_dict(
+                lc_data, nodes=id_to_node, members=id_to_member, member_sets=membersets_by_id
+            )
             fers.add_load_case(lc)
 
         # load combinations
         for comb_data in as_list(data.get("load_combinations"), "load_combinations"):
             comb = LoadCombination.from_dict(comb_data, load_cases=fers.load_cases)
             fers.add_load_combination(comb)
-
-        # Build membersets_by_id for imperfection cases
-        membersets_by_id = {ms.id: ms for ms in fers.member_sets}
 
         # imperfection cases
         for imp_data in data.get("imperfection_cases", []):
@@ -1001,7 +1006,7 @@ class FERS:
 
         ``load_duration`` and ``psi_2`` are for an EN 1995 timber check, ``psi_2``
         for the EN 1992 and ACI 318 concrete checks too: see :class:`LoadCase`. ``action`` ("Dead",
-        "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic") is what
+        "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic", "Temperature") is what
         :meth:`generate_asce7_combinations` reads.
         """
         options = self.settings.analysis_options
@@ -1052,7 +1057,8 @@ class FERS:
         """Add the ASCE 7-22 combinations of this model's load cases and return them.
 
         Each load case's ``action`` decides where it goes; a case without one is
-        left out, with a warning if it carries load. ``strength`` adds the §2.3 (LRFD)
+        left out, with a warning if it carries load. So is a Temperature case: ASCE 7
+        leaves its factor to the engineer. ``strength`` adds the §2.3 (LRFD)
         combinations as ULS, ``allowable`` the §2.4 (ASD) ones as ULS with design basis
         AllowableStress.
         ``live_half`` takes the 0.5·L exception of §2.3.1, ``sds`` (S_DS) gives
@@ -1089,6 +1095,14 @@ class FERS:
             warnings.warn(
                 f"No ASCE 7 combination has load case {', '.join(left_out)}: it has no action. "
                 f"Set LoadCase.action to one of {', '.join(asce7.ACTION_TYPES)}.",
+                stacklevel=_stacklevel,
+            )
+        heated = [f"'{lc.name}' (id {lc.id})" for lc in self.load_cases if lc.action == "Temperature"]
+        if heated:
+            warnings.warn(
+                f"No ASCE 7 combination has load case {', '.join(heated)}: the factor on a "
+                "temperature load is yours to set, at least 1.0 in strength design (§2.3.4) and 0.75 "
+                "beside other loads in ASD (§2.4.4). Add it with create_load_combination.",
                 stacklevel=_stacklevel,
             )
         return made
@@ -1310,6 +1324,7 @@ class FERS:
         MemberPointLoad.reset_counter()
         MemberPointMoment.reset_counter()
         PlatePressure.reset_counter()
+        TemperatureLoad.reset_counter()
         PlateSurface.reset_counter()
         PlateElement.reset_counter()
         PlateOpening.reset_counter()
@@ -1369,6 +1384,7 @@ class FERS:
             (MemberPointLoad, "_member_point_load_counter", "member_point_loads"),
             (MemberPointMoment, "_member_point_moment_counter", "member_point_moments"),
             (PlatePressure, "_plate_pressure_counter", "plate_pressures"),
+            (TemperatureLoad, "_temperature_load_counter", "temperature_loads"),
         ):
             advance(cls, counter, (load.id for case in self.load_cases for load in getattr(case, loads)))
 
@@ -2009,6 +2025,20 @@ class FERS:
                 return load_combination
         return None
 
+    def _heated_points(self, load: TemperatureLoad) -> list:
+        """Points of what a temperature load acts on; its label goes in their middle."""
+        if load.surface_id is not None:
+            surfaces = [s for s in self.plate_surfaces if s.id == load.surface_id]
+            return [point for surface in surfaces for point in surface.boundary_points()]
+        if load.plate_element_id is not None:
+            nodes = [n for plate in self.plates if plate.id == load.plate_element_id for n in plate.nodes]
+        elif load.member is not None or load.member_set is not None:
+            members = [load.member] if load.member is not None else load.member_set.members
+            nodes = [node for m in members for node in (m.start_node, m.end_node)]
+        else:
+            nodes = self.get_all_nodes()
+        return [(node.X, node.Y, node.Z) for node in nodes]
+
     def plot_model_3d(
         self,
         show_nodes: bool = True,
@@ -2138,6 +2168,7 @@ class FERS:
         _force_unit = getattr(_us, "force_unit", "N") if _us else "N"
         _length_unit = getattr(_us, "length_unit", "m") if _us else "m"
         _distributed_unit = f"{_force_unit}/{_length_unit}"
+        _degree = {"fahrenheit": "°F", "kelvin": "K"}.get(getattr(_us, "temperature_unit", None), "°C")
 
         # ── Helper: build meshes for one load case at a given scale ──
         def _build_load_meshes(lc, factor, scale, color):
@@ -2215,6 +2246,12 @@ class FERS:
                     else:
                         txt = f"{factored_start_mag:.2f} → {factored_end_mag:.2f} {_distributed_unit}"
                     items.append(("label", mid_pos, txt, color))
+
+            if show_load_labels:
+                for tl in lc.temperature_loads:
+                    points = self._heated_points(tl)
+                    if points:
+                        items.append(("label", np.mean(points, axis=0), tl.label(factor, _degree), color))
 
             return items
 

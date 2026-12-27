@@ -58,6 +58,7 @@ from fers_core import (
     SupportCondition,
     SurfaceLoad,
     SwayImperfection,
+    TemperatureLoad,
     TranslationImperfection,
     WorkAxis,
     WorkPlane,
@@ -118,12 +119,23 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         ),
         general_info=GeneralInfo(project_name="Kitchen sink", author="FERS tests", version="2.0"),
         unit_settings=UnitSettings(
-            system="metric", length_unit="m", force_unit="N", density_unit="kg/m3", pressure_unit="Pa"
+            system="metric",
+            length_unit="m",
+            force_unit="N",
+            density_unit="kg/m3",
+            pressure_unit="Pa",
+            temperature_unit="fahrenheit",
         ),
     )
 
     steel = Material(
-        name="S355", e_mod=210e9, g_mod=81e9, density=7850.0, yield_stress=355e6, ultimate_stress=490e6
+        name="S355",
+        e_mod=210e9,
+        g_mod=81e9,
+        density=7850.0,
+        yield_stress=355e6,
+        ultimate_stress=490e6,
+        thermal_expansion=6.7e-6,
     )
     timber = Material(
         name="CLT",
@@ -463,6 +475,13 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         load_case=live, magnitude=3000.0, direction=(0.0, -1.0, 0.0), surface_id=slab.id, projected=True
     )
     PlatePressure(load_case=live, magnitude=1500.0, direction=(0.0, -1.0, 0.0), plate_element_id=deck.id)
+
+    warm = model.create_load_case("Summer", action="Temperature")
+    TemperatureLoad(warm, delta_t=50.0, whole_model=True)
+    TemperatureLoad(warm, delta_t=-10.0, member_set=rail)
+    TemperatureLoad(warm, delta_t_y=25.0, delta_t_z=-5.0, member=rafter)
+    TemperatureLoad(warm, delta_t_z=20.0, surface_id=slab.id)
+    TemperatureLoad(warm, delta_t=5.0, plate_element_id=deck.id)
 
     uls = LoadCombination(
         name="ULS 1",

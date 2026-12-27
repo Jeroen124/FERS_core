@@ -188,6 +188,8 @@ class Material:
     _material_counter = 1
     # Set on a MaterialLibrary preset: its values are in Pa and kg/m3.
     si_library = False
+    # A preset's thermal_expansion is per degree Celsius, whatever the model's degree.
+    _expansion_per_celsius = False
 
     def __init__(
         self,
@@ -203,6 +205,7 @@ class Material:
         pressure_unit: Optional[str] = None,
         concrete: Optional[ConcreteProperties] = None,
         ultimate_stress: Optional[float] = None,
+        thermal_expansion: Optional[float] = None,
     ):
         # The unit e_mod, g_mod and yield_stress are in, when it is not Pa. Not sent to
         # the solver: the section factories read it to classify with f_y in Pa, and
@@ -239,6 +242,24 @@ class Material:
         self.timber = timber
         self.concrete = concrete
         self.pressure_unit = pressure_unit
+        self.thermal_expansion = thermal_expansion
+
+    @property
+    def thermal_expansion(self) -> Optional[float]:
+        """The coefficient of linear thermal expansion, which a ``TemperatureLoad`` needs, per
+        degree of the model's ``temperature_unit``: steel 0.000012 per °C. A ``MaterialLibrary``
+        preset has it per °C, and a model in Fahrenheit converts that."""
+        return self._thermal_expansion
+
+    @thermal_expansion.setter
+    def thermal_expansion(self, value: Optional[float]) -> None:
+        self._thermal_expansion = value
+        self._expansion_per_celsius = False
+
+    def _mark_preset(self) -> "Material":
+        self.si_library = True
+        self._expansion_per_celsius = True
+        return self
 
     @property
     def yield_stress_pa(self) -> float:
@@ -258,7 +279,7 @@ class Material:
         if self.timber is not None or self.orthotropic_plate is not None:
             raise ValueError(f"Material '{self.name}' has timber or plate values; build it in your own units")
         stress = PRESSURE_TO_PA[self.pressure_unit or "Pa"] / PRESSURE_TO_PA[pressure_unit]
-        return Material(
+        converted = Material(
             self.name,
             e_mod=self.e_mod * stress,
             g_mod=self.g_mod * stress,
@@ -268,9 +289,13 @@ class Material:
             family=self.family,
             pressure_unit=pressure_unit,
             concrete=None if self.concrete is None else self.concrete._scaled(stress),
+            thermal_expansion=self.thermal_expansion,
         )
+        converted._expansion_per_celsius = self._expansion_per_celsius
+        return converted
 
-    def to_dict(self):
+    def to_dict(self, temperature_unit: Optional[str] = None):
+        """``temperature_unit`` is the model's, as ``UnitSettings.to_dict`` writes it."""
         data = {
             "id": self.id,
             "name": self.name,
@@ -289,6 +314,9 @@ class Material:
             data["timber"] = self.timber.to_dict()
         if self.concrete is not None:
             data["concrete"] = self.concrete.to_dict()
+        if self.thermal_expansion is not None:
+            per_fahrenheit = self._expansion_per_celsius and temperature_unit == "fahrenheit"
+            data["thermal_expansion"] = self.thermal_expansion / (1.8 if per_fahrenheit else 1.0)
         return data
 
     @classmethod
@@ -305,6 +333,7 @@ class Material:
             timber=TimberProperties.from_dict(data.get("timber")),
             concrete=ConcreteProperties.from_dict(data.get("concrete")),
             ultimate_stress=data.get("ultimate_stress"),
+            thermal_expansion=data.get("thermal_expansion"),
         )
 
     @classmethod

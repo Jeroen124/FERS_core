@@ -321,6 +321,26 @@ Supports: `NodalSupport()` is fully fixed. A pin frees the rotations,
 also frees a translation, `displacement_conditions={"X": "Free"}`. A member of
 `member_type="Truss"` is hinged at both ends; a load on it, its own weight too, bends it as a simple span.
 
+## A beam that warms up
+
+```python
+from fers_core import TemperatureLoad, create_beam
+
+model = create_beam(10.0, "IPE300", support="fixed")
+summer = model.create_load_case("Summer", action="Temperature")
+TemperatureLoad(summer, delta_t=30.0, whole_model=True)  # 30 °C warmer than when it was built
+# The top 15 °C warmer than the underside: the face at local +y minus the one at -y.
+TemperatureLoad(summer, delta_t_y=15.0, member_set=model.member_sets[0])
+model.run_analysis()
+beam = model.resultsbundle.loadcases["Summer"].member_results["1"]
+print(f"held: N {beam.N_start / 1e3:.1f} kN, M {beam.local_maximums.mz / 1e3:.2f} kNm")
+```
+
+One target per load: `member`, `member_set`, `surface_id`, `plate_element_id` or
+`whole_model=True`. Loads on the same member add up. `delta_t_z` is the same difference along
+local z, and through a plate's thickness. A material of your own needs `thermal_expansion`
+per degree; the degree is Celsius unless `UnitSettings(temperature_unit="fahrenheit")`.
+
 ## Handing the model to the user
 
 ```python

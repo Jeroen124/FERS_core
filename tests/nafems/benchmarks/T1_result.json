@@ -1,0 +1,15 @@
+{
+  "id": "T1",
+  "results": [
+    {
+      "quantity": "sigma_yy at D=(1,0), just outside the hot spot",
+      "target": 50000000.0,
+      "fers": 48334563.4,
+      "error_pct": 3.331,
+      "unit": "Pa",
+      "mesh_or_modes": "32 sectors, membrane"
+    }
+  ],
+  "convergence": "8:33.3%, 16:11.4%, 32:3.3%, 64:0.5%",
+  "matched": true
+}

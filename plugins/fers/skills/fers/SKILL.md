@@ -111,6 +111,10 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   loads' case with `model.create_load_case("G", self_weight=True)` and factor G.
   `enable_self_weight` alone puts the self-weight in a case no combination includes, and
   `run_analysis`, `fers check` and `fers validate` refuse that model.
+- A temperature load gives force only where the structure is held back; one that can grow
+  freely reads zero, and that is right. Every material it reaches needs `thermal_expansion`
+  (steel 0.000012 per °C; the library materials have it). `generate_asce7_combinations`
+  leaves its case out: ASCE 7 leaves that factor to the engineer.
 - A model built by hand solves second-order (`AnalysisOrder.NONLINEAR`) unless you set
   `AnalysisOrder.LINEAR`; the builders (`create_beam`, `check_beam`, `check_strut`) set
   LINEAR. Compare with a first-order hand calculation only on a LINEAR solve.
