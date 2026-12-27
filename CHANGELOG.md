@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.107
+
+- **Pins engine 0.2.172** (service checks of concrete and timber beams; results change):
+  - **An ACI 318 check in service no longer stops the solve on a rigid member.** A check on all members of a model with one
+    rigid link was enough for "index out of bounds" and no result at all. Rigid members have no row of their own now, in
+    EN 1992 and EN 1995 too, and a rigid piece inside a beam goes with that beam.
+  - **A cantilever that carries something at its tip is no longer read as a span.** Its deflection was measured from the line
+    through its ends, which goes down with the tip: a beam of 3 m with 5 kN on an arm at its tip passed on 0.24 mm of 10,
+    where the tip goes down 1.25. It is `NotChecked`: "a cantilever", as one with a bare tip was, unless it is over the limit
+    already. A row of cantilevers with a beam along their tips is still read as spans, and the result says so.
+  - **A loose ring of 32 or more members**, joined to nothing, no longer keeps a check from ending.
+
 ## 0.2.106
 
 - **Pins engine 0.2.171** (concrete slabs; results change):

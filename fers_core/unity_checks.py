@@ -291,7 +291,8 @@ def ec5_timber_check(
     ``gamma_m`` omitted: 1.3 solid timber, 1.25 glulam. ``ltb_effective_length_factor``
     is l_ef/l of Table 6.1 (0.9 uniform load, 0.8 point load at midspan);
     ``load_level`` is ``"Centroid"``, ``"CompressionEdge"`` or ``"TensionEdge"``. The
-    deflection limits are span divisors: w ≤ L/300 and L/250.
+    deflection limits are span divisors: w ≤ L/300 and L/250. The deflection of a
+    cantilever reads NotChecked, unless it is over the limit already.
     """
     spec: Dict[str, Any] = {
         "service_class": service_class,
@@ -352,8 +353,9 @@ def ec2_concrete_check(
     and the nominal curvature of a slender member (``braced`` chooses C and M_0e);
     SLS combinations get stresses, the crack width against ``w_max`` and the
     deflection against L / ``deflection_limit``, both under the loads that stay
-    (each case's ``psi_2``). Every result states the reinforcement the forces ask
-    for; a section without bars reads NotChecked with that.
+    (each case's ``psi_2``). The deflection of a cantilever reads NotChecked, unless
+    it is over the limit already. Every result states the reinforcement the forces
+    ask for; a section without bars reads NotChecked with that.
 
     A column's l_0 is the length of its member set, as if both ends were held
     sideways. One that holds the frame against sway buckles over more: give its
@@ -533,7 +535,8 @@ def aci318_concrete_check(
     ``deflection_limit`` and ``live_deflection_limit`` are the n of L/n on the
     deflection after the nonstructural elements are attached (the live load's and
     λ_Δ times the sustained loads') and on the immediate live-load deflection;
-    ``sustained_months`` sets ξ (omitted: five years).
+    ``sustained_months`` sets ξ (omitted: five years). The deflection of a cantilever
+    reads NotChecked, unless it is over the limit already.
     ``axis_distance``, from a face to its bar centres where the face has no bars,
     is in the model's length unit (omitted: 2.5 in, in a slab 1.375 in).
 

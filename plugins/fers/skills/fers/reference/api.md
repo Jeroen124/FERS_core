@@ -91,7 +91,8 @@ print(f"EC5 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['fo
 
 One check covers ULS combinations (k_mod of the shortest `load_duration` in each) and SLS ones
 (w_fin with creep from each case's `psi_2`); its trace is the hand calculation. It covers solid
-rectangles of solid timber and glulam. `check_beam` and `check_strut` are steel-only. Presets:
+rectangles of solid timber and glulam. The deflection of a cantilever reads `NotChecked`, unless
+it is over the limit already. `check_beam` and `check_strut` are steel-only. Presets:
 `timber_C16`, `timber_C24`, `glulam_GL24h`, `glulam_GL28h`; any EN 338 or EN 14080 class through
 `Material(..., timber=TimberProperties("GL30c"))`.
 
@@ -128,7 +129,8 @@ print(f"links required: {needed['links_y'] * 1e6:.0f} mm2/m")
 
 One check covers ULS combinations (bending with axial force, shear, the slenderness of a
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
-under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
+under the loads that stay: each case's `psi_2`). The deflection of a cantilever reads
+`NotChecked`, unless it is over the limit already. It covers solid rectangles; the bars are the
 section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
 A column's l_0 is the length of its member set (where that is not one line, of the straight run
 through the column), as if both ends were held sideways. One that holds the frame against sway
@@ -254,7 +256,8 @@ for steel in needed["longitudinal"]:
 
 One check covers the strength combinations (axial force with flexure, shear, the limits on bars,
 stirrups and ties, the magnified moments of a slender column) and SLS ones: bar spacing for crack
-control, and the deflections of Table 24.2.2 with the cracked section. In a first-order solve a
+control, and the deflections of Table 24.2.2 with the cracked section. The deflection of a
+cantilever reads `NotChecked`, unless it is over the limit already. In a first-order solve a
 slender column needs `braced=True`, which says the frame is braced against sway; without it the
 column reads `NotChecked`, and a second-order solve holds the sway itself. Dead and live loads are
 told apart by each case's `action`, the sustained share is its `psi_2`, and the SLS combination is
