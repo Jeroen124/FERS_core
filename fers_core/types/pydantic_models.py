@@ -19,178 +19,158 @@ from pydantic import (
 
 
 class AciTransverse(Enum):
-    Tied = 'Tied'
-    Spiral = 'Spiral'
+    Tied = "Tied"
+    Spiral = "Spiral"
 
 
 class ActionType(Enum):
-    Dead = 'Dead'
-    Live = 'Live'
-    RoofLive = 'RoofLive'
-    Snow = 'Snow'
-    Rain = 'Rain'
-    Wind = 'Wind'
-    Seismic = 'Seismic'
-    Temperature = 'Temperature'
+    Dead = "Dead"
+    Live = "Live"
+    RoofLive = "RoofLive"
+    Snow = "Snow"
+    Rain = "Rain"
+    Wind = "Wind"
+    Seismic = "Seismic"
+    Temperature = "Temperature"
 
 
 class Type(Enum):
-    MaxAbs = 'MaxAbs'
+    MaxAbs = "MaxAbs"
 
 
 class Aggregation1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type
 
 
 class Type1(Enum):
-    Max = 'Max'
+    Max = "Max"
 
 
 class Aggregation2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type1
 
 
 class Type2(Enum):
-    Min = 'Min'
+    Min = "Min"
 
 
 class Aggregation3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type2
 
 
 class Type3(Enum):
-    AtFraction = 'AtFraction'
+    AtFraction = "AtFraction"
 
 
 class Aggregation4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     fraction: confloat(ge=0.0, le=1.0)
     type: Type3
 
 
 class Type4(Enum):
-    Start = 'Start'
+    Start = "Start"
 
 
 class Aggregation5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type4
 
 
 class Type5(Enum):
-    End = 'End'
+    End = "End"
 
 
 class Aggregation6(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type5
 
 
 class Aggregation(
-    RootModel[
-        Aggregation1
-        | Aggregation2
-        | Aggregation3
-        | Aggregation4
-        | Aggregation5
-        | Aggregation6
-    ]
+    RootModel[Aggregation1 | Aggregation2 | Aggregation3 | Aggregation4 | Aggregation5 | Aggregation6]
 ):
-    root: (
-        Aggregation1
-        | Aggregation2
-        | Aggregation3
-        | Aggregation4
-        | Aggregation5
-        | Aggregation6
-    ) = Field(
+    root: Aggregation1 | Aggregation2 | Aggregation3 | Aggregation4 | Aggregation5 | Aggregation6 = Field(
         ...,
         description='How a member force is reduced to a single value along the member.\nInternally tagged (`{"type": …}`) so every variant is an object — a mixed\nbare-string/object `oneOf` breaks the cloud TS generator.',
     )
 
 
 class AiscDesignMethod(Enum):
-    Lrfd = 'Lrfd'
-    Asd = 'Asd'
+    Lrfd = "Lrfd"
+    Asd = "Asd"
 
 
 class AiscStabilityMethod(Enum):
-    DirectAnalysis = 'DirectAnalysis'
-    EffectiveLength = 'EffectiveLength'
+    DirectAnalysis = "DirectAnalysis"
+    EffectiveLength = "EffectiveLength"
 
 
 class AnalysisOrder(Enum):
-    LINEAR = 'LINEAR'
-    NONLINEAR = 'NONLINEAR'
+    LINEAR = "LINEAR"
+    NONLINEAR = "NONLINEAR"
 
 
 class Attribution(BaseModel):
     engine_version: str = Field(
         ...,
-        description='Engine version that produced the results. Mirrors\n[`ResultsBundle::engine_version`].',
+        description="Engine version that produced the results. Mirrors\n[`ResultsBundle::engine_version`].",
     )
     generated_by: str = Field(..., description='Always "FERS".')
-    html: str = Field(..., description='Ready-to-inject HTML anchor, for web UIs.')
-    text: str = Field(
-        ..., description='Plain-text credit, for console output, PDFs and text reports.'
-    )
+    html: str = Field(..., description="Ready-to-inject HTML anchor, for web UIs.")
+    text: str = Field(..., description="Plain-text credit, for console output, PDFs and text reports.")
     tier: str = Field(
         ...,
         description='The tier this solve ran under. Only ever "free" — Premium results carry\nno `attribution` object at all.',
     )
-    url: str = Field(..., description='Canonical product URL.')
+    url: str = Field(..., description="Canonical product URL.")
 
 
 class Axis(Enum):
-    X = 'X'
-    Y = 'Y'
-    Z = 'Z'
+    X = "X"
+    Y = "Y"
+    Z = "Z"
 
 
 class BucklingCurve(Enum):
-    A0 = 'A0'
-    A = 'A'
-    B = 'B'
-    C = 'C'
-    D = 'D'
+    A0 = "A0"
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
 
 
 class BucklingMeshRefinement(BaseModel):
-    dofs: conint(ge=0) = Field(
-        ..., description='Degrees of freedom of the refined model.'
-    )
+    dofs: conint(ge=0) = Field(..., description="Degrees of freedom of the refined model.")
     elements_per_member: conint(ge=0)
     members_left_whole: conint(ge=0) = Field(
         ...,
-        description='Members left as one element: Truss, Tension, Compression, Cable and\nRigid members, those whose two ends may both release the same\ntranslation or torsion, and those in tension under the reference load\nthat do not bend enough to buckle sideways.',
+        description="Members left as one element: Truss, Tension, Compression, Cable and\nRigid members, those whose two ends may both release the same\ntranslation or torsion, and those in tension under the reference load\nthat do not bend enough to buckle sideways.",
     )
-    members_refined: conint(ge=0) = Field(
-        ..., description='Members cut into `elements_per_member` elements.'
-    )
+    members_refined: conint(ge=0) = Field(..., description="Members cut into `elements_per_member` elements.")
 
 
 class BucklingModeLabel(Enum):
-    sway_x = 'sway_x'
-    sway_y = 'sway_y'
-    sway_z = 'sway_z'
-    torsional = 'torsional'
-    local = 'local'
-    mixed = 'mixed'
+    sway_x = "sway_x"
+    sway_y = "sway_y"
+    sway_z = "sway_z"
+    torsional = "torsional"
+    local = "local"
+    mixed = "mixed"
 
 
 class BucklingRestraint(BaseModel):
@@ -206,94 +186,90 @@ class BucklingRestraint(BaseModel):
     )
     restrains_torsion: bool | None = Field(
         None,
-        description='Restrains twist (rotation about the local x axis), i.e. a\nlateral-torsional restraint.',
+        description="Restrains twist (rotation about the local x axis), i.e. a\nlateral-torsional restraint.",
     )
 
 
 class CementClass(Enum):
-    S = 'S'
-    N = 'N'
-    R = 'R'
+    S = "S"
+    N = "N"
+    R = "R"
 
 
 class ConcreteProperties(BaseModel):
     cement_class: CementClass | None = None
     e_cm: PositiveFloat | None = Field(
-        None, description='Secant modulus E_cm, which the serviceability rows use.'
+        None, description="Secant modulus E_cm, which the serviceability rows use."
     )
-    f_ck: PositiveFloat | None = Field(
-        None, description='Characteristic cylinder strength f_ck.'
-    )
-    f_ctm: PositiveFloat | None = Field(
-        None, description='Mean tensile strength f_ctm.'
-    )
+    f_ck: PositiveFloat | None = Field(None, description="Characteristic cylinder strength f_ck.")
+    f_ctm: PositiveFloat | None = Field(None, description="Mean tensile strength f_ctm.")
     fc_prime: PositiveFloat | None = Field(
         None,
         description="Specified compressive strength f'c of the ACI 318 check. Omitted: f_ck,\nwhich the check says.",
     )
     lightweight_factor: confloat(le=1.0, gt=0.0) | None = Field(
         None,
-        description='λ of ACI 318 §19.2.4 for lightweight concrete. Omitted: 1.0, normal weight.',
+        description="λ of ACI 318 §19.2.4 for lightweight concrete. Omitted: 1.0, normal weight.",
     )
     strength_class: str | None = None
 
 
 class ConstantDimension(Enum):
-    Length = 'Length'
-    Force = 'Force'
-    Moment = 'Moment'
-    Stress = 'Stress'
-    Area = 'Area'
-    Angle = 'Angle'
+    Length = "Length"
+    Force = "Force"
+    Moment = "Moment"
+    Stress = "Stress"
+    Area = "Area"
+    Angle = "Angle"
 
 
 class CurveEndBehaviour(Enum):
-    Continuous = 'Continuous'
-    Stop = 'Stop'
-    Yielding = 'Yielding'
-    Failure = 'Failure'
+    Continuous = "Continuous"
+    Stop = "Stop"
+    Yielding = "Yielding"
+    Failure = "Failure"
 
 
 class DeflectionComponent(Enum):
-    LocalY = 'LocalY'
-    LocalZ = 'LocalZ'
-    Magnitude = 'Magnitude'
+    LocalY = "LocalY"
+    LocalZ = "LocalZ"
+    Magnitude = "Magnitude"
 
 
 class DensityUnit(Enum):
-    kg_m3 = 'kg/m3'
-    kg_mm3 = 'kg/mm3'
-    lb_ft3 = 'lb/ft3'
+    kg_m3 = "kg/m3"
+    kg_mm3 = "kg/mm3"
+    lb_ft3 = "lb/ft3"
 
 
 class DesignBasis(Enum):
-    Strength = 'Strength'
-    AllowableStress = 'AllowableStress'
+    Strength = "Strength"
+    AllowableStress = "AllowableStress"
 
 
 class Dimensionality(Enum):
-    field_2D = '2D'
-    field_3D = '3D'
+    field_2D = "2D"
+    field_3D = "3D"
 
 
 class DirectionalCombination(Enum):
-    SRSS = 'SRSS'
-    PERCENT30 = 'PERCENT30'
+    SRSS = "SRSS"
+    PERCENT30 = "PERCENT30"
 
 
 class DispComponent(Enum):
-    Dx = 'Dx'
-    Dy = 'Dy'
-    Dz = 'Dz'
-    Rx = 'Rx'
-    Ry = 'Ry'
-    Rz = 'Rz'
-    Magnitude = 'Magnitude'
+    Dx = "Dx"
+    Dy = "Dy"
+    Dz = "Dz"
+    Rx = "Rx"
+    Ry = "Ry"
+    Rz = "Rz"
+    Magnitude = "Magnitude"
 
 
 class Ec3SectionParams(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     a_eff: float | None = Field(
         None,
@@ -305,14 +281,14 @@ class Ec3SectionParams(BaseModel):
     )
     a_v_z: float | None = Field(
         None,
-        description='Shear area `A_v` resisting `V_z` (see `a_v_y`); without it the check\nuses `a_sy`.',
+        description="Shear area `A_v` resisting `V_z` (see `a_v_y`); without it the check\nuses `a_sy`.",
     )
     buckling_curve_lt: BucklingCurve | None = None
     buckling_curve_y: BucklingCurve | None = None
     buckling_curve_z: BucklingCurve | None = None
     section_class: conint(ge=0) | None = Field(
         None,
-        description='Cross-section class 1–4 (EN 1993-1-1 §5.5), for every member and\ncombination alike. Omitted, the check classifies the section from its\n`profile`, for the forces of each combination. A class 4 given here needs\n`a_eff`, and `wel_y_eff`/`wel_z_eff` for an axis the member bends about.',
+        description="Cross-section class 1–4 (EN 1993-1-1 §5.5), for every member and\ncombination alike. Omitted, the check classifies the section from its\n`profile`, for the forces of each combination. A class 4 given here needs\n`a_eff`, and `wel_y_eff`/`wel_z_eff` for an axis the member bends about.",
     )
     wel_y_eff: float | None = Field(
         None,
@@ -331,40 +307,34 @@ class Ec3SectionParams(BaseModel):
 class EffectiveLengthValue(BaseModel):
     axial_force: float = Field(
         ...,
-        description='Reference axial force `N` of the member (compression reported\npositive) in user force units.',
+        description="Reference axial force `N` of the member (compression reported\npositive) in user force units.",
     )
-    critical_load_factor: float = Field(
-        ..., description='Critical load factor `λ` of that mode.'
-    )
-    effective_length: float = Field(
-        ..., description='Effective (buckling) length in user length units.'
-    )
+    critical_load_factor: float = Field(..., description="Critical load factor `λ` of that mode.")
+    effective_length: float = Field(..., description="Effective (buckling) length in user length units.")
     mode: conint(ge=0) = Field(
         ...,
-        description='1-based id of the mode this length was derived from — the lowest\ncomputed mode whose member-set participation meets the threshold and\nwhose shape bends this member in the matching plane.',
+        description="1-based id of the mode this length was derived from — the lowest\ncomputed mode whose member-set participation meets the threshold and\nwhose shape bends this member in the matching plane.",
     )
 
 
 class EigenLoadRef1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
-    LoadCase: conint(ge=0) = Field(..., description='Reference a load case by id.')
+    LoadCase: conint(ge=0) = Field(..., description="Reference a load case by id.")
 
 
 class EigenLoadRef2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
-    LoadCombination: conint(ge=0) = Field(
-        ..., description='Reference a load combination by id.'
-    )
+    LoadCombination: conint(ge=0) = Field(..., description="Reference a load combination by id.")
 
 
 class EigenLoadRef(RootModel[EigenLoadRef1 | EigenLoadRef2]):
     root: EigenLoadRef1 | EigenLoadRef2 = Field(
         ...,
-        description='Which load drives the reference stress state for a linear buckling analysis.\nIts first-order member axial forces scale linearly with the load, so the\nreturned eigenvalue is the critical load factor `α_cr` directly.',
+        description="Which load drives the reference stress state for a linear buckling analysis.\nIts first-order member axial forces scale linearly with the load, so the\nreturned eigenvalue is the critical load factor `α_cr` directly.",
     )
 
 
@@ -374,88 +344,82 @@ class EntityGroup(BaseModel):
     member_set_ids: list[conint(ge=0)] | None = None
     name: str | None = None
     node_ids: list[conint(ge=0)] | None = None
-    plate_element_ids: list[conint(ge=0)] | None = Field(
-        None, description='Generated plate finite elements.'
-    )
-    plate_surface_ids: list[conint(ge=0)] | None = Field(
-        None, description='Modeled plate surfaces.'
-    )
+    plate_element_ids: list[conint(ge=0)] | None = Field(None, description="Generated plate finite elements.")
+    plate_surface_ids: list[conint(ge=0)] | None = Field(None, description="Modeled plate surfaces.")
     support_ids: list[conint(ge=0)] | None = None
     work_axis_ids: list[conint(ge=0)] | None = None
     work_plane_ids: list[conint(ge=0)] | None = None
 
 
 class EntityNodeRef(Enum):
-    Start = 'Start'
-    End = 'End'
-    ReferenceMemberStart = 'ReferenceMemberStart'
-    ReferenceMemberEnd = 'ReferenceMemberEnd'
-    ReferenceNode = 'ReferenceNode'
+    Start = "Start"
+    End = "End"
+    ReferenceMemberStart = "ReferenceMemberStart"
+    ReferenceMemberEnd = "ReferenceMemberEnd"
+    ReferenceNode = "ReferenceNode"
 
 
 class Type6(Enum):
-    Member = 'Member'
+    Member = "Member"
 
 
 class EntityRef1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     member_id: conint(ge=0)
     type: Type6
 
 
 class Type7(Enum):
-    MemberSet = 'MemberSet'
+    MemberSet = "MemberSet"
 
 
 class EntityRef2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     memberset_id: conint(ge=0)
     type: Type7
 
 
 class Type8(Enum):
-    PlateElement = 'PlateElement'
+    PlateElement = "PlateElement"
 
 
 class EntityRef3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     plate_element_id: conint(ge=0)
     type: Type8
 
 
 class Type9(Enum):
-    PlateSurface = 'PlateSurface'
+    PlateSurface = "PlateSurface"
 
 
 class EntityRef4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     plate_surface_id: conint(ge=0)
     type: Type9
 
 
 class Type10(Enum):
-    Node = 'Node'
+    Node = "Node"
 
 
 class EntityRef5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     node_id: conint(ge=0)
     type: Type10
 
 
-class EntityRef(
-    RootModel[EntityRef1 | EntityRef2 | EntityRef3 | EntityRef4 | EntityRef5]
-):
+class EntityRef(RootModel[EntityRef1 | EntityRef2 | EntityRef3 | EntityRef4 | EntityRef5]):
     root: EntityRef1 | EntityRef2 | EntityRef3 | EntityRef4 | EntityRef5 = Field(
         ...,
         description='Which entity a result belongs to. A tagged union (`{"type": …, "<kind>_id": …}`)\nso exactly one target kind is set — consistent with `EntitySelector` and\n`PlatePressureTarget`.',
@@ -463,12 +427,12 @@ class EntityRef(
 
 
 class Type11(Enum):
-    AllMembers = 'AllMembers'
+    AllMembers = "AllMembers"
 
 
 class EntitySelector1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type11
 
@@ -478,71 +442,71 @@ class Id(RootModel[conint(ge=0)]):
 
 
 class Type12(Enum):
-    Members = 'Members'
+    Members = "Members"
 
 
 class EntitySelector2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     ids: list[Id] = Field(..., min_length=1)
     type: Type12
 
 
 class Type13(Enum):
-    MemberSets = 'MemberSets'
+    MemberSets = "MemberSets"
 
 
 class EntitySelector3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     ids: list[Id] = Field(..., min_length=1)
     type: Type13
 
 
 class Type14(Enum):
-    MemberClassification = 'MemberClassification'
+    MemberClassification = "MemberClassification"
 
 
 class EntitySelector4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type14
     value: str
 
 
 class Type15(Enum):
-    AllPlates = 'AllPlates'
+    AllPlates = "AllPlates"
 
 
 class EntitySelector5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     type: Type15
 
 
 class Type16(Enum):
-    PlateSurfaces = 'PlateSurfaces'
+    PlateSurfaces = "PlateSurfaces"
 
 
 class EntitySelector6(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     ids: list[Id] = Field(..., min_length=1)
     type: Type16
 
 
 class Type17(Enum):
-    PlateElements = 'PlateElements'
+    PlateElements = "PlateElements"
 
 
 class EntitySelector7(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     ids: list[Id] = Field(..., min_length=1)
     type: Type17
@@ -574,15 +538,15 @@ class EntitySelector(
 
 
 class EntityTarget(Enum):
-    SelfEntity = 'SelfEntity'
-    ReferenceMember = 'ReferenceMember'
+    SelfEntity = "SelfEntity"
+    ReferenceMember = "ReferenceMember"
 
 
 class ForceUnit(Enum):
-    N = 'N'
-    kN = 'kN'
-    lbf = 'lbf'
-    kip = 'kip'
+    N = "N"
+    kN = "kN"
+    lbf = "lbf"
+    kip = "kip"
 
 
 class GeneralInfo(BaseModel):
@@ -592,93 +556,89 @@ class GeneralInfo(BaseModel):
 
 
 class GeometryProperty(Enum):
-    Length = 'Length'
+    Length = "Length"
 
 
 class Record(BaseModel):
     accelerations: list[float] = Field(
         ...,
-        description='Ground acceleration [m/s²] at 0, `time_step`, 2·`time_step`, …, in\nevery unit system. Straight between two samples, zero after the last.',
+        description="Ground acceleration [m/s²] at 0, `time_step`, 2·`time_step`, …, in\nevery unit system. Straight between two samples, zero after the last.",
     )
     scale: float | None = Field(
-        1.0, description='Multiplies every sample: 9.81 for a record in g (default 1).'
+        1.0, description="Multiplies every sample: 9.81 for a record in g (default 1)."
     )
-    time_step: PositiveFloat = Field(..., description='Time between two samples [s].')
+    time_step: PositiveFloat = Field(..., description="Time between two samples [s].")
 
 
 class GroundAcceleration1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
-    Record_1: Record = Field(..., alias='Record', description='A record of your own.')
+    Record_1: Record = Field(..., alias="Record", description="A record of your own.")
 
 
 class GroundMotionCombination(Enum):
-    ENVELOPE = 'ENVELOPE'
-    MEAN = 'MEAN'
+    ENVELOPE = "ENVELOPE"
+    MEAN = "MEAN"
 
 
 class GroundType(Enum):
-    A = 'A'
-    B = 'B'
-    C = 'C'
-    D = 'D'
-    E = 'E'
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
+    E = "E"
 
 
 class HingeDofLabel(Enum):
-    vx = 'vx'
-    vy = 'vy'
-    vz = 'vz'
-    mx = 'mx'
-    my = 'my'
-    mz = 'mz'
+    vx = "vx"
+    vy = "vy"
+    vz = "vz"
+    mx = "mx"
+    my = "my"
+    mz = "mz"
 
 
 class InteractionMethod(Enum):
-    AnnexA = 'AnnexA'
-    AnnexB = 'AnnexB'
+    AnnexA = "AnnexA"
+    AnnexB = "AnnexB"
 
 
 class LengthUnit(Enum):
-    mm = 'mm'
-    cm = 'cm'
-    m = 'm'
-    ft = 'ft'
-    in_ = 'in'
+    mm = "mm"
+    cm = "cm"
+    m = "m"
+    ft = "ft"
+    in_ = "in"
 
 
 class LimitState(Enum):
-    SLS = 'SLS'
-    ULS = 'ULS'
-    FLS = 'FLS'
-    ALS = 'ALS'
+    SLS = "SLS"
+    ULS = "ULS"
+    FLS = "FLS"
+    ALS = "ALS"
 
 
 class Links(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     diameter: PositiveFloat
     legs_y: conint(ge=1) | None = Field(
-        2, description='Legs that run along local y, which carry the shear force V_y.'
+        2, description="Legs that run along local y, which carry the shear force V_y."
     )
-    legs_z: conint(ge=1) | None = Field(
-        2, description='Legs that run along local z, which carry V_z.'
-    )
-    spacing: PositiveFloat = Field(
-        ..., description="Spacing along the member, in the model's length unit."
-    )
+    legs_z: conint(ge=1) | None = Field(2, description="Legs that run along local z, which carry V_z.")
+    spacing: PositiveFloat = Field(..., description="Spacing along the member, in the model's length unit.")
 
 
 class LoadAxes(Enum):
-    global_ = 'global'
-    local = 'local'
+    global_ = "global"
+    local = "local"
 
 
 class LoadCaseFactor(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     factor: float
     load_case_id: conint(ge=0)
@@ -695,59 +655,55 @@ class LoadCombination(BaseModel):
 
 
 class LoadDuration(Enum):
-    Permanent = 'Permanent'
-    LongTerm = 'LongTerm'
-    MediumTerm = 'MediumTerm'
-    ShortTerm = 'ShortTerm'
-    Instantaneous = 'Instantaneous'
+    Permanent = "Permanent"
+    LongTerm = "LongTerm"
+    MediumTerm = "MediumTerm"
+    ShortTerm = "ShortTerm"
+    Instantaneous = "Instantaneous"
 
 
 class LoadLevel(Enum):
-    Centroid = 'Centroid'
-    CompressionEdge = 'CompressionEdge'
-    TensionEdge = 'TensionEdge'
+    Centroid = "Centroid"
+    CompressionEdge = "CompressionEdge"
+    TensionEdge = "TensionEdge"
 
 
 class LoadType(Enum):
-    force = 'force'
-    moment = 'moment'
+    force = "force"
+    moment = "moment"
 
 
 class LtbValues(BaseModel):
-    alpha_lt: float = Field(..., description='Its imperfection factor α_LT.')
+    alpha_lt: float = Field(..., description="Its imperfection factor α_LT.")
     c1: float = Field(
         ...,
         description="The C1 given, or without one the C1 the solver came to: the equivalent C1\nof the eigenvalue M_cr (M_cr over the uniform-moment M_cr of the same\nlength), or the moment diagram's own where no eigenvalue solve applies.",
     )
-    chi_lt: float = Field(..., description='The reduction factor χ_LT.')
-    curve: BucklingCurve = Field(
-        ..., description='The buckling curve for lateral-torsional buckling.'
-    )
-    lambda_lt: float = Field(..., description='The non-dimensional slenderness λ̄_LT.')
-    m_cr: float = Field(..., description='The elastic critical moment M_cr.')
-    mb_rd: float = Field(
-        ..., description='The design buckling resistance moment M_b,Rd.'
-    )
+    chi_lt: float = Field(..., description="The reduction factor χ_LT.")
+    curve: BucklingCurve = Field(..., description="The buckling curve for lateral-torsional buckling.")
+    lambda_lt: float = Field(..., description="The non-dimensional slenderness λ̄_LT.")
+    m_cr: float = Field(..., description="The elastic critical moment M_cr.")
+    mb_rd: float = Field(..., description="The design buckling resistance moment M_b,Rd.")
 
 
 class MassFormulation(Enum):
-    CONSISTENT = 'CONSISTENT'
-    LUMPED = 'LUMPED'
+    CONSISTENT = "CONSISTENT"
+    LUMPED = "LUMPED"
 
 
 class MaterialFamily(Enum):
-    Steel = 'Steel'
-    Aluminium = 'Aluminium'
-    Concrete = 'Concrete'
-    Timber = 'Timber'
-    Other = 'Other'
+    Steel = "Steel"
+    Aluminium = "Aluminium"
+    Concrete = "Concrete"
+    Timber = "Timber"
+    Other = "Other"
 
 
 class MaterialProperty(Enum):
-    E = 'E'
-    G = 'G'
-    Fy = 'Fy'
-    Density = 'Density'
+    E = "E"
+    G = "G"
+    Fy = "Fy"
+    Density = "Density"
 
 
 class MemberEffectiveLengths(BaseModel):
@@ -757,18 +713,18 @@ class MemberEffectiveLengths(BaseModel):
 
 
 class MemberEnd(Enum):
-    start = 'start'
-    end = 'end'
+    start = "start"
+    end = "end"
 
 
 class MemberEndLabel(Enum):
-    start = 'start'
-    end = 'end'
+    start = "start"
+    end = "end"
 
 
 class MemberEndOffset(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     X: float | None = None
     Y: float | None = None
@@ -776,18 +732,18 @@ class MemberEndOffset(BaseModel):
 
 
 class MemberForceComponent(Enum):
-    N = 'N'
-    Vy = 'Vy'
-    Vz = 'Vz'
-    Mx = 'Mx'
-    My = 'My'
-    Mz = 'Mz'
-    Bimoment = 'Bimoment'
+    N = "N"
+    Vy = "Vy"
+    Vz = "Vz"
+    Mx = "Mx"
+    My = "My"
+    Mz = "Mz"
+    Bimoment = "Bimoment"
 
 
 class MemberRole(Enum):
-    Beam = 'Beam'
-    Column = 'Column'
+    Beam = "Beam"
+    Column = "Column"
 
 
 class MemberId(RootModel[conint(ge=0)]):
@@ -797,16 +753,16 @@ class MemberId(RootModel[conint(ge=0)]):
 class MemberSet(BaseModel):
     buckling_length_t: float | None = Field(
         None,
-        description='Torsional buckling length `l_T` for `N_cr,T` (model length units). When\nabsent, derived from the torsional `buckling_restraints` spacing, else\nthe LTB length.',
+        description="Torsional buckling length `l_T` for `N_cr,T` (model length units). When\nabsent, derived from the torsional `buckling_restraints` spacing, else\nthe LTB length.",
     )
     buckling_length_y: float | None = Field(
         None,
-        description='Buckling-length overrides for code checks (EN 1993-1-1 §6.3), in **model\nlength units**. Precedence per axis: explicit length → effective-length\nfactor → the spacing of `buckling_restraints` and of nodal supports inside\nthe set that fix that direction (not springs or one-way supports) → the\nlength of the set. For a member whose set is not one straight line, or that\nis in none, the straight run of members through it stands in for the set:\nend to end, through nodes where no plate, no support that holds it both\nways across and no other member comes in, save one that ends free.',
+        description="Buckling-length overrides for code checks (EN 1993-1-1 §6.3), in **model\nlength units**. Precedence per axis: explicit length → effective-length\nfactor → the spacing of `buckling_restraints` and of nodal supports inside\nthe set that fix that direction (not springs or one-way supports) → the\nlength of the set. For a member whose set is not one straight line, or that\nis in none, the straight run of members through it stands in for the set:\nend to end, through nodes where no plate, no support that holds it both\nways across and no other member comes in, save one that ends free.",
     )
     buckling_length_z: float | None = None
     buckling_restraints: list[BucklingRestraint] | None = Field(
         [],
-        description='Node-based buckling restraints along the beam (replaces scalar l_y/l_z).',
+        description="Node-based buckling restraints along the beam (replaces scalar l_y/l_z).",
         validate_default=True,
     )
     classification: str | None = Field(
@@ -825,7 +781,7 @@ class MemberSet(BaseModel):
     )
     member_ids: list[MemberId] = Field(
         ...,
-        description='Ids of the members (in `FERS.members`) that make up this beam.',
+        description="Ids of the members (in `FERS.members`) that make up this beam.",
         min_length=1,
     )
     scissor_hinge: conint(ge=0) | None = Field(
@@ -834,7 +790,7 @@ class MemberSet(BaseModel):
     )
     scissor_hinge_nodes: list[conint(ge=0)] | None = Field(
         None,
-        description='The nodes where `scissor_hinge` applies, when the beam turns on only some\nof the members it meets: elsewhere it is joined to them as if it carried\nno hinge. Omitted, every node where it meets a member outside the set or a\nplate. Each listed node must be one of those.',
+        description="The nodes where `scissor_hinge` applies, when the beam turns on only some\nof the members it meets: elsewhere it is joined to them as if it carried\nno hinge. Omitted, every node where it meets a member outside the set or a\nplate. Each listed node must be one of those.",
     )
 
 
@@ -843,58 +799,56 @@ class Point(RootModel[tuple[float, float]]):
 
 
 class MemberStiffnessCurveDriver(Enum):
-    N = 'N'
-    Vy = 'Vy'
-    Vz = 'Vz'
-    Mx = 'Mx'
-    My = 'My'
-    Mz = 'Mz'
+    N = "N"
+    Vy = "Vy"
+    Vz = "Vz"
+    Mx = "Mx"
+    My = "My"
+    Mz = "Mz"
 
 
 class MemberType(Enum):
-    Normal = 'Normal'
-    Truss = 'Truss'
-    Tension = 'Tension'
-    Compression = 'Compression'
-    Rigid = 'Rigid'
-    Cable = 'Cable'
+    Normal = "Normal"
+    Truss = "Truss"
+    Tension = "Tension"
+    Compression = "Compression"
+    Rigid = "Rigid"
+    Cable = "Cable"
 
 
 class ModalAnalysisSettings(BaseModel):
     include_geometric_stiffness: bool | None = Field(
         None,
-        description='Include the geometric (stress) stiffness of the `stiffness_reference`\nstate in the modal K: compression lowers the frequencies (classic\n`f(P) = f₀·√(1 − P/P_cr)` behavior), tension raises them. Requires\n`stiffness_reference`. If the structure is unstable at the reference\nload (α_cr ≤ 1, K + K_g not positive semi-definite) the analysis\nerrors instead of reporting frequencies of an unstable state.',
+        description="Include the geometric (stress) stiffness of the `stiffness_reference`\nstate in the modal K: compression lowers the frequencies (classic\n`f(P) = f₀·√(1 − P/P_cr)` behavior), tension raises them. Requires\n`stiffness_reference`. If the structure is unstable at the reference\nload (α_cr ≤ 1, K + K_g not positive semi-definite) the analysis\nerrors instead of reporting frequencies of an unstable state.",
     )
     mass_formulation: MassFormulation | None = Field(
         None,
-        description='Mass-matrix formulation (Consistent default, Lumped optional).',
+        description="Mass-matrix formulation (Consistent default, Lumped optional).",
     )
     max_iterations: conint(ge=0) | None = Field(
         None,
-        description='Maximum subspace-iteration sweeps. Defaults to 100 when omitted.',
+        description="Maximum subspace-iteration sweeps. Defaults to 100 when omitted.",
     )
     num_modes: conint(ge=1) = Field(
-        ..., description='Number of natural modes (lowest frequencies) to extract.'
+        ..., description="Number of natural modes (lowest frequencies) to extract."
     )
     stiffness_reference: EigenLoadRef | None = None
     tolerance: float | None = Field(
         None,
-        description='Eigen convergence tolerance (relative change in the tracked eigenvalues\nbetween subspace sweeps). Defaults to 1e-6 when omitted.',
+        description="Eigen convergence tolerance (relative change in the tracked eigenvalues\nbetween subspace sweeps). Defaults to 1e-6 when omitted.",
     )
 
 
 class ModalCombination(Enum):
-    CQC = 'CQC'
-    SRSS = 'SRSS'
+    CQC = "CQC"
+    SRSS = "SRSS"
 
 
 class MomentRotationCurve(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
-    end: CurveEndBehaviour | None = Field(
-        None, description='Behaviour above the last tabulated point.'
-    )
+    end: CurveEndBehaviour | None = Field(None, description="Behaviour above the last tabulated point.")
     points: list[list[float]] = Field(
         ...,
         description="Sorted `[rotation, moment]` pairs (≥ 2 points): rotation in radians (the\nmodel's length/force units never touch it), moment in the model's units.\nRotations must ascend strictly and moments must not decrease.",
@@ -902,34 +856,32 @@ class MomentRotationCurve(BaseModel):
     )
     start: CurveEndBehaviour | None = Field(
         None,
-        description='Behaviour below the first tabulated point. Only reachable on an asymmetric\ndiagram — a symmetric one is read at `|M|` and so never runs off the bottom.',
+        description="Behaviour below the first tabulated point. Only reachable on an asymmetric\ndiagram — a symmetric one is read at `|M|` and so never runs off the bottom.",
     )
     symmetric: bool | None = Field(
         None,
-        description='Mirror the diagram through the origin, so hogging and sagging behave\nidentically and the table only has to carry `φ ≥ 0`. The usual case, and the\ndefault. Set `false` to tabulate an asymmetric connector across both signs.',
+        description="Mirror the diagram through the origin, so hogging and sagging behave\nidentically and the table only has to carry `φ ≥ 0`. The usual case, and the\ndefault. Set `false` to tabulate an asymmetric connector across both signs.",
     )
 
 
 class NodalMass(BaseModel):
     inertia_x: float | None = Field(
         None,
-        description='Optional rotary inertia [kg·m²] about global X, added to the θx DOF.',
+        description="Optional rotary inertia [kg·m²] about global X, added to the θx DOF.",
     )
     inertia_y: float | None = Field(
         None,
-        description='Optional rotary inertia [kg·m²] about global Y, added to the θy DOF.',
+        description="Optional rotary inertia [kg·m²] about global Y, added to the θy DOF.",
     )
     inertia_z: float | None = Field(
         None,
-        description='Optional rotary inertia [kg·m²] about global Z, added to the θz DOF.',
+        description="Optional rotary inertia [kg·m²] about global Z, added to the θz DOF.",
     )
     mass: float = Field(
         ...,
-        description='Translational (isotropic) mass [kg], added to the ux, uy, uz DOFs.',
+        description="Translational (isotropic) mass [kg], added to the ux, uy, uz DOFs.",
     )
-    node: conint(ge=0) = Field(
-        ..., description='Id of the node the mass is attached to.'
-    )
+    node: conint(ge=0) = Field(..., description="Id of the node the mass is attached to.")
 
 
 class Node(BaseModel):
@@ -951,13 +903,13 @@ class NodeDisplacement(BaseModel):
 
 
 class NodeForces(BaseModel):
-    bw: float | None = Field(None, description='Warping bimoment ([F·L²]).')
-    fx: float = Field(..., description='Axial force (tension-positive).')
-    fy: float = Field(..., description='Shear force about the local/global y axis.')
-    fz: float = Field(..., description='Shear force about the local/global z axis.')
-    mx: float = Field(..., description='Torsional moment about the x axis.')
-    my: float = Field(..., description='Bending moment about the y axis.')
-    mz: float = Field(..., description='Bending moment about the z axis.')
+    bw: float | None = Field(None, description="Warping bimoment ([F·L²]).")
+    fx: float = Field(..., description="Axial force (tension-positive).")
+    fy: float = Field(..., description="Shear force about the local/global y axis.")
+    fz: float = Field(..., description="Shear force about the local/global z axis.")
+    mx: float = Field(..., description="Torsional moment about the x axis.")
+    my: float = Field(..., description="Bending moment about the y axis.")
+    mz: float = Field(..., description="Bending moment about the z axis.")
 
 
 class NodeLocation(BaseModel):
@@ -967,24 +919,24 @@ class NodeLocation(BaseModel):
 
 
 class Type18(Enum):
-    Nodes = 'Nodes'
+    Nodes = "Nodes"
 
 
 class NodeSelector1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     ids: list[Id] = Field(..., min_length=1)
     type: Type18
 
 
 class Type19(Enum):
-    NodesOfMembers = 'NodesOfMembers'
+    NodesOfMembers = "NodesOfMembers"
 
 
 class NodeSelector2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     members: list[EntitySelector] = Field(..., min_length=1)
     type: Type19
@@ -998,24 +950,24 @@ class NodeSelector(RootModel[NodeSelector1 | NodeSelector2]):
 
 
 class NonlinearMethod(Enum):
-    P_DELTA = 'P_DELTA'
-    COROTATIONAL = 'COROTATIONAL'
+    P_DELTA = "P_DELTA"
+    COROTATIONAL = "COROTATIONAL"
 
 
 class OrthotropicPlateMaterial(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     e_x: PositiveFloat = Field(..., description="Young's modulus along local x.")
     e_y: PositiveFloat = Field(..., description="Young's modulus along local y.")
-    g_xy: PositiveFloat = Field(..., description='In-plane shear modulus.')
+    g_xy: PositiveFloat = Field(..., description="In-plane shear modulus.")
     g_xz: float | None = Field(
         None,
-        description='Transverse shear modulus (x–z); used by Mindlin/thick plates.',
+        description="Transverse shear modulus (x–z); used by Mindlin/thick plates.",
     )
     g_yz: float | None = Field(
         None,
-        description='Transverse shear modulus (y–z); used by Mindlin/thick plates.',
+        description="Transverse shear modulus (y–z); used by Mindlin/thick plates.",
     )
     nu_xy: float = Field(
         ...,
@@ -1026,55 +978,51 @@ class OrthotropicPlateMaterial(BaseModel):
 class PastCriticalStop(BaseModel):
     critical_load_fraction: float = Field(
         ...,
-        description='The fraction at which the model buckles, linearized about that\nequilibrium. Below `load_fraction_reached`, that equilibrium is an\nunstable one already.',
+        description="The fraction at which the model buckles, linearized about that\nequilibrium. Below `load_fraction_reached`, that equilibrium is an\nunstable one already.",
     )
     load_fraction_reached: float = Field(
-        ..., description='The fraction of the load the last equilibrium found carried.'
+        ..., description="The fraction of the load the last equilibrium found carried."
     )
-    step_target: float = Field(
-        ..., description='The fraction the step that failed was carrying the load to.'
-    )
+    step_target: float = Field(..., description="The fraction the step that failed was carrying the load to.")
 
 
 class PathCommand(Enum):
-    moveTo = 'moveTo'
-    lineTo = 'lineTo'
-    arcTo = 'arcTo'
-    closePath = 'closePath'
+    moveTo = "moveTo"
+    lineTo = "lineTo"
+    arcTo = "arcTo"
+    closePath = "closePath"
 
 
 class PdeltaFormulation(Enum):
-    CONSISTENT = 'CONSISTENT'
-    SIMPLIFIED = 'SIMPLIFIED'
+    CONSISTENT = "CONSISTENT"
+    SIMPLIFIED = "SIMPLIFIED"
 
 
 class PdeltaMode(Enum):
-    FULL = 'FULL'
-    IN_PLANE_ONLY = 'IN_PLANE_ONLY'
+    FULL = "FULL"
+    IN_PLANE_ONLY = "IN_PLANE_ONLY"
 
 
 class PlaneState(Enum):
-    PlaneStress = 'PlaneStress'
-    PlaneStrain = 'PlaneStrain'
+    PlaneStress = "PlaneStress"
+    PlaneStrain = "PlaneStrain"
 
 
 class PlateBarLayer(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     axis_distance: PositiveFloat = Field(
         ...,
         description="From the layer's own face of the plate to the centre of its bars, in\nthe model's length unit. The two layers of one face cross, so each has\nits own.",
     )
     diameter: PositiveFloat
-    spacing: PositiveFloat = Field(
-        ..., description="Centre to centre, in the model's length unit."
-    )
+    spacing: PositiveFloat = Field(..., description="Centre to centre, in the model's length unit.")
 
 
 class PlateBehavior(Enum):
-    Shell = 'Shell'
-    Membrane = 'Membrane'
+    Shell = "Shell"
+    Membrane = "Membrane"
 
 
 class NodeId(RootModel[conint(ge=0)]):
@@ -1082,42 +1030,42 @@ class NodeId(RootModel[conint(ge=0)]):
 
 
 class PlateElementShape(Enum):
-    Auto = 'Auto'
-    Triangle = 'Triangle'
-    Quad = 'Quad'
+    Auto = "Auto"
+    Triangle = "Triangle"
+    Quad = "Quad"
 
 
 class PlateLayer(Enum):
-    ZNegativeX = 'ZNegativeX'
-    ZNegativeY = 'ZNegativeY'
-    ZPositiveX = 'ZPositiveX'
-    ZPositiveY = 'ZPositiveY'
+    ZNegativeX = "ZNegativeX"
+    ZNegativeY = "ZNegativeY"
+    ZPositiveX = "ZPositiveX"
+    ZPositiveY = "ZPositiveY"
 
 
 class PlateMeshDivisions(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     u: conint(ge=1)
     v: conint(ge=1)
 
 
 class PlateMeshMethod(Enum):
-    Auto = 'Auto'
-    Structured = 'Structured'
-    Unstructured = 'Unstructured'
+    Auto = "Auto"
+    Structured = "Structured"
+    Unstructured = "Unstructured"
 
 
 class PlateMeshSettings(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     divisions: PlateMeshDivisions | None = None
-    element_shape: PlateElementShape | None = 'Auto'
-    method: PlateMeshMethod | None = 'Auto'
+    element_shape: PlateElementShape | None = "Auto"
+    method: PlateMeshMethod | None = "Auto"
     target_size: PositiveFloat | None = Field(
         None,
-        description='Target element edge length. `None` meshes the boundary as-is (no interior\nrefinement).',
+        description="Target element edge length. `None` meshes the boundary as-is (no interior\nrefinement).",
     )
 
 
@@ -1127,30 +1075,30 @@ class BoundaryNodeId(RootModel[conint(ge=0)]):
 
 class PlateOpening(BaseModel):
     boundary_node_ids: list[BoundaryNodeId] = Field(
-        ..., description='Hole boundary (≥ 3 existing model nodes).', min_length=3
+        ..., description="Hole boundary (≥ 3 existing model nodes).", min_length=3
     )
     id: conint(ge=0)
 
 
 class Kind(Enum):
-    Surface = 'Surface'
+    Surface = "Surface"
 
 
 class PlatePressureTarget1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind
     surface_id: conint(ge=0)
 
 
 class Kind1(Enum):
-    Element = 'Element'
+    Element = "Element"
 
 
 class PlatePressureTarget2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind1
     plate_element_id: conint(ge=0)
@@ -1159,7 +1107,7 @@ class PlatePressureTarget2(BaseModel):
 class PlatePressureTarget(RootModel[PlatePressureTarget1 | PlatePressureTarget2]):
     root: PlatePressureTarget1 | PlatePressureTarget2 = Field(
         ...,
-        description='The target of a [`PlatePressure`]. A tagged union so exactly one target kind\nis set (replaces the previous pair of nullable ids).',
+        description="The target of a [`PlatePressure`]. A tagged union so exactly one target kind\nis set (replaces the previous pair of nullable ids).",
     )
 
 
@@ -1175,13 +1123,13 @@ class PlateResultants(BaseModel):
 
 
 class PlateSpan(Enum):
-    AlongX = 'AlongX'
-    AlongY = 'AlongY'
+    AlongX = "AlongX"
+    AlongY = "AlongY"
 
 
 class PlateStiffnessModifiers(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     bending: confloat(ge=0.0) | None = None
     membrane: confloat(ge=0.0) | None = None
@@ -1189,32 +1137,32 @@ class PlateStiffnessModifiers(BaseModel):
 
 
 class PlateStressMeasure(Enum):
-    VonMises = 'VonMises'
-    PrincipalMax = 'PrincipalMax'
-    PrincipalMin = 'PrincipalMin'
+    VonMises = "VonMises"
+    PrincipalMax = "PrincipalMax"
+    PrincipalMin = "PrincipalMin"
 
 
 class PlateTheory(Enum):
-    Auto = 'Auto'
-    Mindlin = 'Mindlin'
-    Kirchhoff = 'Kirchhoff'
+    Auto = "Auto"
+    Mindlin = "Mindlin"
+    Kirchhoff = "Kirchhoff"
 
 
 class PressureUnit(Enum):
-    Pa = 'Pa'
-    kPa = 'kPa'
-    MPa = 'MPa'
-    GPa = 'GPa'
-    psi = 'psi'
-    ksi = 'ksi'
+    Pa = "Pa"
+    kPa = "kPa"
+    MPa = "MPa"
+    GPa = "GPa"
+    psi = "psi"
+    ksi = "ksi"
 
 
 class ProfileKind(Enum):
-    IShape = 'IShape'
-    RectHollow = 'RectHollow'
-    RoundHollow = 'RoundHollow'
-    SolidRect = 'SolidRect'
-    SolidRound = 'SolidRound'
+    IShape = "IShape"
+    RectHollow = "RectHollow"
+    RoundHollow = "RoundHollow"
+    SolidRect = "SolidRect"
+    SolidRound = "SolidRound"
 
 
 class MemberForce(BaseModel):
@@ -1225,11 +1173,11 @@ class MemberForce(BaseModel):
 
 class QuantitySource1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     MemberForce_1: MemberForce = Field(
         ...,
-        alias='MemberForce',
+        alias="MemberForce",
         description="A local member force, reduced by `aggregation` and enveloped over the\ncheck's applicable load combinations.",
     )
 
@@ -1240,12 +1188,12 @@ class Displacement(BaseModel):
 
 class QuantitySource2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Displacement_1: Displacement = Field(
         ...,
-        alias='Displacement',
-        description='A nodal displacement of the entity (member end / governing node).',
+        alias="Displacement",
+        description="A nodal displacement of the entity (member end / governing node).",
     )
 
 
@@ -1256,11 +1204,11 @@ class NodeDisplacement1(BaseModel):
 
 class QuantitySource3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     NodeDisplacement: NodeDisplacement1 = Field(
         ...,
-        description='Displacement (or rotation) of a node named relative to the entity — its own\nends, or the paired member/node via `reference_member` / `reference_node`.\nCompose two of these for relative drift / differential settlement.',
+        description="Displacement (or rotation) of a node named relative to the entity — its own\nends, or the paired member/node via `reference_member` / `reference_node`.\nCompose two of these for relative drift / differential settlement.",
     )
 
 
@@ -1271,11 +1219,11 @@ class NodePosition(BaseModel):
 
 class QuantitySource4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     NodePosition_1: NodePosition = Field(
         ...,
-        alias='NodePosition',
+        alias="NodePosition",
         description='Deflected position (undeformed coordinate + displacement) of a node named\nrelative to the entity, along a global axis. For clearance / "below a line"\nchecks: compare two positions to get the deflected gap.',
     )
 
@@ -1287,11 +1235,11 @@ class MemberDeflection(BaseModel):
 
 class QuantitySource5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     MemberDeflection_1: MemberDeflection = Field(
         ...,
-        alias='MemberDeflection',
+        alias="MemberDeflection",
         description="Transverse deflection relative to the entity's end-to-end chord\n(support-to-support for a member-set). Removes support settlement and rigid\nchord rotation, leaving the member's own sag — the quantity SLS deflection\nlimits (e.g. `span/200`) are written against. The deflected shape is\nreconstructed by cubic Hermite interpolation and reduced by `aggregation`.\nA member-set must be one line of members, end to end: the check of any other\n(a set that branches, or holds several beams) reads `NotChecked`, and says why.",
     )
 
@@ -1303,7 +1251,7 @@ class Material1(BaseModel):
 
 class QuantitySource7(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Material: Material1 = Field(
         ...,
@@ -1318,12 +1266,12 @@ class Geometry(BaseModel):
 
 class QuantitySource8(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Geometry_1: Geometry = Field(
         ...,
-        alias='Geometry',
-        description='A geometric quantity of the entity (or its reference member).',
+        alias="Geometry",
+        description="A geometric quantity of the entity (or its reference member).",
     )
 
 
@@ -1333,22 +1281,22 @@ class PlateStress(BaseModel):
 
 class QuantitySource9(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     PlateStress_1: PlateStress = Field(
         ...,
-        alias='PlateStress',
-        description='A plate-element stress measure (for plate-targeted checks).',
+        alias="PlateStress",
+        description="A plate-element stress measure (for plate-targeted checks).",
     )
 
 
 class QuantitySource10(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Constant: float = Field(
         ...,
-        description='A literal, dimensionless constant — rendered raw (no unit, no scaling) in\nthe report trace. Use [`QuantitySource::DimensionedConstant`] instead when\nthe constant is compared against a dimensioned quantity (a moment capacity,\na deflection limit, …) so the trace stays unit-consistent.',
+        description="A literal, dimensionless constant — rendered raw (no unit, no scaling) in\nthe report trace. Use [`QuantitySource::DimensionedConstant`] instead when\nthe constant is compared against a dimensioned quantity (a moment capacity,\na deflection limit, …) so the trace stays unit-consistent.",
     )
 
 
@@ -1359,11 +1307,11 @@ class DimensionedConstant(BaseModel):
 
 class QuantitySource11(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     DimensionedConstant_1: DimensionedConstant = Field(
         ...,
-        alias='DimensionedConstant',
+        alias="DimensionedConstant",
         description='A literal constant tagged with its physical [`ConstantDimension`]. The\n`value` is given in **SI** units for that dimension; the report trace then\nscales and labels it exactly like the quantities it is compared against, so\nthe `substituted` arithmetic stays consistent with the computed value and\nboth sides of a demand/capacity ratio share a unit. (A moment capacity of\n2 kN·m → `{ value: 2000.0, dimension: "Moment" }`.)',
     )
 
@@ -1375,16 +1323,16 @@ class ReactionNodeResult(BaseModel):
 
 
 class ReinforcementLocation(Enum):
-    YNegative = 'YNegative'
-    YPositive = 'YPositive'
-    ZNegative = 'ZNegative'
-    ZPositive = 'ZPositive'
-    Total = 'Total'
+    YNegative = "YNegative"
+    YPositive = "YPositive"
+    ZNegative = "ZNegative"
+    ZPositive = "ZPositive"
+    Total = "Total"
 
 
 class ReinforcingBar(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     diameter: PositiveFloat
     y: float
@@ -1392,11 +1340,11 @@ class ReinforcingBar(BaseModel):
 
 
 class ReleaseAxes1(Enum):
-    Local = 'Local'
+    Local = "Local"
 
 
 class ReleaseAxes2(Enum):
-    Global = 'Global'
+    Global = "Global"
 
 
 class User(BaseModel):
@@ -1406,18 +1354,18 @@ class User(BaseModel):
 
 class ReleaseAxes3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     User_1: User = Field(
         ...,
-        alias='User',
-        description='A frame of your own, in global components: the first axis along `x`;\nthe second along `y` made perpendicular to it; the third their cross\nproduct. A frame turned in plan names its own directions this way.',
+        alias="User",
+        description="A frame of your own, in global components: the first axis along `x`;\nthe second along `y` made perpendicular to it; the third their cross\nproduct. A frame turned in plan names its own directions this way.",
     )
 
 
 class ReleaseAxes(RootModel[ReleaseAxes1 | ReleaseAxes2 | ReleaseAxes3]):
     root: ReleaseAxes1 | ReleaseAxes2 | ReleaseAxes3 = Field(
-        ..., description='The axes a release names: what its `_x`, `_y` and `_z` mean.'
+        ..., description="The axes a release names: what its `_x`, `_y` and `_z` mean."
     )
 
 
@@ -1446,12 +1394,12 @@ class DirectParameters(BaseModel):
 
 class ResponseSpectrum2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     DirectParameters_1: DirectParameters = Field(
         ...,
-        alias='DirectParameters',
-        description='Direct spectrum parameters (no preset lookup); national-annex agnostic.',
+        alias="DirectParameters",
+        description="Direct spectrum parameters (no preset lookup); national-annex agnostic.",
     )
 
 
@@ -1461,70 +1409,70 @@ class CustomPoints(BaseModel):
 
 class ResponseSpectrum3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     CustomPoints_1: CustomPoints = Field(
         ...,
-        alias='CustomPoints',
-        description='Arbitrary `(period, spectral_acceleration)` table [s, m/s²], linearly\ninterpolated (clamped beyond the ends), in any order.',
+        alias="CustomPoints",
+        description="Arbitrary `(period, spectral_acceleration)` table [s, m/s²], linearly\ninterpolated (clamped beyond the ends), in any order.",
     )
 
 
 class ResultBlock(Enum):
-    local_envelopes = 'local_envelopes'
-    global_envelopes = 'global_envelopes'
-    local_end_forces = 'local_end_forces'
-    global_end_forces = 'global_end_forces'
-    section_forces = 'section_forces'
-    internal_force_series = 'internal_force_series'
-    local_displacements = 'local_displacements'
-    node_displacements = 'node_displacements'
-    reactions = 'reactions'
+    local_envelopes = "local_envelopes"
+    global_envelopes = "global_envelopes"
+    local_end_forces = "local_end_forces"
+    global_end_forces = "global_end_forces"
+    section_forces = "section_forces"
+    internal_force_series = "internal_force_series"
+    local_displacements = "local_displacements"
+    node_displacements = "node_displacements"
+    reactions = "reactions"
 
 
 class ResultComponent(Enum):
-    fx = 'fx'
-    fy = 'fy'
-    fz = 'fz'
-    mx = 'mx'
-    my = 'my'
-    mz = 'mz'
-    bw = 'bw'
-    dx = 'dx'
-    dy = 'dy'
-    dz = 'dz'
-    rx = 'rx'
-    ry = 'ry'
-    rz = 'rz'
-    warp = 'warp'
+    fx = "fx"
+    fy = "fy"
+    fz = "fz"
+    mx = "mx"
+    my = "my"
+    mz = "mz"
+    bw = "bw"
+    dx = "dx"
+    dy = "dy"
+    dz = "dz"
+    rx = "rx"
+    ry = "ry"
+    rz = "rz"
+    warp = "warp"
 
 
 class ResultGroup(Enum):
-    loadcases = 'loadcases'
-    loadcombinations = 'loadcombinations'
+    loadcases = "loadcases"
+    loadcombinations = "loadcombinations"
 
 
 class ResultRequest(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     block: ResultBlock = Field(
         ...,
-        description='The block to return. `section_forces` and `internal_force_series` have a\nvarying number of stations per member and cannot be requested.',
+        description="The block to return. `section_forces` and `internal_force_series` have a\nvarying number of stations per member and cannot be requested.",
     )
     components: list[ResultComponent] | None = Field(
         [],
-        description='The components to return, in this order. Empty means all seven of the block.',
+        description="The components to return, in this order. Empty means all seven of the block.",
     )
     end: MemberEnd | None = None
     limit_state: LimitState | None = None
     load_combination_ids: list[conint(ge=0)] | None = Field(
         [],
-        description='Only these load combinations (combined with `limit_state` when both are set).',
+        description="Only these load combinations (combined with `limit_state` when both are set).",
     )
     members: list[EntitySelector] | None = Field(
         [],
-        description='For member blocks: the members to report. Several selectors are a union;\nempty means every member with results. Plate selectors are refused.',
+        description="For member blocks: the members to report. Several selectors are a union;\nempty means every member with results. Plate selectors are refused.",
         validate_default=True,
     )
     nodes: NodeSelector | None = None
@@ -1540,28 +1488,28 @@ class ResultSelection(BaseModel):
     group: ResultGroup
     ids: list[conint(ge=0)] = Field(
         ...,
-        description='Member ids (member blocks) or node ids (node blocks), ascending.',
+        description="Member ids (member blocks) or node ids (node blocks), ascending.",
     )
     request: conint(ge=0) = Field(
-        ..., description='Index of the request in `analysis.options.result_requests`.'
+        ..., description="Index of the request in `analysis.options.result_requests`."
     )
     result_sets: list[str] = Field(
         ...,
-        description='Names of the load cases or combinations, as keyed in the bundle.',
+        description="Names of the load cases or combinations, as keyed in the bundle.",
     )
     values: list[float]
 
 
 class ResultType1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Loadcase: conint(ge=0)
 
 
 class ResultType2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Loadcombination: conint(ge=0)
 
@@ -1578,72 +1526,70 @@ class ResultsSummary(BaseModel):
 
 
 class RigidStrategy(Enum):
-    LinearMpc = 'LinearMpc'
-    RigidMember = 'RigidMember'
+    LinearMpc = "LinearMpc"
+    RigidMember = "RigidMember"
 
 
 class RoundingBound(BaseModel):
     other_members: float
-    rigid_members: float = Field(
-        ..., description='Rigid members solved as stiff beams (`RigidMember`).'
-    )
+    rigid_members: float = Field(..., description="Rigid members solved as stiff beams (`RigidMember`).")
     short_members: float = Field(
-        ..., description='Members shorter than a fiftieth of the median member length.'
+        ..., description="Members shorter than a fiftieth of the median member length."
     )
-    springs: float = Field(..., description='Support springs.')
+    springs: float = Field(..., description="Support springs.")
     total: float = Field(
         ...,
-        description='All of them together, row by row: at most the sum of the four.',
+        description="All of them together, row by row: at most the sum of the four.",
     )
 
 
 class ScissorHinge(BaseModel):
     axes: ReleaseAxes | None = Field(
-        'Global',
-        description='The axes the releases name: `Global` (the default), or a `User` frame,\nas for a frame turned in plan whose beams run along neither X nor Z. Not\n`Local`: the members of a set need not share one frame. Release axes\nare fixed in space, so in a large-rotation (corotational) solve they do\nnot turn with the structure.',
+        "Global",
+        description="The axes the releases name: `Global` (the default), or a `User` frame,\nas for a frame turned in plan whose beams run along neither X nor Z. Not\n`Local`: the members of a set need not share one frame. Release axes\nare fixed in space, so in a large-rotation (corotational) solve they do\nnot turn with the structure.",
         validate_default=True,
     )
     id: conint(ge=0)
     rotational_release_x: float | None = Field(
         None,
-        description='Rotation about the first axis (global X by default). Omitted: held, as at any node. `0.0`: free.\nA positive value: a linear rotational spring between the set and the\nnode, in moment per radian.',
+        description="Rotation about the first axis (global X by default). Omitted: held, as at any node. `0.0`: free.\nA positive value: a linear rotational spring between the set and the\nnode, in moment per radian.",
     )
     rotational_release_y: float | None = Field(
         None,
-        description='Rotation about the second axis (global Y); as `rotational_release_x`.',
+        description="Rotation about the second axis (global Y); as `rotational_release_x`.",
     )
     rotational_release_z: float | None = Field(
         None,
-        description='Rotation about the third axis (global Z); as `rotational_release_x`.',
+        description="Rotation about the third axis (global Z); as `rotational_release_x`.",
     )
     translational_release_x: float | None = Field(
         None,
-        description='Translation along the first axis (global X by default). Omitted: held, as at any node. `0.0`: free.\nA positive value: a linear spring between the set and the node, in force\nper length.',
+        description="Translation along the first axis (global X by default). Omitted: held, as at any node. `0.0`: free.\nA positive value: a linear spring between the set and the node, in force\nper length.",
     )
     translational_release_y: float | None = Field(
         None,
-        description='Translation along the second axis (global Y); as `translational_release_x`.',
+        description="Translation along the second axis (global Y); as `translational_release_x`.",
     )
     translational_release_z: float | None = Field(
         None,
-        description='Translation along the third axis (global Z); as `translational_release_x`.',
+        description="Translation along the third axis (global Z); as `translational_release_x`.",
     )
 
 
 class SectionForce(BaseModel):
     forces: NodeForces = Field(
         ...,
-        description='Internal forces at this section, in the member local centroidal frame.',
+        description="Internal forces at this section, in the member local centroidal frame.",
     )
     x_frac: float = Field(
         ...,
-        description='Fractional position along the member from the start node, in `[0, 1]`.',
+        description="Fractional position along the member from the start node, in `[0, 1]`.",
     )
 
 
 class SectionProfile(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     k_des: PositiveFloat | None = Field(
         None,
@@ -1652,37 +1598,35 @@ class SectionProfile(BaseModel):
     kind: ProfileKind
     r: confloat(ge=0.0) | None = Field(
         None,
-        description='Root radius between flange and web of a rolled I; outside corner radius\nof a rectangular hollow (unknown, 1.5·t).',
+        description="Root radius between flange and web of a rolled I; outside corner radius\nof a rectangular hollow (unknown, 1.5·t).",
     )
-    t_f: PositiveFloat | None = Field(None, description='Flange thickness of an I.')
+    t_f: PositiveFloat | None = Field(None, description="Flange thickness of an I.")
     t_w: PositiveFloat | None = Field(
         None,
         description="Web thickness of an I; the wall thickness a hollow section is designed\nwith (AISC's t_des for an HSS).",
     )
-    welded: bool | None = Field(
-        False, description='Built up by welding plates, not rolled.'
-    )
+    welded: bool | None = Field(False, description="Built up by welding plates, not rolled.")
 
 
 class SectionProperty(Enum):
-    Area = 'Area'
-    Iy = 'Iy'
-    Iz = 'Iz'
-    J = 'J'
-    Iw = 'Iw'
-    WelY = 'WelY'
-    WelZ = 'WelZ'
-    WplY = 'WplY'
-    WplZ = 'WplZ'
-    H = 'H'
-    B = 'B'
-    Asy = 'Asy'
-    Asz = 'Asz'
+    Area = "Area"
+    Iy = "Iy"
+    Iz = "Iz"
+    J = "J"
+    Iw = "Iw"
+    WelY = "WelY"
+    WelZ = "WelZ"
+    WplY = "WplY"
+    WplZ = "WplZ"
+    H = "H"
+    B = "B"
+    Asy = "Asy"
+    Asz = "Asz"
 
 
 class SectionReinforcement(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     bars: list[ReinforcingBar] | None = Field([], validate_default=True)
     f_yk: PositiveFloat | None = Field(
@@ -1693,45 +1637,41 @@ class SectionReinforcement(BaseModel):
 
 
 class SeismicDirection(Enum):
-    X = 'X'
-    Y = 'Y'
-    Z = 'Z'
+    X = "X"
+    Y = "Y"
+    Z = "Z"
 
 
 class SeismicMassSource(BaseModel):
     load_case_id: conint(ge=0)
     psi: float = Field(
         ...,
-        description='Combination factor `ψE` (EN 1998-1 §3.2.4 / §4.2.4). Use 1.0 for permanent loads.',
+        description="Combination factor `ψE` (EN 1998-1 §3.2.4 / §4.2.4). Use 1.0 for permanent loads.",
     )
 
 
 class SeismicMethod(Enum):
-    MODAL_RESPONSE_SPECTRUM = 'MODAL_RESPONSE_SPECTRUM'
-    LATERAL_FORCE = 'LATERAL_FORCE'
-    BOTH = 'BOTH'
+    MODAL_RESPONSE_SPECTRUM = "MODAL_RESPONSE_SPECTRUM"
+    LATERAL_FORCE = "LATERAL_FORCE"
+    BOTH = "BOTH"
 
 
 class SeismicModeContribution(BaseModel):
-    base_shear: float = Field(
-        ..., description='Modal base shear `Γ²·Sd(T)` (force units).'
-    )
-    effective_mass: float = Field(..., description='Effective modal mass `Γ²` (kg).')
+    base_shear: float = Field(..., description="Modal base shear `Γ²·Sd(T)` (force units).")
+    effective_mass: float = Field(..., description="Effective modal mass `Γ²` (kg).")
     effective_mass_ratio: float = Field(
-        ..., description='Effective modal mass / total seismic mass in this direction.'
+        ..., description="Effective modal mass / total seismic mass in this direction."
     )
     mode: conint(ge=0)
     participation_factor: float = Field(
         ...,
-        description='Modal participation factor `Γ = φ̂ᵀ·M·r` for this direction (mass-normalized `φ̂`).',
+        description="Modal participation factor `Γ = φ̂ᵀ·M·r` for this direction (mass-normalized `φ̂`).",
     )
     period: float | None = Field(
         None,
-        description='Natural period `T = 2π/ω` (s), or `null` for a zero-frequency (rigid-body)\nmode — see [`crate::models::results::modalresult::ModeShape::period`].',
+        description="Natural period `T = 2π/ω` (s), or `null` for a zero-frequency (rigid-body)\nmode — see [`crate::models::results::modalresult::ModeShape::period`].",
     )
-    spectral_acceleration: float = Field(
-        ..., description='Design spectral acceleration `Sd(T)` (m/s²).'
-    )
+    spectral_acceleration: float = Field(..., description="Design spectral acceleration `Sd(T)` (m/s²).")
 
 
 class ShapeCommand(BaseModel):
@@ -1756,16 +1696,12 @@ class SolveFailure(BaseModel):
         None,
         description="`past_critical_load` when a second-order solve stopped because its load\npassed the model's critical load; absent for every other failure.",
     )
-    combination_id: conint(ge=0) = Field(
-        ..., description='Id of the load combination that failed to solve.'
-    )
+    combination_id: conint(ge=0) = Field(..., description="Id of the load combination that failed to solve.")
     error: str = Field(
         ...,
-        description='Human-readable solver error (non-convergence, singular system, …).',
+        description="Human-readable solver error (non-convergence, singular system, …).",
     )
-    name: str = Field(
-        ..., description='Name of the load combination that failed to solve.'
-    )
+    name: str = Field(..., description="Name of the load combination that failed to solve.")
     past_critical: PastCriticalStop | None = None
 
 
@@ -1780,20 +1716,20 @@ class SolverDiagnostics(BaseModel):
     )
     curve_secant_iterations: conint(ge=0) | None = Field(
         None,
-        description='Present on a first-order (`"Linear"`) result of a model with stiffness\ncurves: on supports, or on member hinges (stiffness curves and\nmoment–rotation diagrams). This set was solved at its own load, not the\nfactored sum of its load cases: each curve was iterated to its secant\nunder this set\'s load, so the results of a combination are not the\nsum of its load cases\' results. The number is the secant passes that\ntook, counting every load step and a one-step attempt that was given\nup. Absent for every other result.',
+        description="Present on a first-order (`\"Linear\"`) result of a model with stiffness\ncurves: on supports, or on member hinges (stiffness curves and\nmoment–rotation diagrams). This set was solved at its own load, not the\nfactored sum of its load cases: each curve was iterated to its secant\nunder this set's load, so the results of a combination are not the\nsum of its load cases' results. The number is the secant passes that\ntook, counting every load step and a one-step attempt that was given\nup. Absent for every other result.",
     )
     iterations: conint(ge=0) | None = Field(
         None,
-        description='Total nonlinear (Newton-Raphson / corotational) iterations actually\nexecuted, summed across load steps and active-set/correction outer\nloops. `None` for purely linear (first-order) solves.',
+        description="Total nonlinear (Newton-Raphson / corotational) iterations actually\nexecuted, summed across load steps and active-set/correction outer\nloops. `None` for purely linear (first-order) solves.",
     )
     residual_norm: float | None = Field(
         None,
-        description='Final relative residual norm (nonlinear solves): `‖f_int − f_ext‖ / ‖f_ext‖`\nat the accepted state, measured in a unit-consistent norm in which\nmoment rows are divided by the median member length and bimoment rows by\nits square, so the number means the same for a model entered in\nmillimetres as in metres. `None` for linear solves where no residual is\niterated.',
+        description="Final relative residual norm (nonlinear solves): `‖f_int − f_ext‖ / ‖f_ext‖`\nat the accepted state, measured in a unit-consistent norm in which\nmoment rows are divided by the median member length and bimoment rows by\nits square, so the number means the same for a model entered in\nmillimetres as in metres. `None` for linear solves where no residual is\niterated.",
     )
     rounding_bound: RoundingBound | None = None
     solve_time_ms: float | None = Field(
         None,
-        description='Wall-clock solve time for this result, in milliseconds. `None` when the\ntime is not individually attributable (e.g. a batch first-order solve\nthat shares one factorization across many load cases).',
+        description="Wall-clock solve time for this result, in milliseconds. `None` when the\ntime is not individually attributable (e.g. a batch first-order solve\nthat shares one factorization across many load cases).",
     )
     support_secant_gap: float | None = Field(
         None,
@@ -1811,52 +1747,52 @@ class SolverMessage(BaseModel):
 
 
 class SpectrumType(Enum):
-    TYPE1 = 'TYPE1'
-    TYPE2 = 'TYPE2'
+    TYPE1 = "TYPE1"
+    TYPE2 = "TYPE2"
 
 
 class SupportConditionType(Enum):
-    Fixed = 'Fixed'
-    Free = 'Free'
-    Spring = 'Spring'
-    PositiveOnly = 'PositiveOnly'
-    NegativeOnly = 'NegativeOnly'
+    Fixed = "Fixed"
+    Free = "Free"
+    Spring = "Spring"
+    PositiveOnly = "PositiveOnly"
+    NegativeOnly = "NegativeOnly"
 
 
 class SupportDofLabel(Enum):
-    X = 'X'
-    Y = 'Y'
-    Z = 'Z'
-    RX = 'RX'
-    RY = 'RY'
-    RZ = 'RZ'
-    WARPING = 'WARPING'
+    X = "X"
+    Y = "Y"
+    Z = "Z"
+    RX = "RX"
+    RY = "RY"
+    RZ = "RZ"
+    WARPING = "WARPING"
 
 
 class SupportForceComponent(Enum):
-    Fx = 'Fx'
-    Fy = 'Fy'
-    Fz = 'Fz'
-    Mx = 'Mx'
-    My = 'My'
-    Mz = 'Mz'
+    Fx = "Fx"
+    Fy = "Fy"
+    Fz = "Fz"
+    Mx = "Mx"
+    My = "My"
+    Mz = "Mz"
 
 
 class SupportStiffnessCurve(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     depends_on: SupportForceComponent = Field(
-        ..., description='Which global reaction component the stiffness depends on.'
+        ..., description="Which global reaction component the stiffness depends on."
     )
     points: list[Point] = Field(
         ...,
-        description='Sorted `[force_value, stiffness]` pairs (≥ 2 points, positive stiffness).',
+        description="Sorted `[force_value, stiffness]` pairs (≥ 2 points, positive stiffness).",
         min_length=2,
     )
     signed: bool | None = Field(
         None,
-        description='When `true`, the curve is driven by the SIGNED reaction, so tension and\ncompression can have different stiffness (points may span negative\nforce). When `false` (default), the curve is driven by `|force|`\n(symmetric — the legacy behaviour).',
+        description="When `true`, the curve is driven by the SIGNED reaction, so tension and\ncompression can have different stiffness (points may span negative\nforce). When `false` (default), the curve is driven by `|force|`\n(symmetric — the legacy behaviour).",
     )
 
 
@@ -1867,136 +1803,124 @@ class SurfaceLoadVertex(BaseModel):
 
 
 class Kind2(Enum):
-    Member = 'Member'
+    Member = "Member"
 
 
 class TemperatureTarget1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind2
     member_id: conint(ge=0)
 
 
 class Kind3(Enum):
-    MemberSet = 'MemberSet'
+    MemberSet = "MemberSet"
 
 
 class TemperatureTarget2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind3
     member_set_id: conint(ge=0)
 
 
 class Kind4(Enum):
-    Surface = 'Surface'
+    Surface = "Surface"
 
 
 class TemperatureTarget3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind4
     surface_id: conint(ge=0)
 
 
 class Kind5(Enum):
-    Element = 'Element'
+    Element = "Element"
 
 
 class TemperatureTarget4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind5
     plate_element_id: conint(ge=0)
 
 
 class Kind6(Enum):
-    Model = 'Model'
+    Model = "Model"
 
 
 class TemperatureTarget5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     kind: Kind6
 
 
 class TemperatureTarget(
     RootModel[
-        TemperatureTarget1
-        | TemperatureTarget2
-        | TemperatureTarget3
-        | TemperatureTarget4
-        | TemperatureTarget5
+        TemperatureTarget1 | TemperatureTarget2 | TemperatureTarget3 | TemperatureTarget4 | TemperatureTarget5
     ]
 ):
     root: (
-        TemperatureTarget1
-        | TemperatureTarget2
-        | TemperatureTarget3
-        | TemperatureTarget4
-        | TemperatureTarget5
+        TemperatureTarget1 | TemperatureTarget2 | TemperatureTarget3 | TemperatureTarget4 | TemperatureTarget5
     ) = Field(
         ...,
-        description='What a [`TemperatureLoad`] heats. `Model` is every member and plate; a rigid\nmember has no material to expand and is passed over.',
+        description="What a [`TemperatureLoad`] heats. `Model` is every member and plate; a rigid\nmember has no material to expand and is passed over.",
     )
 
 
 class TemperatureUnit(Enum):
-    celsius = 'celsius'
-    kelvin = 'kelvin'
-    fahrenheit = 'fahrenheit'
+    celsius = "celsius"
+    kelvin = "kelvin"
+    fahrenheit = "fahrenheit"
 
 
 class TimberProduct(Enum):
-    SolidSoftwood = 'SolidSoftwood'
-    SolidHardwood = 'SolidHardwood'
-    Glulam = 'Glulam'
+    SolidSoftwood = "SolidSoftwood"
+    SolidHardwood = "SolidHardwood"
+    Glulam = "Glulam"
 
 
 class TimberProperties(BaseModel):
     e_0_05: PositiveFloat | None = Field(
-        None, description='5 % modulus of elasticity parallel to the grain E_0,05.'
+        None, description="5 % modulus of elasticity parallel to the grain E_0,05."
     )
     f_c_0_k: PositiveFloat | None = Field(
-        None, description='Compression strength parallel to the grain f_c,0,k.'
+        None, description="Compression strength parallel to the grain f_c,0,k."
     )
-    f_m_k: PositiveFloat | None = Field(None, description='Bending strength f_m,k.')
-    f_t_0_k: PositiveFloat | None = Field(
-        None, description='Tension strength parallel to the grain f_t,0,k.'
-    )
-    f_v_k: PositiveFloat | None = Field(None, description='Shear strength f_v,k.')
+    f_m_k: PositiveFloat | None = Field(None, description="Bending strength f_m,k.")
+    f_t_0_k: PositiveFloat | None = Field(None, description="Tension strength parallel to the grain f_t,0,k.")
+    f_v_k: PositiveFloat | None = Field(None, description="Shear strength f_v,k.")
     g_0_05: PositiveFloat | None = Field(
         None,
-        description='5 % shear modulus G_0,05. Omitted: G_mean · E_0,05 / E_0,mean.',
+        description="5 % shear modulus G_0,05. Omitted: G_mean · E_0,05 / E_0,mean.",
     )
     product: TimberProduct | None = None
     rho_k: PositiveFloat | None = Field(
         None,
-        description='Characteristic density ρ_k (k_h applies to solid timber up to 700 kg/m³).',
+        description="Characteristic density ρ_k (k_h applies to solid timber up to 700 kg/m³).",
     )
     strength_class: str | None = None
 
 
 class TimeHistoryDamping(BaseModel):
-    alpha: float = Field(..., description='1/s.')
-    beta: float = Field(..., description='s.')
+    alpha: float = Field(..., description="1/s.")
+    beta: float = Field(..., description="s.")
     periods: list[float] = Field(
         ...,
-        description='The periods (s) at which it gives the damping ratio asked for.',
+        description="The periods (s) at which it gives the damping ratio asked for.",
         max_length=2,
         min_length=2,
     )
 
 
 class TimeHistoryNode(BaseModel):
-    accelerations: list[list[float]] = Field(
-        ..., description="Acceleration (m/s²), the ground's included."
-    )
+    accelerations: list[list[float]] = Field(..., description="Acceleration (m/s²), the ground's included.")
     displacements: list[list[float]] = Field(
         ...,
         description="Displacement relative to the ground, the `static_load`'s part included.",
@@ -2019,55 +1943,47 @@ class TimeHistoryRunDirection(BaseModel):
         ...,
         description="Base shear over time without the `static_load`'s part, as the force of the\nstructure on the ground: it starts negative where the ground first accelerates\nforwards.",
     )
-    direction: SeismicDirection = Field(
-        ..., description='The axis the ground shakes along.'
-    )
-    ground_accelerations: list[float] = Field(
-        ..., description='Ground acceleration (m/s²) over time.'
-    )
-    peak_ground_acceleration: float = Field(
-        ..., description='Peak ground acceleration (m/s²).'
-    )
-    seed: conint(ge=0) | None = Field(
-        None, description='Seed of an artificial accelerogram.'
-    )
+    direction: SeismicDirection = Field(..., description="The axis the ground shakes along.")
+    ground_accelerations: list[float] = Field(..., description="Ground acceleration (m/s²) over time.")
+    peak_ground_acceleration: float = Field(..., description="Peak ground acceleration (m/s²).")
+    seed: conint(ge=0) | None = Field(None, description="Seed of an artificial accelerogram.")
     spectrum_ratio: list[float] | None = Field(
         None,
         description="The least and the greatest of an artificial accelerogram's 5 % damped\nspectrum over the one it follows, for the periods it is made for.",
         max_length=2,
         min_length=2,
     )
-    time: float = Field(..., description='When it occurs (s).')
+    time: float = Field(..., description="When it occurs (s).")
 
 
 class UnitSystem(Enum):
-    metric = 'metric'
-    imperial = 'imperial'
+    metric = "metric"
+    imperial = "imperial"
 
 
 class UnityStatus(Enum):
-    Green = 'Green'
-    Yellow = 'Yellow'
-    Orange = 'Orange'
-    Red = 'Red'
-    Indeterminate = 'Indeterminate'
-    NotChecked = 'NotChecked'
+    Green = "Green"
+    Yellow = "Yellow"
+    Orange = "Orange"
+    Red = "Red"
+    Indeterminate = "Indeterminate"
+    NotChecked = "NotChecked"
 
 
 class VarSource2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Expression: str = Field(
         ...,
-        description='An expression string (may reference earlier variable names + functions).',
+        description="An expression string (may reference earlier variable names + functions).",
     )
 
 
 class Vector3(RootModel[tuple[float, float, float]]):
     root: tuple[float, float, float] = Field(
         ...,
-        description='A 3-component vector `[x, y, z]`.\n\nShared schema referenced (via `#[schema(value_type = Vector3)]`) by every\ndirection/axis field so the OpenAPI defines one reusable component instead of\nrepeating the inline array. The Rust model keeps plain `(f64, f64, f64)`\ntuples and the JSON shape is unchanged.',
+        description="A 3-component vector `[x, y, z]`.\n\nShared schema referenced (via `#[schema(value_type = Vector3)]`) by every\ndirection/axis field so the OpenAPI defines one reusable component instead of\nrepeating the inline array. The Rust model keeps plain `(f64, f64, f64)`\ntuples and the JSON shape is unchanged.",
     )
 
 
@@ -2096,7 +2012,7 @@ class WorkPlane(BaseModel):
 class Workspace(BaseModel):
     entity_groups: list[EntityGroup] | None = Field(
         [],
-        description='Generic, calculation-agnostic entity groups for UI/visualization.',
+        description="Generic, calculation-agnostic entity groups for UI/visualization.",
         validate_default=True,
     )
     work_axes: list[WorkAxis] | None = Field([], validate_default=True)
@@ -2105,7 +2021,7 @@ class Workspace(BaseModel):
 
 class Aci318ConcreteSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     axis_distance: PositiveFloat | None = Field(
         None,
@@ -2113,23 +2029,23 @@ class Aci318ConcreteSpec(BaseModel):
     )
     beta_dns: confloat(ge=0.0, le=1.0) | None = Field(
         None,
-        description='β_dns of (6.6.4.4.4): the share of the factored axial force that is\nsustained. Omitted: 0.6.',
+        description="β_dns of (6.6.4.4.4): the share of the factored axial force that is\nsustained. Omitted: 0.6.",
     )
     braced: bool | None = Field(
         False,
-        description='Whether the frame is braced against sidesway (§6.2.5, §6.6.4.3): a\nmember in compression in a first-order solve then gets the nonsway\nmagnifier δ. Unbraced and with k·l_u/r over 22, a first-order solve\ngives it no verdict, since the sway magnifier needs the storey: a\nsecond-order solve holds the sway itself.',
+        description="Whether the frame is braced against sidesway (§6.2.5, §6.6.4.3): a\nmember in compression in a first-order solve then gets the nonsway\nmagnifier δ. Unbraced and with k·l_u/r over 22, a first-order solve\ngives it no verdict, since the sway magnifier needs the storey: a\nsecond-order solve holds the sway itself.",
     )
     deflection_limit: PositiveFloat | None = Field(
         240.0,
-        description='Span divisor n of the limit ℓ/n on the deflection that occurs after\nnonstructural elements are attached (Table 24.2.2): λ_Δ times the\nimmediate deflection under the sustained loads, and the immediate\ndeflection under the live loads. 240 where those elements are not\nlikely to be damaged by large deflections, 480 where they are.',
+        description="Span divisor n of the limit ℓ/n on the deflection that occurs after\nnonstructural elements are attached (Table 24.2.2): λ_Δ times the\nimmediate deflection under the sustained loads, and the immediate\ndeflection under the live loads. 240 where those elements are not\nlikely to be damaged by large deflections, 480 where they are.",
     )
     include_slenderness: bool | None = Field(
         True,
-        description='Magnify the moments of a slender column (§6.6.4): along its buckling\nlength in a first-order solve, between its own two nodes in a\nsecond-order one (§6.7.1.2). δ, the least moment M_2,min and their\nterms stand in rows of the trace.',
+        description="Magnify the moments of a slender column (§6.6.4): along its buckling\nlength in a first-order solve, between its own two nodes in a\nsecond-order one (§6.7.1.2). δ, the least moment M_2,min and their\nterms stand in rows of the trace.",
     )
     live_deflection_limit: PositiveFloat | None = Field(
         360.0,
-        description='Span divisor of the limit on the immediate deflection under the live\nloads (Table 24.2.2): 360 for floors, 180 for flat roofs.',
+        description="Span divisor of the limit on the immediate deflection under the live\nloads (Table 24.2.2): 360 for floors, 180 for flat roofs.",
     )
     member_role: MemberRole | None = None
     punching_support_width: PositiveFloat | None = Field(
@@ -2138,29 +2054,29 @@ class Aci318ConcreteSpec(BaseModel):
     )
     sustained_months: confloat(ge=0.0) | None = Field(
         None,
-        description='How long the sustained loads act, in months, for ξ of Table 24.2.4.1.3.\nOmitted: five years or more (ξ = 2.0).',
+        description="How long the sustained loads act, in months, for ξ of Table 24.2.4.1.3.\nOmitted: five years or more (ξ = 2.0).",
     )
     transverse: AciTransverse | None = None
 
 
 class Aisc360SteelSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     braced_frame: bool | None = Field(
         False,
-        description='Whether the frame is braced against sway, so that in a first-order\nsolve B1 alone gives the second-order moments of a member in compression.',
+        description="Whether the frame is braced against sway, so that in a first-order\nsolve B1 alone gives the second-order moments of a member in compression.",
     )
     cb: PositiveFloat | None = Field(
         None,
-        description='C_b. Omitted: (F1-1) over the unbraced length, 1.0 for a cantilever\nwhose free end is not braced.',
+        description="C_b. Omitted: (F1-1) over the unbraced length, 1.0 for a cantilever\nwhose free end is not braced.",
     )
     design_method: AiscDesignMethod | None = None
     include_buckling: bool | None = True
     include_ltb: bool | None = True
     net_area_factor: confloat(le=1.0, gt=0.0) | None = Field(
         None,
-        description='A_e/A_g, the effective net area of the connections over the gross\narea (D3). Omitted: tension rupture (D2(b)) is not checked.',
+        description="A_e/A_g, the effective net area of the connections over the gross\narea (D3). Omitted: tension rupture (D2(b)) is not checked.",
     )
     stability_method: AiscStabilityMethod | None = None
 
@@ -2173,15 +2089,15 @@ class AnalysisOptions(BaseModel):
     )
     direct_analysis: bool | None = Field(
         False,
-        description='The stiffness reduction of AISC 360 §C2.3 for the Direct Analysis\nMethod: the load cases and combinations are solved with E and G of\nevery steel material times 0.8 (τ_b = 1, which §C2.3(c) allows with an\nadded notional load of 0.001·Y_i: an imperfection of 1/333 in place of\n1/500). Every result set of the run is that of the reduced stiffness,\ndeflections too, and says so; the modal, buckling, seismic and\ntime-history analyses keep the full stiffness.',
+        description="The stiffness reduction of AISC 360 §C2.3 for the Direct Analysis\nMethod: the load cases and combinations are solved with E and G of\nevery steel material times 0.8 (τ_b = 1, which §C2.3(c) allows with an\nadded notional load of 0.001·Y_i: an imperfection of 1/333 in place of\n1/500). Every result set of the run is that of the reduced stiffness,\ndeflections too, and says so; the modal, buckling, seismic and\ntime-history analyses keep the full stiffness.",
     )
     enable_self_weight: bool | None = Field(
         False,
-        description='When true, the engine generates self-weight (dead load) for every member\nfrom its material density and cross-sectional area, and for every plate\nfrom its density and thickness, collected into a self-weight load case\n(see `self_weight_load_case_id`).  Cable members\ncarry their weight intrinsically in the catenary formulation and are\ntherefore excluded from the generated self-weight load.\nA load combination carries self-weight only if it includes that load\ncase. When the model has combinations and none of them does, every\ncombination carries the warning `self_weight_not_in_combinations`.',
+        description="When true, the engine generates self-weight (dead load) for every member\nfrom its material density and cross-sectional area, and for every plate\nfrom its density and thickness, collected into a self-weight load case\n(see `self_weight_load_case_id`).  Cable members\ncarry their weight intrinsically in the catenary formulation and are\ntherefore excluded from the generated self-weight load.\nA load combination carries self-weight only if it includes that load\ncase. When the model has combinations and none of them does, every\ncombination carries the warning `self_weight_not_in_combinations`.",
     )
     gravity_direction: Vector3 | None = Field(
         [0.0, -1.0, 0.0],
-        description='Global gravity direction as a vector (normalized to a unit vector at use).\nDefault `(0, -1, 0)` — gravity acting in the negative Y direction. A\nseismic or time-history analysis reads the mass of its `mass_sources`\nalong it; a seismic one takes the two axes square to it where\n`directions` is left out, and in the lateral-force method the storey\nheights against it. That holds also where self-weight is off: a model\ndrawn with Z up gives `(0, 0, -1)`.',
+        description="Global gravity direction as a vector (normalized to a unit vector at use).\nDefault `(0, -1, 0)` — gravity acting in the negative Y direction. A\nseismic or time-history analysis reads the mass of its `mass_sources`\nalong it; a seismic one takes the two axes square to it where\n`directions` is left out, and in the lateral-force method the storey\nheights against it. That holds also where self-weight is off: a model\ndrawn with Z up gives `(0, 0, -1)`.",
         validate_default=True,
     )
     gravity_factor: float | None = Field(
@@ -2194,19 +2110,19 @@ class AnalysisOptions(BaseModel):
     )
     include_report_html: bool | None = Field(
         False,
-        description='When true, the solver embeds the single consolidated unity-check HTML\nreport in `results.report_html`. Default false (keeps results JSON lean;\nthe CLI `--report` flag writes the report to a file instead).',
+        description="When true, the solver embeds the single consolidated unity-check HTML\nreport in `results.report_html`. Default false (keeps results JSON lean;\nthe CLI `--report` flag writes the report to a file instead).",
     )
     include_shear_center_coupling: bool | None = Field(
         True,
-        description='When false, suppresses shear-center eccentricity coupling (T^T·K·T\ntransformation) by clearing y_s/z_s for all sections.  Some commercial\nsolvers do not apply this coupling; disabling it improves agreement.',
+        description="When false, suppresses shear-center eccentricity coupling (T^T·K·T\ntransformation) by clearing y_s/z_s for all sections.  Some commercial\nsolvers do not apply this coupling; disabling it improves agreement.",
     )
     include_shear_deformation: bool | None = Field(
         True,
-        description='When false, forces shear deformation factor φ=0 (Euler-Bernoulli) for all elements.',
+        description="When false, forces shear deformation factor φ=0 (Euler-Bernoulli) for all elements.",
     )
     include_warping: bool | None = Field(
         True,
-        description='When false, ignores warping constant Iw and uses pure GJ/L torsion for all elements.',
+        description="When false, ignores warping constant Iw and uses pure GJ/L torsion for all elements.",
     )
     max_iterations: conint(ge=0) | None = None
     max_step_halvings: conint(ge=0, le=20) | None = Field(
@@ -2217,11 +2133,11 @@ class AnalysisOptions(BaseModel):
     order: AnalysisOrder
     pdelta_formulation: PdeltaFormulation | None = Field(
         None,
-        description='Controls the geometric stiffness matrix formulation for P-Delta analysis.\n`Consistent` (default) uses full Przemieniecki K_g; `Simplified` uses\nP/L-only diagonal terms matching commercial solvers.\nOnly affects second-order (nonlinear) analysis: linear buckling always\nuses the consistent K_g.',
+        description="Controls the geometric stiffness matrix formulation for P-Delta analysis.\n`Consistent` (default) uses full Przemieniecki K_g; `Simplified` uses\nP/L-only diagonal terms matching commercial solvers.\nOnly affects second-order (nonlinear) analysis: linear buckling always\nuses the consistent K_g.",
     )
     pdelta_mode: PdeltaMode | None = Field(
         None,
-        description='High-level P-Delta strategy.  `Full` (default) amplifies all directions.\n`InPlaneOnly` auto-detects the out-of-plane axis by counting unique node\ncoordinate layers per axis and suppresses the thin one, matching\ncommercial solver behavior.\nOverrides `pdelta_suppress_axes` when set to `InPlaneOnly`.\nOnly affects second-order (nonlinear) analysis.',
+        description="High-level P-Delta strategy.  `Full` (default) amplifies all directions.\n`InPlaneOnly` auto-detects the out-of-plane axis by counting unique node\ncoordinate layers per axis and suppresses the thin one, matching\ncommercial solver behavior.\nOverrides `pdelta_suppress_axes` when set to `InPlaneOnly`.\nOnly affects second-order (nonlinear) analysis.",
     )
     pdelta_suppress_axes: list[str] | None = Field(
         None,
@@ -2233,11 +2149,11 @@ class AnalysisOptions(BaseModel):
     )
     result_filter: list[ResultBlock] | None = Field(
         None,
-        description='Whitelist of result blocks to emit. `None`/absent (default) = full output\n(backward compatible). When present, only the listed blocks are emitted:\nscalar force/displacement blocks are omitted from member results; list/map\nblocks (`section_forces`, `internal_force_series`, `displacement_nodes`,\n`reaction_nodes`) are emitted empty. Applies to load cases and load\ncombinations alike. Unity checks, `summary`, `solver_diagnostics`,\n`errors_and_warnings`, plate/modal/buckling/seismic/time-history results and\n`report_html` are never filtered, and unity checks always evaluate on the\nfull results (the filter is applied after them, just before\nserialization). `member_displacements` stays governed solely by\n`include_member_deflected_shape`. An empty list is a maximal strip.',
+        description="Whitelist of result blocks to emit. `None`/absent (default) = full output\n(backward compatible). When present, only the listed blocks are emitted:\nscalar force/displacement blocks are omitted from member results; list/map\nblocks (`section_forces`, `internal_force_series`, `displacement_nodes`,\n`reaction_nodes`) are emitted empty. Applies to load cases and load\ncombinations alike. Unity checks, `summary`, `solver_diagnostics`,\n`errors_and_warnings`, plate/modal/buckling/seismic/time-history results and\n`report_html` are never filtered, and unity checks always evaluate on the\nfull results (the filter is applied after them, just before\nserialization). `member_displacements` stays governed solely by\n`include_member_deflected_shape`. An empty list is a maximal strip.",
     )
     result_requests: list[ResultRequest] | None = Field(
         None,
-        description='Return only the selected results, as dense arrays in `results.selections`.\nEach request names a block and narrows it to members or nodes, load\ncombinations (by `limit_state`, matched as unity checks match it, or by\nid), components and member end; see [`ResultRequest`]. The per-load-case\nand per-combination `member_results`, `displacement_nodes` and\n`reaction_nodes` then come back empty. Unity checks, summaries,\ndiagnostics, `solve_failures` and plate/modal/buckling/seismic/time-history\nresults are untouched, and unity checks evaluate on the full results first.\nCannot be combined with `result_filter`.',
+        description="Return only the selected results, as dense arrays in `results.selections`.\nEach request names a block and narrows it to members or nodes, load\ncombinations (by `limit_state`, matched as unity checks match it, or by\nid), components and member end; see [`ResultRequest`]. The per-load-case\nand per-combination `member_results`, `displacement_nodes` and\n`reaction_nodes` then come back empty. Unity checks, summaries,\ndiagnostics, `solve_failures` and plate/modal/buckling/seismic/time-history\nresults are untouched, and unity checks evaluate on the full results first.\nCannot be combined with `result_filter`.",
     )
     rigid_stiffness_ratio: confloat(ge=1.0) | None = Field(
         None,
@@ -2251,14 +2167,14 @@ class AnalysisOptions(BaseModel):
     solve_loadcases: bool
     tolerance: float = Field(
         ...,
-        description='Convergence tolerance for the second-order Newton residual.\n\n**Floored at 1e-6.** A smaller value is accepted and then raised to that\nfloor, because below it the residual is dominated by rounding in the\nassembly rather than by the equilibrium error, so iterating further buys\nprecision that is not there. Asking for 1e-10 therefore gets you 1e-6, and\nthat is deliberate — the number is named `SECOND_ORDER_RESIDUAL_FLOOR` in\n`models::fers::fers`.\n\nIgnored entirely by a first-order (`Linear`) analysis, which factorises\nonce and does not iterate.',
+        description="Convergence tolerance for the second-order Newton residual.\n\n**Floored at 1e-6.** A smaller value is accepted and then raised to that\nfloor, because below it the residual is dominated by rounding in the\nassembly rather than by the equilibrium error, so iterating further buys\nprecision that is not there. Asking for 1e-10 therefore gets you 1e-6, and\nthat is deliberate — the number is named `SECOND_ORDER_RESIDUAL_FLOOR` in\n`models::fers::fers`.\n\nIgnored entirely by a first-order (`Linear`) analysis, which factorises\nonce and does not iterate.",
     )
 
 
 class BucklingAnalysisSettings(BaseModel):
     all_combinations: bool | None = Field(
         None,
-        description='Run one buckling analysis per load combination in the model. Takes\nprecedence over `reference` and `references`.',
+        description="Run one buckling analysis per load combination in the model. Takes\nprecedence over `reference` and `references`.",
     )
     elements_per_member: conint(ge=1, le=16) | None = Field(
         None,
@@ -2270,15 +2186,15 @@ class BucklingAnalysisSettings(BaseModel):
     )
     max_iterations: conint(ge=0) | None = Field(
         None,
-        description='Maximum subspace-iteration sweeps. Defaults to 100 when omitted.',
+        description="Maximum subspace-iteration sweeps. Defaults to 100 when omitted.",
     )
     member_effective_lengths: bool | None = Field(
         None,
-        description='Compute per-member critical-load-method effective lengths\n(`results.buckling.member_effective_lengths`). Off by default — the\noutput adds two entries per member.',
+        description="Compute per-member critical-load-method effective lengths\n(`results.buckling.member_effective_lengths`). Off by default — the\noutput adds two entries per member.",
     )
     num_modes: conint(ge=1) = Field(
         ...,
-        description='Number of buckling modes (lowest positive critical factors) to extract.',
+        description="Number of buckling modes (lowest positive critical factors) to extract.",
     )
     participation_threshold: float | None = Field(
         None,
@@ -2287,51 +2203,49 @@ class BucklingAnalysisSettings(BaseModel):
     reference: EigenLoadRef | None = None
     references: list[EigenLoadRef] | None = Field(
         None,
-        description='Explicit list of reference loads to analyse, each as an independent\nbuckling run. Takes precedence over `reference`.',
+        description="Explicit list of reference loads to analyse, each as an independent\nbuckling run. Takes precedence over `reference`.",
     )
     tolerance: float | None = Field(
         None,
-        description='Eigen convergence tolerance (relative change in the tracked eigenvalues\nbetween subspace sweeps). Defaults to 1e-6 when omitted.',
+        description="Eigen convergence tolerance (relative change in the tracked eigenvalues\nbetween subspace sweeps). Defaults to 1e-6 when omitted.",
     )
 
 
 class BucklingModeClassification(BaseModel):
     harmonic: conint(ge=0) | None = Field(
         None,
-        description='Harmonic number along the height for sway/torsional characters:\n1 + the number of sign changes of the level-mean sway (or level-twist)\nprofile over the vertical axis. `null` for local/mixed labels.',
+        description="Harmonic number along the height for sway/torsional characters:\n1 + the number of sign changes of the level-mean sway (or level-twist)\nprofile over the vertical axis. `null` for local/mixed labels.",
     )
-    label: BucklingModeLabel = Field(
-        ..., description='Suggested mode character (see label rules above).'
-    )
+    label: BucklingModeLabel = Field(..., description="Suggested mode character (see label rules above).")
     participating_node_fraction: float = Field(
         ...,
-        description='Effective fraction of nodes participating in the mode: the inverse\nparticipation ratio `(Σe)²/Σe²` of nodal translational energies,\ndivided by the node count. Small values mean the motion localizes in\nfew nodes regardless of model size.',
+        description="Effective fraction of nodes participating in the mode: the inverse\nparticipation ratio `(Σe)²/Σe²` of nodal translational energies,\ndivided by the node count. Small values mean the motion localizes in\nfew nodes regardless of model size.",
     )
     top_node_energy_fraction: float = Field(
         ...,
-        description='Translational-energy share of the top 1 % of nodes (at least one\nnode). A single-element local mode on a large model approaches 1; a\nglobal mode stays near the ~1–2 % a uniform shape would give.',
+        description="Translational-energy share of the top 1 % of nodes (at least one\nnode). A single-element local mode on a large model approaches 1; a\nglobal mode stays near the ~1–2 % a uniform shape would give.",
     )
     translation_fractions: list[float] = Field(
         ...,
-        description='Fractions of the translational mode energy (`Σ d²`) per global axis\n`[X, Y, Z]`; the three sum to 1 for any mode with translational motion.',
+        description="Fractions of the translational mode energy (`Σ d²`) per global axis\n`[X, Y, Z]`; the three sum to 1 for any mode with translational motion.",
     )
     twist_fraction: float = Field(
         ...,
-        description='Fraction of the horizontal translational energy explained by the\nbest-fit rigid plan rotation about the vertical axis (1 = pure twist,\n0 = pure translation).',
+        description="Fraction of the horizontal translational energy explained by the\nbest-fit rigid plan rotation about the vertical axis (1 = pure twist,\n0 = pure translation).",
     )
 
 
 class CalcStep(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     capacity: float | None = Field(
         None,
-        description='The resistance `demand` was compared against, in display units and in\n`unit`. Present exactly when `demand` is.',
+        description="The resistance `demand` was compared against, in display units and in\n`unit`. Present exactly when `demand` is.",
     )
     demand: float | None = Field(
         None,
-        description='The action effect behind `value`, in display units, when this step\ncompares a single physical quantity against a single resistance — an\naxial force against `N_b,Rd`, a moment against `M_c,Rd`. Absent on\ndimensionless rows (the §6.2.1 and §6.3.3 interaction sums), where no\none demand and no one capacity exist to report.\n\n`value` stays the utilization ratio on every row, so a consumer that\nonly reads `value` is unaffected by these being present.',
+        description="The action effect behind `value`, in display units, when this step\ncompares a single physical quantity against a single resistance — an\naxial force against `N_b,Rd`, a moment against `M_c,Rd`. Absent on\ndimensionless rows (the §6.2.1 and §6.3.3 interaction sums), where no\none demand and no one capacity exist to report.\n\n`value` stays the utilization ratio on every row, so a consumer that\nonly reads `value` is unaffected by these being present.",
     )
     formula: str
     label: str
@@ -2339,7 +2253,7 @@ class CalcStep(BaseModel):
     substituted: str
     unit: str = Field(
         ...,
-        description='The unit of `demand` and `capacity` on a row that carries them — not of\n`value`, which is then a ratio. On any other row, the unit of `value`;\nempty when that is dimensionless.',
+        description="The unit of `demand` and `capacity` on a row that carries them — not of\n`value`, which is then a ratio. On any other row, the unit of `value`;\nempty when that is dimensionless.",
     )
     value: float = Field(
         ...,
@@ -2349,14 +2263,14 @@ class CalcStep(BaseModel):
 
 class CheckSpec5(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Aisc360Steel: Aisc360SteelSpec
 
 
 class CheckSpec6(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Aci318Concrete: Aci318ConcreteSpec
 
@@ -2379,68 +2293,64 @@ class DistributedLoad(BaseModel):
 
 class Ec2ConcreteSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     age_at_loading: PositiveFloat | None = Field(
-        28.0, description='Age of the concrete at loading t_0 in days.'
+        28.0, description="Age of the concrete at loading t_0 in days."
     )
-    alpha_cc: PositiveFloat | None = Field(
-        1.0, description='α_cc on the compressive strength (§3.1.6(1)).'
-    )
-    alpha_ct: PositiveFloat | None = Field(
-        1.0, description='α_ct on the tensile strength (§3.1.6(2)).'
-    )
+    alpha_cc: PositiveFloat | None = Field(1.0, description="α_cc on the compressive strength (§3.1.6(1)).")
+    alpha_ct: PositiveFloat | None = Field(1.0, description="α_ct on the tensile strength (§3.1.6(2)).")
     axis_distance: PositiveFloat | None = Field(
         None,
         description="Distance from a face to the bar centres that the required reinforcement\nof a section without bars is worked out with, in the model's length\nunit. Omitted: 45 mm.",
     )
     braced: bool | None = Field(
         False,
-        description='Whether the structure is braced. Then C = 1.7 − r_m in λ_lim (5.13N) and\nthe equivalent moment M_0e (5.32) apply to a member with end moments\nonly; unbraced, C = 0.7 and the largest moment is taken. The end moments\nof r_m carry N_Ed·e_i, and r_m is 1 up to M_02 = N_Ed·e_i (§5.8.3.1).\nWithout a buckling length l_0 is the length of the member or its set\nbetween restraints either way (twice that past a free end): a column\nthat holds the frame against sway buckles over more (5.16). While this\nis false and the check adds the second-order moments\n(`include_second_order`, a first-order solve) the result says so.',
+        description="Whether the structure is braced. Then C = 1.7 − r_m in λ_lim (5.13N) and\nthe equivalent moment M_0e (5.32) apply to a member with end moments\nonly; unbraced, C = 0.7 and the largest moment is taken. The end moments\nof r_m carry N_Ed·e_i, and r_m is 1 up to M_02 = N_Ed·e_i (§5.8.3.1).\nWithout a buckling length l_0 is the length of the member or its set\nbetween restraints either way (twice that past a free end): a column\nthat holds the frame against sway buckles over more (5.16). While this\nis false and the check adds the second-order moments\n(`include_second_order`, a first-order solve) the result says so.",
     )
     cot_theta: confloat(ge=1.0, le=2.5) | None = Field(
         None,
-        description='cot θ of the shear struts (§6.2.3(2)), 1 to 2.5. Omitted: the largest\nthe struts can take.',
+        description="cot θ of the shear struts (§6.2.3(2)), 1 to 2.5. Omitted: the largest\nthe struts can take.",
     )
     creep_coefficient: confloat(ge=0.0) | None = Field(
         None,
-        description='Final creep coefficient φ(∞, t_0). Omitted: Annex B.1 from\n`relative_humidity`, `age_at_loading`, the section and the cement class.',
+        description="Final creep coefficient φ(∞, t_0). Omitted: Annex B.1 from\n`relative_humidity`, `age_at_loading`, the section and the cement class.",
     )
     deflection_limit: PositiveFloat | None = Field(
         250.0,
-        description='Span divisor of the deflection limit under the quasi-permanent loads\n(§7.4.1(4)): w ≤ L / this.',
+        description="Span divisor of the deflection limit under the quasi-permanent loads\n(§7.4.1(4)): w ≤ L / this.",
     )
     gamma_c: PositiveFloat | None = Field(
         None,
-        description='γ_C of the persistent and transient situations. Omitted: 1.5. An\naccidental combination takes 1.2 whatever is given (Table 2.1N).',
+        description="γ_C of the persistent and transient situations. Omitted: 1.5. An\naccidental combination takes 1.2 whatever is given (Table 2.1N).",
     )
     gamma_s: PositiveFloat | None = Field(
         None,
-        description='γ_S of the persistent and transient situations. Omitted: 1.15. An\naccidental combination takes 1.0 whatever is given.',
+        description="γ_S of the persistent and transient situations. Omitted: 1.15. An\naccidental combination takes 1.0 whatever is given.",
     )
     include_second_order: bool | None = Field(
         True,
-        description='In a first-order solve, add the imperfection e_i = l_0/400 (§5.2(9)) to a\nmember in compression and, where it is slender (§5.8.3.1), the nominal\ncurvature moment of §5.8.8. A second-order solve is read as solved. Set\nfalse when the model itself carries the imperfections and the\nsecond-order effects.',
+        description="In a first-order solve, add the imperfection e_i = l_0/400 (§5.2(9)) to a\nmember in compression and, where it is slender (§5.8.3.1), the nominal\ncurvature moment of §5.8.8. A second-order solve is read as solved. Set\nfalse when the model itself carries the imperfections and the\nsecond-order effects.",
     )
     limit_concrete_stress: bool | None = Field(
         False,
-        description='Check the concrete stress against 0.6·f_ck (§7.2(2)), which the code asks\nfor in exposure classes XD, XF and XS. Otherwise the stress is stated only.',
+        description="Check the concrete stress against 0.6·f_ck (§7.2(2)), which the code asks\nfor in exposure classes XD, XF and XS. Otherwise the stress is stated only.",
     )
     member_role: MemberRole | None = None
     punching_beta: confloat(ge=1.0) | None = Field(
         None,
-        description='β on the punching load (§6.4.3(3)), for the moment a column takes from\nthe slab. Omitted: 1.15 inside the slab, 1.4 at an edge, 1.5 at a\ncorner (Figure 6.21N).',
+        description="β on the punching load (§6.4.3(3)), for the moment a column takes from\nthe slab. Omitted: 1.15 inside the slab, 1.4 at an edge, 1.5 at a\ncorner (Figure 6.21N).",
     )
     punching_support_width: PositiveFloat | None = Field(
         None,
         description="Side of the square area a point support carries a slab on, in the\nmodel's length unit: a support has no size of its own, where a column\nhas its section's. Its sides run along the plate's local x and y. Also\nread for a column whose section is not a solid rectangle, along the\nmember's local y and z. Omitted: the punching at either reads\nNotChecked.",
     )
     relative_humidity: confloat(ge=0.0, le=100.0) | None = Field(
-        50.0, description='Relative humidity of the surroundings in percent.'
+        50.0, description="Relative humidity of the surroundings in percent."
     )
     shrinkage_strain: confloat(ge=0.0) | None = Field(
         None,
-        description='Final shrinkage strain ε_cs. Omitted: §3.1.4(6) and Annex B.2.',
+        description="Final shrinkage strain ε_cs. Omitted: §3.1.4(6) and Annex B.2.",
     )
     w_max: PositiveFloat | None = Field(
         None,
@@ -2450,7 +2360,7 @@ class Ec2ConcreteSpec(BaseModel):
 
 class Ec3SteelSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     c1: float | None = Field(
         None,
@@ -2458,12 +2368,12 @@ class Ec3SteelSpec(BaseModel):
     )
     c2: float | None = Field(
         0.0,
-        description='LTB factors C2 / C3 for the general `M_cr` (load height / mono-symmetry).\nDefault 0.0 → the doubly-symmetric form (no load-height or z_j term).',
+        description="LTB factors C2 / C3 for the general `M_cr` (load height / mono-symmetry).\nDefault 0.0 → the doubly-symmetric form (no load-height or z_j term).",
     )
     c3: float | None = 0.0
     cm_lt: float | None = Field(
         None,
-        description='Equivalent uniform moment factor override for lateral-torsional buckling\n(`C_mLT`). When omitted it is computed (Annex A) or taken as the\nmajor-axis `C_m` (Annex B).',
+        description="Equivalent uniform moment factor override for lateral-torsional buckling\n(`C_mLT`). When omitted it is computed (Annex A) or taken as the\nmajor-axis `C_m` (Annex B).",
     )
     cmy: float | None = Field(
         None,
@@ -2471,7 +2381,7 @@ class Ec3SteelSpec(BaseModel):
     )
     cmz: float | None = Field(
         None,
-        description='Equivalent uniform moment factor override for minor-axis bending (`C_mz`).',
+        description="Equivalent uniform moment factor override for minor-axis bending (`C_mz`).",
     )
     gamma_m0: float | None = 1.0
     gamma_m1: float | None = 1.0
@@ -2480,45 +2390,41 @@ class Ec3SteelSpec(BaseModel):
     interaction_method: InteractionMethod | None = None
     z_g: float | None = Field(
         0.0,
-        description='Transverse-load application height `z_g` above the shear centre (model\nlength units). Positive = destabilising (load above shear centre).\nDefault 0.0 (load at the shear centre).\nIt acts only through `c2`: a model with `z_g` and `c2 = 0` is refused.',
+        description="Transverse-load application height `z_g` above the shear centre (model\nlength units). Positive = destabilising (load above shear centre).\nDefault 0.0 (load at the shear centre).\nIt acts only through `c2`: a model with `z_g` and `c2 = 0` is refused.",
     )
 
 
 class Ec5TimberSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     deflection_limit_fin: float | None = Field(
         250.0,
-        description='Span divisor of the final deflection limit: w_fin ≤ L / this. No\nprecamber is modelled, so this is w_net,fin as well.',
+        description="Span divisor of the final deflection limit: w_fin ≤ L / this. No\nprecamber is modelled, so this is w_net,fin as well.",
     )
     deflection_limit_inst: float | None = Field(
         300.0,
-        description='Span divisor of the instantaneous deflection limit: w_inst ≤ L / this.',
+        description="Span divisor of the instantaneous deflection limit: w_inst ≤ L / this.",
     )
     gamma_m: float | None = Field(
         None,
-        description='γ_M. Omitted: 1.3 for solid timber, 1.25 for glulam (Table 2.3), and\n1.0 under an accidental combination.',
+        description="γ_M. Omitted: 1.3 for solid timber, 1.25 for glulam (Table 2.3), and\n1.0 under an accidental combination.",
     )
     include_buckling: bool | None = True
     include_ltb: bool | None = True
-    k_cr: float | None = Field(
-        0.67, description='Crack factor k_cr for shear (§6.1.7(2)).'
-    )
+    k_cr: float | None = Field(0.67, description="Crack factor k_cr for shear (§6.1.7(2)).")
     k_def: float | None = Field(
         None,
-        description='Deformation factor k_def. Omitted: Table 3.2 for the service class.',
+        description="Deformation factor k_def. Omitted: Table 3.2 for the service class.",
     )
-    k_sys: float | None = Field(
-        1.0, description='System strength factor k_sys (§6.6), on every strength.'
-    )
+    k_sys: float | None = Field(1.0, description="System strength factor k_sys (§6.6), on every strength.")
     load_level: LoadLevel | None = None
     ltb_effective_length_factor: float | None = Field(
         1.0,
-        description='l_ef / l for lateral-torsional buckling (Table 6.1): 1.0 constant\nmoment, 0.9 uniform load, 0.8 point load at midspan.',
+        description="l_ef / l for lateral-torsional buckling (Table 6.1): 1.0 constant\nmoment, 0.9 uniform load, 0.8 point load at midspan.",
     )
     service_class: conint(ge=1, le=3) = Field(
-        ..., description='Service class 1, 2 or 3 (§2.3.1.3). Sets k_mod and k_def.'
+        ..., description="Service class 1, 2 or 3 (§2.3.1.3). Sets k_mod and k_def."
     )
 
 
@@ -2533,7 +2439,7 @@ class LinearizedHingeStiffness(BaseModel):
     member_id: conint(ge=0)
     stiffness: float = Field(
         ...,
-        description='Stiffness in user units: force/length for vx/vy/vz, moment/radian\nfor mx/my/mz.',
+        description="Stiffness in user units: force/length for vx/vy/vz, moment/radian\nfor mx/my/mz.",
     )
 
 
@@ -2542,20 +2448,18 @@ class LinearizedSupportStiffness(BaseModel):
     node_id: conint(ge=0)
     stiffness: float = Field(
         ...,
-        description='Spring stiffness in user units: force/length for X/Y/Z,\nmoment/radian for RX/RY/RZ, bimoment/radian (F·L²) for warping.',
+        description="Spring stiffness in user units: force/length for X/Y/Z,\nmoment/radian for RX/RY/RZ, bimoment/radian (F·L²) for warping.",
     )
 
 
 class LoadCaseSolveFailure(BaseModel):
-    code: str | None = Field(None, description='As [`SolveFailure::code`].')
+    code: str | None = Field(None, description="As [`SolveFailure::code`].")
     error: str = Field(
         ...,
-        description='Human-readable solver error (non-convergence, singular system, …).',
+        description="Human-readable solver error (non-convergence, singular system, …).",
     )
-    load_case_id: conint(ge=0) = Field(
-        ..., description='Id of the load case that failed to solve.'
-    )
-    name: str = Field(..., description='Name of the load case that failed to solve.')
+    load_case_id: conint(ge=0) = Field(..., description="Id of the load case that failed to solve.")
+    name: str = Field(..., description="Name of the load case that failed to solve.")
     past_critical: PastCriticalStop | None = None
 
 
@@ -2583,11 +2487,11 @@ class Material(BaseModel):
 class Member(BaseModel):
     chi: float | None = Field(
         None,
-        description='Optional user-supplied flexural buckling reduction factor χ\n(EN 1993-1-1 §6.3). When set, the EC3 unity-check evaluator replaces the\nsection-curve χ with this value for BOTH flexural axes (the modeller\nowns the override); the slenderness λ̄ used by the §6.3.3 interaction\nstays physical.',
+        description="Optional user-supplied flexural buckling reduction factor χ\n(EN 1993-1-1 §6.3). When set, the EC3 unity-check evaluator replaces the\nsection-curve χ with this value for BOTH flexural axes (the modeller\nowns the override); the slenderness λ̄ used by the §6.3.3 interaction\nstays physical.",
     )
     classification: str | None = Field(
         None,
-        description='Free-text grouping key used to target this member in unity checks\n(`EntitySelector::MemberClassification`). `None` = unclassified.',
+        description="Free-text grouping key used to target this member in unity checks\n(`EntitySelector::MemberClassification`). `None` = unclassified.",
     )
     end_hinge: conint(ge=0) | None = None
     end_node_id: conint(ge=0)
@@ -2596,11 +2500,11 @@ class Member(BaseModel):
     member_type: MemberType
     mirror: bool | None = Field(
         None,
-        description='When true, the cross-section is mirrored (local y ↦ −y): `y_s` and the\nprincipal-axis angle change sign, as `i_yz` would, and the shape_path\ngeometry is flipped.',
+        description="When true, the cross-section is mirrored (local y ↦ −y): `y_s` and the\nprincipal-axis angle change sign, as `i_yz` would, and the shape_path\ngeometry is flipped.",
     )
     pretension: float | None = Field(
         None,
-        description='Initial axial force (force units, tension positive) of a `Cable`,\n`Tension` or `Compression` member; no other type takes one.\n\nA `Tension` or `Compression` member carries it on top of EA/L times its\nextension, in full in every load case and combination, whatever their\nfactors. It does not keep the member engaged: a rod goes slack, its\npretension gone with it, once the two together would push it, and comes\nback when they pull again. Give a prestressed strut a negative value.\nA value of the other sign is a gap: the member takes nothing until the\nstructure has closed it. Frequencies and a response spectrum without a\n`stiffness_reference` take every such member as engaged.\n\nFor a `Cable` it gives the unstretched length where `unstretched_length`\nis not set: `L₀ = L_chord / (1 + pretension/EA)`.',
+        description="Initial axial force (force units, tension positive) of a `Cable`,\n`Tension` or `Compression` member; no other type takes one.\n\nA `Tension` or `Compression` member carries it on top of EA/L times its\nextension, in full in every load case and combination, whatever their\nfactors. It does not keep the member engaged: a rod goes slack, its\npretension gone with it, once the two together would push it, and comes\nback when they pull again. Give a prestressed strut a negative value.\nA value of the other sign is a gap: the member takes nothing until the\nstructure has closed it. Frequencies and a response spectrum without a\n`stiffness_reference` take every such member as engaged.\n\nFor a `Cable` it gives the unstretched length where `unstretched_length`\nis not set: `L₀ = L_chord / (1 + pretension/EA)`.",
     )
     reference_member: conint(ge=0) | None = Field(
         None,
@@ -2608,7 +2512,7 @@ class Member(BaseModel):
     )
     reference_node: conint(ge=0) | None = Field(
         None,
-        description='Reference node used by the modeler/UI (e.g. orientation reference). Not used\nby the solver; preserved for consumers/unity checks.',
+        description="Reference node used by the modeler/UI (e.g. orientation reference). Not used\nby the solver; preserved for consumers/unity checks.",
     )
     rotation_angle: float
     section: conint(ge=0) | None = None
@@ -2628,20 +2532,14 @@ class Member(BaseModel):
 class MemberDisplacementSample(BaseModel):
     displacement: Vector3 = Field(
         ...,
-        description='Global displacement `[dx, dy, dz]` at this station, in model length units.',
+        description="Global displacement `[dx, dy, dz]` at this station, in model length units.",
     )
-    x_frac: float = Field(
-        ..., description='Fractional position along the member, 0 (start) … 1 (end).'
-    )
+    x_frac: float = Field(..., description="Fractional position along the member, 0 (start) … 1 (end).")
 
 
 class MemberPointLoad(BaseModel):
-    axes: LoadAxes | None = Field(
-        'global', description='Coordinate frame the `direction` is expressed in.'
-    )
-    direction: Vector3 = Field(
-        ..., description='Load direction unit vector (global or local axes).'
-    )
+    axes: LoadAxes | None = Field("global", description="Coordinate frame the `direction` is expressed in.")
+    direction: Vector3 = Field(..., description="Load direction unit vector (global or local axes).")
     id: conint(ge=0)
     magnitude: float
     member: conint(ge=0)
@@ -2653,23 +2551,19 @@ class MemberPointLoad(BaseModel):
     )
     position: confloat(ge=0.0, le=1.0) = Field(
         ...,
-        description='Fractional position along the member (0.0 = start, 1.0 = end). Positions\nless than 1e-4 apart count as one, the ends included; where a hinge or an\noffset parts an end from its node, the load stays on the member.',
+        description="Fractional position along the member (0.0 = start, 1.0 = end). Positions\nless than 1e-4 apart count as one, the ends included; where a hinge or an\noffset parts an end from its node, the load stays on the member.",
     )
 
 
 class MemberPointMoment(BaseModel):
-    axes: LoadAxes | None = Field(
-        'global', description='Coordinate frame the `direction` is expressed in.'
-    )
-    direction: Vector3 = Field(
-        ..., description='Load direction unit vector (global or local axes).'
-    )
+    axes: LoadAxes | None = Field("global", description="Coordinate frame the `direction` is expressed in.")
+    direction: Vector3 = Field(..., description="Load direction unit vector (global or local axes).")
     id: conint(ge=0)
     magnitude: float
     member: conint(ge=0)
     position: confloat(ge=0.0, le=1.0) = Field(
         ...,
-        description='Fractional position along the member (0.0 = start, 1.0 = end). Positions\nless than 1e-4 apart count as one, the ends included; where a hinge or an\noffset parts an end from its node, the load stays on the member.',
+        description="Fractional position along the member (0.0 = start, 1.0 = end). Positions\nless than 1e-4 apart count as one, the ends included; where a hinge or an\noffset parts an end from its node, the load stays on the member.",
     )
 
 
@@ -2694,57 +2588,53 @@ class MemberResult(BaseModel):
     minimums: NodeForces | None = None
     section_forces: list[SectionForce] = Field(
         ...,
-        description='Continuous internal forces at evenly-spaced **interior** fractions\n(`0 < x_frac < 1`), in the local frame. These already follow the internal-force\nconvention (no end-node flip). For a ready-to-plot 0→1 diagram including the\nendpoints use [`MemberResult::internal_force_series`].',
+        description="Continuous internal forces at evenly-spaced **interior** fractions\n(`0 < x_frac < 1`), in the local frame. These already follow the internal-force\nconvention (no end-node flip). For a ready-to-plot 0→1 diagram including the\nendpoints use [`MemberResult::internal_force_series`].",
     )
     start_node_forces: NodeForces | None = None
 
 
 class MemberStiffnessCurve(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     depends_on: MemberStiffnessCurveDriver = Field(
-        ..., description='Which member-local force component the stiffness depends on.'
+        ..., description="Which member-local force component the stiffness depends on."
     )
     points: list[Point] = Field(
         ...,
-        description='Sorted `[force_value, stiffness]` pairs (≥ 2 points, positive stiffness).',
+        description="Sorted `[force_value, stiffness]` pairs (≥ 2 points, positive stiffness).",
         min_length=2,
     )
     signed: bool | None = Field(
         None,
-        description='When `true`, the curve is driven by the SIGNED force, so tension and\ncompression can have different stiffness (points may span negative\nforce). When `false` (default), the curve is driven by `|force|`\n(symmetric in tension/compression — the legacy behaviour).',
+        description="When `true`, the curve is driven by the SIGNED force, so tension and\ncompression can have different stiffness (points may span negative\nforce). When `false` (default), the curve is driven by `|force|`\n(symmetric in tension/compression — the legacy behaviour).",
     )
 
 
 class ModeShape(BaseModel):
-    angular_frequency: float = Field(..., description='Angular frequency `ω` (rad/s).')
-    displacements: dict[constr(pattern=r'^[0-9]+$'), NodeDisplacement] = Field(
+    angular_frequency: float = Field(..., description="Angular frequency `ω` (rad/s).")
+    displacements: dict[constr(pattern=r"^[0-9]+$"), NodeDisplacement] = Field(
         ...,
-        description='Mode shape: per-node displacement pattern, normalized so the largest\ntranslational component is 1 model length unit (1 mm in a mm model);\nrotations in radians belong to that translation. Before 0.2.105 the\nrotations were those of a 1 m translation in every unit system.\nA mode in which no node moves has a largest rotation of 1 rad instead.',
+        description="Mode shape: per-node displacement pattern, normalized so the largest\ntranslational component is 1 model length unit (1 mm in a mm model);\nrotations in radians belong to that translation. Before 0.2.105 the\nrotations were those of a 1 m translation in every unit system.\nA mode in which no node moves has a largest rotation of 1 rad instead.",
     )
     effective_mass: list[float] = Field(
         ...,
-        description='Effective modal mass per global direction `[X, Y, Z, RX, RY, RZ]`\n(`Γ² / (φᵀ·M·φ)`, in kg). The sum across modes approaches the total\nfree mass of the structure in each direction.',
+        description="Effective modal mass per global direction `[X, Y, Z, RX, RY, RZ]`\n(`Γ² / (φᵀ·M·φ)`, in kg). The sum across modes approaches the total\nfree mass of the structure in each direction.",
     )
-    eigenvalue: float = Field(..., description='Eigenvalue `ω²` (rad²/s²).')
+    eigenvalue: float = Field(..., description="Eigenvalue `ω²` (rad²/s²).")
     modal_mass: float = Field(
         ...,
-        description='Generalized (modal) mass `φᵀ·M·φ` (kg) for the reported, max-translation\nnormalized shape.',
+        description="Generalized (modal) mass `φᵀ·M·φ` (kg) for the reported, max-translation\nnormalized shape.",
     )
-    mode: conint(ge=0) = Field(
-        ..., description='1-based mode number (1 = lowest frequency).'
-    )
-    natural_frequency: float = Field(
-        ..., description='Natural frequency `f = ω / 2π` (Hz).'
-    )
+    mode: conint(ge=0) = Field(..., description="1-based mode number (1 = lowest frequency).")
+    natural_frequency: float = Field(..., description="Natural frequency `f = ω / 2π` (Hz).")
     participation_factors: list[float] = Field(
         ...,
-        description='Modal participation factor per global direction\n`[X, Y, Z, RX, RY, RZ]` (`Γ = φᵀ·M·r`).',
+        description="Modal participation factor per global direction\n`[X, Y, Z, RX, RY, RZ]` (`Γ = φᵀ·M·r`).",
     )
     period: float | None = Field(
         None,
-        description='Period `T = 1 / f` (s), or `null` for a **rigid-body mode**.\n\nA free-free structure has zero-frequency modes whose period is infinite, and\nJSON has no `Infinity`. This was an `f64` until 0.2.56, so the serializer\nwrote `null` into a field that could not deserialize it and the engine\nemitted documents it could not read back.',
+        description="Period `T = 1 / f` (s), or `null` for a **rigid-body mode**.\n\nA free-free structure has zero-frequency modes whose period is infinite, and\nJSON has no `Infinity`. This was an `f64` until 0.2.56, so the serializer\nwrote `null` into a field that could not deserialize it and the engine\nemitted documents it could not read back.",
     )
 
 
@@ -2773,17 +2663,17 @@ class PlatePressure(BaseModel):
     )
     projected: bool | None = Field(
         False,
-        description='When true the pressure acts on the area projected onto `direction`\n(e.g. snow), otherwise on the true element area.',
+        description="When true the pressure acts on the area projected onto `direction`\n(e.g. snow), otherwise on the true element area.",
     )
     target: PlatePressureTarget = Field(
         ...,
-        description='What the pressure is applied to — exactly one of a surface or an element.',
+        description="What the pressure is applied to — exactly one of a surface or an element.",
     )
 
 
 class PlateReinforcement(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     f_yk: PositiveFloat | None = Field(
         None,
@@ -2800,22 +2690,22 @@ class PlateResult(BaseModel):
     centroid: NodeLocation
     centroid_displacement_global: NodeDisplacement
     centroid_displacement_local: NodeDisplacement
-    nodal_forces_global: dict[constr(pattern=r'^[0-9]+$'), NodeForces]
+    nodal_forces_global: dict[constr(pattern=r"^[0-9]+$"), NodeForces]
     plate_id: conint(ge=0)
     resultants: PlateResultants
 
 
 class PlateSurface(BaseModel):
-    behavior: PlateBehavior | None = 'Shell'
+    behavior: PlateBehavior | None = "Shell"
     boundary_node_ids: list[BoundaryNodeId] = Field(
         ...,
-        description='Outer boundary, referencing existing model nodes (counter-clockwise).',
+        description="Outer boundary, referencing existing model nodes (counter-clockwise).",
         min_length=3,
     )
     classification: str | None = None
     generated_plate_element_ids: list[conint(ge=0)] | None = Field(
         [],
-        description='Ids of the plate elements generated from this surface. Populated by the\nmesher; any input value is ignored (derived from element\n`source_surface_id`).',
+        description="Ids of the plate elements generated from this surface. Populated by the\nmesher; any input value is ignored (derived from element\n`source_surface_id`).",
     )
     id: conint(ge=0)
     local_x_direction: Vector3 | None = None
@@ -2828,22 +2718,20 @@ class PlateSurface(BaseModel):
     name: str | None = None
     offset: float | None = Field(
         0.0,
-        description='Distance from the reference surface along the local plate normal.',
+        description="Distance from the reference surface along the local plate normal.",
     )
     openings: list[PlateOpening] | None = Field(
         [],
-        description='Holes in the surface; the mesher generates elements around them.',
+        description="Holes in the surface; the mesher generates elements around them.",
         validate_default=True,
     )
     plane_state: PlaneState | None = Field(
-        'PlaneStress',
-        description='In-plane constitutive assumption (plane stress/strain).',
+        "PlaneStress",
+        description="In-plane constitutive assumption (plane stress/strain).",
     )
     reinforcement: PlateReinforcement | None = None
     stiffness_modifiers: PlateStiffnessModifiers | None = None
-    theory: PlateTheory | None = Field(
-        'Auto', description='Finite-element theory (thin/thick/auto).'
-    )
+    theory: PlateTheory | None = Field("Auto", description="Finite-element theory (thin/thick/auto).")
     thickness: PositiveFloat
 
 
@@ -2854,7 +2742,7 @@ class Section1(BaseModel):
 
 class QuantitySource6(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Section: Section1 = Field(
         ...,
@@ -2891,7 +2779,7 @@ class QuantitySource(
         | QuantitySource11
     ) = Field(
         ...,
-        description='A bindable quantity — the source of a `{{variable}}` in a unity-check formula.',
+        description="A bindable quantity — the source of a `{{variable}}` in a unity-check formula.",
     )
 
 
@@ -2905,58 +2793,56 @@ class RequiredReinforcement(BaseModel):
         None,
         description="Links for the shear force V_y: A_sw / s (A_v / s), in the model's length unit\n(an area per length).",
     )
-    links_z: float | None = Field(None, description='Links for V_z; see `links_y`.')
+    links_z: float | None = Field(None, description="Links for V_z; see `links_y`.")
     longitudinal: list[RequiredSteel] | None = Field([], validate_default=True)
 
 
 class EurocodeParametric(BaseModel):
     ag: float = Field(
         ...,
-        description='Design ground acceleration on type-A ground, `a_g = γ_I·a_gR` [m/s²].',
+        description="Design ground acceleration on type-A ground, `a_g = γ_I·a_gR` [m/s²].",
     )
     beta: float | None = Field(
         None,
-        description='Lower-bound factor `β` for the design spectrum (default 0.2).',
+        description="Lower-bound factor `β` for the design spectrum (default 0.2).",
     )
     ground_type: GroundType
-    q: float = Field(..., description='Behaviour factor `q` (≥ 1).')
+    q: float = Field(..., description="Behaviour factor `q` (≥ 1).")
     spectrum_type: SpectrumType
 
 
 class ResponseSpectrum1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     EurocodeParametric_1: EurocodeParametric = Field(
         ...,
-        alias='EurocodeParametric',
-        description='EN 1998-1 parametric: shape parameters (S, Tb, Tc, Td) are looked up from\nthe ground type + spectrum type, scaled by `ag` and the behaviour factor\n`q`.',
+        alias="EurocodeParametric",
+        description="EN 1998-1 parametric: shape parameters (S, Tb, Tc, Td) are looked up from\nthe ground type + spectrum type, scaled by `ag` and the behaviour factor\n`q`.",
     )
 
 
-class ResponseSpectrum(
-    RootModel[ResponseSpectrum1 | ResponseSpectrum2 | ResponseSpectrum3]
-):
+class ResponseSpectrum(RootModel[ResponseSpectrum1 | ResponseSpectrum2 | ResponseSpectrum3]):
     root: ResponseSpectrum1 | ResponseSpectrum2 | ResponseSpectrum3 = Field(
         ...,
-        description='Design response spectrum definition. Externally tagged: exactly one of the\nthree variants.',
+        description="Design response spectrum definition. Externally tagged: exactly one of the\nthree variants.",
     )
 
 
 class Results(BaseModel):
-    displacement_nodes: dict[constr(pattern=r'^[0-9]+$'), NodeDisplacement]
+    displacement_nodes: dict[constr(pattern=r"^[0-9]+$"), NodeDisplacement]
     errors_and_warnings: ErrorsAndWarnings | None = Field(
         None,
-        description='Solver diagnostics (errors/warnings) for this load case/combination.\nEmpty in the common case.',
+        description="Solver diagnostics (errors/warnings) for this load case/combination.\nEmpty in the common case.",
     )
-    member_results: dict[constr(pattern=r'^[0-9]+$'), MemberResult]
+    member_results: dict[constr(pattern=r"^[0-9]+$"), MemberResult]
     name: str
-    plate_results: dict[constr(pattern=r'^[0-9]+$'), PlateResult] | None = None
-    reaction_nodes: dict[constr(pattern=r'^[0-9]+$'), ReactionNodeResult]
+    plate_results: dict[constr(pattern=r"^[0-9]+$"), PlateResult] | None = None
+    reaction_nodes: dict[constr(pattern=r"^[0-9]+$"), ReactionNodeResult]
     result_type: ResultType
     solver_diagnostics: SolverDiagnostics | None = Field(
         None,
-        description='How the solve for this load case/combination ran (iterations, time,\nconvergence). See [`SolverDiagnostics`].',
+        description="How the solve for this load case/combination ran (iterations, time,\nconvergence). See [`SolverDiagnostics`].",
     )
     summary: ResultsSummary
 
@@ -2968,23 +2854,23 @@ class Section(BaseModel):
     )
     a_sz: float | None = Field(
         None,
-        description='Shear area for the shear force along y, the one that goes with bending\nabout z (m²); see `a_sy`. For a library I-section, whose strong axis is z,\nthis is the web.',
+        description="Shear area for the shear force along y, the one that goes with bending\nabout z (m²); see `a_sy`. For a library I-section, whose strong axis is z,\nthis is the web.",
     )
     area: PositiveFloat
     b: float | None = None
     centroid_y: float | None = Field(
         None,
-        description='Centroid Y-coordinate within the shape path coordinate system (mm).\nUsed by the viewer to offset shape-path extrusions so the centroid\naligns with the member node.  Not used by the solver.',
+        description="Centroid Y-coordinate within the shape path coordinate system (mm).\nUsed by the viewer to offset shape-path extrusions so the centroid\naligns with the member node.  Not used by the solver.",
     )
     centroid_z: float | None = Field(
         None,
-        description='Centroid Z-coordinate within the shape path coordinate system (mm).',
+        description="Centroid Z-coordinate within the shape path coordinate system (mm).",
     )
     ec3: Ec3SectionParams | None = None
     h: float | None = None
     i_w: float | None = Field(
         None,
-        description='Warping constant (m⁶). None = no warping (pure St. Venant torsion).',
+        description="Warping constant (m⁶). None = no warping (pure St. Venant torsion).",
     )
     i_y: PositiveFloat
     i_yz: float | None = Field(
@@ -2998,112 +2884,100 @@ class Section(BaseModel):
     name: str
     principal_axis_angle: float | None = Field(
         None,
-        description='Angle (degrees) from local y to the principal axis y′, positive turning\ny toward z.\n\nWithout `i_yz`, `i_y`/`i_z` are the principal values about y′/z′ and the\nelement is rotated by this angle (default 0). With `i_yz`, it must name a\nprincipal axis of the centroidal values, within 0.02 rad and modulo 180°:\nθ = ½·atan2(−2·i_yz, i_y − i_z) makes y′ the major axis, θ ± 90° the minor\none. Omitted, y′ is the principal axis nearest local y.',
+        description="Angle (degrees) from local y to the principal axis y′, positive turning\ny toward z.\n\nWithout `i_yz`, `i_y`/`i_z` are the principal values about y′/z′ and the\nelement is rotated by this angle (default 0). With `i_yz`, it must name a\nprincipal axis of the centroidal values, within 0.02 rad and modulo 180°:\nθ = ½·atan2(−2·i_yz, i_y − i_z) makes y′ the major axis, θ ± 90° the minor\none. Omitted, y′ is the principal axis nearest local y.",
     )
     profile: SectionProfile | None = None
     reinforcement: SectionReinforcement | None = None
     shape_path: conint(ge=0) | None = None
     wagner_coeff: float | None = Field(
         None,
-        description='Wagner coefficient (m²): i₀², the polar radius of gyration about the\nshear centre, squared, `(i_y + i_z)/area + y_s² + z_s²`. An axial force\ntimes it softens or stiffens the twist, which is what gives torsional\nand flexural-torsional buckling. None = the geometric stiffness has no\ntwist terms.',
+        description="Wagner coefficient (m²): i₀², the polar radius of gyration about the\nshear centre, squared, `(i_y + i_z)/area + y_s² + z_s²`. An axial force\ntimes it softens or stiffens the twist, which is what gives torsional\nand flexural-torsional buckling. None = the geometric stiffness has no\ntwist terms.",
     )
     wel_y: PositiveFloat | None = Field(
         None,
-        description='Elastic section modulus about y (m³), used by unity checks for bending\ncapacity. Major or minor follows the section: a library I-section is\nstrong about z.',
+        description="Elastic section modulus about y (m³), used by unity checks for bending\ncapacity. Major or minor follows the section: a library I-section is\nstrong about z.",
     )
-    wel_z: PositiveFloat | None = Field(
-        None, description='Elastic section modulus about z (m³).'
-    )
-    wpl_y: PositiveFloat | None = Field(
-        None, description='Plastic section modulus about y (m³).'
-    )
-    wpl_z: PositiveFloat | None = Field(
-        None, description='Plastic section modulus about z (m³).'
-    )
+    wel_z: PositiveFloat | None = Field(None, description="Elastic section modulus about z (m³).")
+    wpl_y: PositiveFloat | None = Field(None, description="Plastic section modulus about y (m³).")
+    wpl_z: PositiveFloat | None = Field(None, description="Plastic section modulus about z (m³).")
     y_s: float | None = Field(
         None,
-        description='Shear center offset from the centroid along local y (m), not along the\nprincipal axis y′: the element turns it into the principal frame itself.',
+        description="Shear center offset from the centroid along local y (m), not along the\nprincipal axis y′: the element turns it into the principal frame itself.",
     )
     z_s: float | None = Field(
         None,
-        description='Shear center offset from the centroid along local z (m); see `y_s`.',
+        description="Shear center offset from the centroid along local z (m); see `y_s`.",
     )
 
 
 class SeismicAnalysisSettings(BaseModel):
     damping: float | None = Field(
         0.05,
-        description='Viscous damping ratio `ξ` for the CQC correlation (default 0.05).',
+        description="Viscous damping ratio `ξ` for the CQC correlation (default 0.05).",
     )
     directional_combination: DirectionalCombination | None = Field(
-        None, description='Directional combination rule (default SRSS).'
+        None, description="Directional combination rule (default SRSS)."
     )
     directions: list[SeismicDirection] | None = Field(
         None,
-        description='Excitation directions to analyze. Left out or empty: the two global axes\nsquare to `analysis.options.gravity_direction`, X and Z with Y up, less\none along which nothing can move, as in a 2D model. That is refused where\nthe direction lies along no global axis, or where Z would be shaken with\nanother spectrum than the other axis. Where the direction is at its\ndefault, −Y, and no mass source has its load along it, the analysis says\nso, and is refused unless the supports show that the model stands along\nY. It warns of a vertical direction without a spectrum of its own, of a\nhorizontal one that is not shaken and of a spectrum that is not read.',
+        description="Excitation directions to analyze. Left out or empty: the two global axes\nsquare to `analysis.options.gravity_direction`, X and Z with Y up, less\none along which nothing can move, as in a 2D model. That is refused where\nthe direction lies along no global axis, or where Z would be shaken with\nanother spectrum than the other axis. Where the direction is at its\ndefault, −Y, and no mass source has its load along it, the analysis says\nso, and is refused unless the supports show that the model stands along\nY. It warns of a vertical direction without a spectrum of its own, of a\nhorizontal one that is not shaken and of a spectrum that is not read.",
     )
     include_geometric_stiffness: bool | None = Field(
         None,
-        description='Include the geometric (stress) stiffness of the `stiffness_reference`\nstate in the seismic eigen K: gravity preload lengthens the periods\nand shifts the spectral response accordingly. Requires\n`stiffness_reference`. Errors when the structure is unstable at the\nreference load (α_cr ≤ 1). The preload acts through the eigenpairs\n(periods and mode shapes) only: the equivalent-lateral-force static\nresponse and all member-force/reaction recovery use the elastic\n(reference-linearized) stiffness, keeping recovered forces in\nequilibrium with the applied loads (see the\n`preload_recovery_elastic_forces` advisory).',
+        description="Include the geometric (stress) stiffness of the `stiffness_reference`\nstate in the seismic eigen K: gravity preload lengthens the periods\nand shifts the spectral response accordingly. Requires\n`stiffness_reference`. Errors when the structure is unstable at the\nreference load (α_cr ≤ 1). The preload acts through the eigenpairs\n(periods and mode shapes) only: the equivalent-lateral-force static\nresponse and all member-force/reaction recovery use the elastic\n(reference-linearized) stiffness, keeping recovered forces in\nequilibrium with the applied loads (see the\n`preload_recovery_elastic_forces` advisory).",
     )
     include_structural_mass: bool | None = Field(
         True,
-        description='Include structural self-mass (density·area + weight override) in the\nseismic mass. Default true.',
+        description="Include structural self-mass (density·area + weight override) in the\nseismic mass. Default true.",
     )
     mass_formulation: MassFormulation | None = Field(
         None,
-        description='Structural mass-matrix formulation (Consistent default, Lumped optional).',
+        description="Structural mass-matrix formulation (Consistent default, Lumped optional).",
     )
     mass_sources: list[SeismicMassSource] | None = Field(
         None,
-        description='Gravity load cases converted to seismic mass (`ΣG + ψE·Q`): the part of\ntheir loads along `analysis.options.gravity_direction`, by its size at\neach node. The analysis is refused where they have a net load and none\nof it lies along that direction, and warns of a case with less than half\nof its net load along it.\nWith `include_structural_mass`, the self-weight the solver generates is\nleft out of its case here: the structural mass already holds it.',
+        description="Gravity load cases converted to seismic mass (`ΣG + ψE·Q`): the part of\ntheir loads along `analysis.options.gravity_direction`, by its size at\neach node. The analysis is refused where they have a net load and none\nof it lies along that direction, and warns of a case with less than half\nof its net load along it.\nWith `include_structural_mass`, the self-weight the solver generates is\nleft out of its case here: the structural mass already holds it.",
     )
     max_iterations: conint(ge=0) | None = Field(
-        None, description='Maximum subspace-iteration sweeps (default 100).'
+        None, description="Maximum subspace-iteration sweeps (default 100)."
     )
     method: SeismicMethod
     modal_combination: ModalCombination | None = Field(
-        None, description='Modal combination rule (default CQC).'
+        None, description="Modal combination rule (default CQC)."
     )
     num_modes: conint(ge=1) = Field(
         ...,
-        description='Number of vibration modes to extract, the lowest first. The lateral-force\nmethod reads them too, for its period. The analysis warns where they take\ntoo little of the mass (EN 1998-1 §4.3.3.3.1(3)): beams that can spin about\ntheir own axis, or many slow parts, fill the list with modes that move next\nto none of it.',
+        description="Number of vibration modes to extract, the lowest first. The lateral-force\nmethod reads them too, for its period. The analysis warns where they take\ntoo little of the mass (EN 1998-1 §4.3.3.3.1(3)): beams that can spin about\ntheir own axis, or many slow parts, fill the list with modes that move next\nto none of it.",
     )
     spectrum_x: ResponseSpectrum = Field(
         ...,
-        description='Design spectrum for the X excitation direction, and for Y and Z where they\nhave none of their own.',
+        description="Design spectrum for the X excitation direction, and for Y and Z where they\nhave none of their own.",
     )
     spectrum_y: ResponseSpectrum | None = None
     spectrum_z: ResponseSpectrum | None = None
     stiffness_reference: EigenLoadRef | None = None
     storeys: conint(ge=1) | None = Field(
         None,
-        description='Number of storeys of the building. From three on, the lateral-force\nmethod takes λ = 0.85 on the base shear instead of 1.0 where T₁ ≤ 2·T_C\n(EN 1998-1 §4.3.3.2.2). Left out: λ = 1.0, and the analysis says so where\nthe model has nodes at three levels or more above its foot.',
+        description="Number of storeys of the building. From three on, the lateral-force\nmethod takes λ = 0.85 on the base shear instead of 1.0 where T₁ ≤ 2·T_C\n(EN 1998-1 §4.3.3.2.2). Left out: λ = 1.0, and the analysis says so where\nthe model has nodes at three levels or more above its foot.",
     )
-    tolerance: float | None = Field(
-        None, description='Eigen convergence tolerance (default 1e-6).'
-    )
+    tolerance: float | None = Field(None, description="Eigen convergence tolerance (default 1e-6).")
 
 
 class SeismicDirectionResult(BaseModel):
-    base_shear: float = Field(
-        ..., description='Combined base shear in this direction (force units).'
-    )
+    base_shear: float = Field(..., description="Combined base shear in this direction (force units).")
     combined: Results = Field(
         ...,
-        description='Combined response for this direction alone (before directional combination).',
+        description="Combined response for this direction alone (before directional combination).",
     )
     direction: SeismicDirection
     modes: list[SeismicModeContribution] | None = Field(
-        None, description='Per-mode contributions (empty for the lateral-force method).'
+        None, description="Per-mode contributions (empty for the lateral-force method)."
     )
     participating_mass_ratio: float = Field(
         ...,
-        description='Σ effective modal mass / total mass (1.0 for the lateral-force method). The\ntotal holds what stands on the supports, so a frame with columns of one piece\ncan stay below the 0.90 of EN 1998-1 §4.3.3.3.1(3) with every mode it has: the\nwarning `seismic_too_few_modes` tells whether modes are missing.',
+        description="Σ effective modal mass / total mass (1.0 for the lateral-force method). The\ntotal holds what stands on the supports, so a frame with columns of one piece\ncan stay below the 0.90 of EN 1998-1 §4.3.3.3.1(3) with every mode it has: the\nwarning `seismic_too_few_modes` tells whether modes are missing.",
     )
-    total_seismic_mass: float = Field(
-        ..., description='Total seismic mass excited in this direction (kg).'
-    )
+    total_seismic_mass: float = Field(..., description="Total seismic mass excited in this direction (kg).")
 
 
 class SupportCondition(BaseModel):
@@ -3123,15 +2997,13 @@ class SurfaceLoad(BaseModel):
 class SwayImperfection(BaseModel):
     axis: Vector3 = Field(
         ...,
-        description='Rotation axis. The sway direction is `axis × height_direction`.',
+        description="Rotation axis. The sway direction is `axis × height_direction`.",
     )
     height_direction: Vector3 | None = Field(
         None,
         description='Direction along which height is measured and which is never displaced\n(the structure\'s "up"). Defaults to global +Y.',
     )
-    magnitude: float = Field(
-        ..., description='Sway (lean) angle in **radians**, applied about `axis`.'
-    )
+    magnitude: float = Field(..., description="Sway (lean) angle in **radians**, applied about `axis`.")
     reference_point: Vector3 | None = Field(
         None,
         description="A point on the zero-sway plane: the lean is proportional to a node's\nheight above this point (along `height_direction`). Only a measurement\nreference, not a pivot. Defaults to the origin.",
@@ -3141,7 +3013,7 @@ class SwayImperfection(BaseModel):
 class TemperatureLoad(BaseModel):
     delta_t: float | None = Field(
         0.0,
-        description='The change at the centroid, the same over the whole section or thickness;\nnegative is cooling. In the degrees of `temperatureUnit`.',
+        description="The change at the centroid, the same over the whole section or thickness;\nnegative is cooling. In the degrees of `temperatureUnit`.",
     )
     delta_t_y: float | None = Field(
         0.0,
@@ -3164,41 +3036,37 @@ class TimeHistoryDirection(BaseModel):
         ...,
         description="Greatest base shear, combined over the ground motions: the force between the\nground and the structure along this axis, without the `static_load`'s part and\nwith what moves the mass on the supports.",
     )
-    direction: SeismicDirection = Field(
-        ..., description='The axis the ground shakes along.'
-    )
+    direction: SeismicDirection = Field(..., description="The axis the ground shakes along.")
     ground_motion: conint(ge=0) = Field(
         ...,
-        description='Number of the ground motion with the greatest base shear, from 1. `time` and\n`at_peak` are of this one, with the combination `MEAN` too.',
+        description="Number of the ground motion with the greatest base shear, from 1. `time` and\n`at_peak` are of this one, with the combination `MEAN` too.",
     )
     sway_period: float = Field(
         ...,
-        description='Period (s) of the shape that moves the most mass along this axis.',
+        description="Period (s) of the shape that moves the most mass along this axis.",
     )
-    time: float = Field(..., description='When its base shear is at its greatest (s).')
+    time: float = Field(..., description="When its base shear is at its greatest (s).")
     total_seismic_mass: float = Field(
         ...,
-        description='Mass that shakes along this direction (kg), what stands on the supports\nincluded.',
+        description="Mass that shakes along this direction (kg), what stands on the supports\nincluded.",
     )
 
 
 class TimeHistoryRun(BaseModel):
     directions: list[TimeHistoryRunDirection] = Field(
-        ..., description='One for every axis this ground motion shakes along.'
+        ..., description="One for every axis this ground motion shakes along."
     )
     history_interval: float = Field(
         ...,
-        description='Time between two values of the series below (s); the first is at 0.',
+        description="Time between two values of the series below (s); the first is at 0.",
     )
-    name: str = Field(..., description='Name of the ground motion.')
-    nodes: list[TimeHistoryNode] | None = Field(
-        None, description='The `history_nodes` over time.'
-    )
+    name: str = Field(..., description="Name of the ground motion.")
+    nodes: list[TimeHistoryNode] | None = Field(None, description="The `history_nodes` over time.")
     steps: conint(ge=0) = Field(
         ...,
-        description='Number of steps, the free vibration after the ground has come to rest included.',
+        description="Number of steps, the free vibration after the ground has come to rest included.",
     )
-    time_step: float = Field(..., description='Step of the integration (s).')
+    time_step: float = Field(..., description="Step of the integration (s).")
 
 
 class TranslationImperfection(BaseModel):
@@ -3221,7 +3089,7 @@ class UnitSettings(BaseModel):
 
 class VarSource1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Quantity: QuantitySource
 
@@ -3229,7 +3097,7 @@ class VarSource1(BaseModel):
 class VarSource(RootModel[VarSource1 | VarSource2]):
     root: VarSource1 | VarSource2 = Field(
         ...,
-        description='The source of a named formula variable: a catalog quantity, or a\nsub-expression over previously-declared variables/quantities.',
+        description="The source of a named formula variable: a catalog quantity, or a\nsub-expression over previously-declared variables/quantities.",
     )
 
 
@@ -3237,52 +3105,46 @@ class BucklingMode(BaseModel):
     classification: BucklingModeClassification | None = None
     critical_load_factor: float = Field(
         ...,
-        description='Critical load factor `α_cr = λ`. The structure buckles when the reference\nload is scaled by this factor (EN 1993-1-1 §5.2.1).',
+        description="Critical load factor `α_cr = λ`. The structure buckles when the reference\nload is scaled by this factor (EN 1993-1-1 §5.2.1).",
     )
-    displacements: dict[constr(pattern=r'^[0-9]+$'), NodeDisplacement] = Field(
+    displacements: dict[constr(pattern=r"^[0-9]+$"), NodeDisplacement] = Field(
         ...,
-        description='Buckling mode shape: per-node displacement pattern, normalized so the\nlargest translational component is 1 model length unit (1 mm in a mm\nmodel); rotations in radians belong to that translation. Before 0.2.105\nthe rotations were those of a 1 m translation in every unit system.\nA mode in which no node moves has a largest rotation of 1 rad instead.',
+        description="Buckling mode shape: per-node displacement pattern, normalized so the\nlargest translational component is 1 model length unit (1 mm in a mm\nmodel); rotations in radians belong to that translation. Before 0.2.105\nthe rotations were those of a 1 m translation in every unit system.\nA mode in which no node moves has a largest rotation of 1 rad instead.",
     )
-    mode: conint(ge=0) = Field(
-        ..., description='1-based mode number (1 = lowest critical load factor).'
-    )
-    participation_by_member_set: dict[constr(pattern=r'^[0-9]+$'), float] | None = (
-        Field(
-            None,
-            description="Share of the geometric-stiffness quadratic `φᵀ·K_g·φ` carried by each\nmember set (by set id): the buckling analogue of modal mass\nparticipation. Shares are computed from absolute per-member\ncontributions over a total that includes the plates' (see\n`participation_by_plate_surface` and\n`participation_by_plate_classification`); members outside any set\ncount toward the total but appear under no key, and a member listed in\nseveral sets is credited to the first set in model order. High share\n= this eigenvalue belongs to that set's members.",
-        )
+    mode: conint(ge=0) = Field(..., description="1-based mode number (1 = lowest critical load factor).")
+    participation_by_member_set: dict[constr(pattern=r"^[0-9]+$"), float] | None = Field(
+        None,
+        description="Share of the geometric-stiffness quadratic `φᵀ·K_g·φ` carried by each\nmember set (by set id): the buckling analogue of modal mass\nparticipation. Shares are computed from absolute per-member\ncontributions over a total that includes the plates' (see\n`participation_by_plate_surface` and\n`participation_by_plate_classification`); members outside any set\ncount toward the total but appear under no key, and a member listed in\nseveral sets is credited to the first set in model order. High share\n= this eigenvalue belongs to that set's members.",
     )
     participation_by_plate_classification: dict[str, float] | None = Field(
         None,
-        description='The share of plate elements given directly, from no surface, by their\n`classification`. Present only on a model with such elements; one\nwithout a classification counts toward the total under no key. Each\nelement is credited once, so the member-set, surface and\nclassification shares sum to 1 when every member is in a set and every\nplate element came from a surface or carries a classification.',
+        description="The share of plate elements given directly, from no surface, by their\n`classification`. Present only on a model with such elements; one\nwithout a classification counts toward the total under no key. Each\nelement is credited once, so the member-set, surface and\nclassification shares sum to 1 when every member is in a set and every\nplate element came from a surface or carries a classification.",
     )
-    participation_by_plate_surface: dict[constr(pattern=r'^[0-9]+$'), float] | None = (
-        Field(
-            None,
-            description="The plates' share of the same `φᵀ·K_g·φ` total, by the `PlateSurface`\ntheir elements were meshed from (`source_surface_id`). Present only on\na model with plates. Elements given directly, from no surface, are in\n`participation_by_plate_classification` instead.",
-        )
+    participation_by_plate_surface: dict[constr(pattern=r"^[0-9]+$"), float] | None = Field(
+        None,
+        description="The plates' share of the same `φᵀ·K_g·φ` total, by the `PlateSurface`\ntheir elements were meshed from (`source_surface_id`). Present only on\na model with plates. Elements given directly, from no surface, are in\n`participation_by_plate_classification` instead.",
     )
 
 
 class BucklingResults(BaseModel):
     linearized_hinge_stiffness: list[LinearizedHingeStiffness] | None = Field(
         None,
-        description='The member-hinge stiffnesses the eigenproblem actually used for\nStiffnessCurve hinge DOFs — the reference member-end-force secants.\nReported per member end and DOF in user units. Absent when the model\nhas no StiffnessCurve member hinges.',
+        description="The member-hinge stiffnesses the eigenproblem actually used for\nStiffnessCurve hinge DOFs — the reference member-end-force secants.\nReported per member end and DOF in user units. Absent when the model\nhas no StiffnessCurve member hinges.",
     )
     linearized_support_stiffness: list[LinearizedSupportStiffness] | None = Field(
         None,
-        description='The support spring stiffnesses the eigenproblem actually used — for\nStiffnessCurve supports these are the reference-reaction secants, for\nconstant springs the constant value. Reported per supported node and\nDOF in user units (force/length for translations, moment/radian for\nrotations). Absent when the model has no support springs.',
+        description="The support spring stiffnesses the eigenproblem actually used — for\nStiffnessCurve supports these are the reference-reaction secants, for\nconstant springs the constant value. Reported per supported node and\nDOF in user units (force/length for translations, moment/radian for\nrotations). Absent when the model has no support springs.",
     )
     member_effective_lengths: list[MemberEffectiveLengths] | None = Field(
         None,
-        description='Per-member critical-load-method effective lengths, populated when\n`analysis.buckling.member_effective_lengths` is enabled. Members whose\ngoverning axial force is tensile, below the compression cutoff, or that\nparticipate in none of the computed modes report `null` for the\naffected direction — never a sentinel length.',
+        description="Per-member critical-load-method effective lengths, populated when\n`analysis.buckling.member_effective_lengths` is enabled. Members whose\ngoverning axial force is tensile, below the compression cutoff, or that\nparticipate in none of the computed modes report `null` for the\naffected direction — never a sentinel length.",
     )
     mesh_refinement: BucklingMeshRefinement | None = None
     modes: list[BucklingMode]
     reference: EigenLoadRef | None = None
     warnings: list[SolverMessage] | None = Field(
         [],
-        description='Advisories that qualify these results — e.g. model content the\ngeometric stiffness does not cover. Empty when α_cr is unqualified.',
+        description="Advisories that qualify these results — e.g. model content the\ngeometric stiffness does not cover. Empty when α_cr is unqualified.",
         validate_default=True,
     )
 
@@ -3291,28 +3153,28 @@ class BucklingRun(BaseModel):
     error: str | None = None
     reference: EigenLoadRef = Field(
         ...,
-        description='The reference load this run linearized at (its own spring/hinge\nsecants and geometric stiffness).',
+        description="The reference load this run linearized at (its own spring/hinge\nsecants and geometric stiffness).",
     )
     results: BucklingResults | None = None
 
 
 class CheckSpec2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Ec3Steel: Ec3SteelSpec
 
 
 class CheckSpec3(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Ec5Timber: Ec5TimberSpec
 
 
 class CheckSpec4(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Ec2Concrete: Ec2ConcreteSpec
 
@@ -3332,7 +3194,7 @@ class EntityUnityResult(BaseModel):
     status: UnityStatus
     trace: list[CalcStep] | None = Field(
         [],
-        description='Transparent hand-calc trace (symbolic + substituted) in display units.',
+        description="Transparent hand-calc trace (symbolic + substituted) in display units.",
         validate_default=True,
     )
     utilization: float
@@ -3341,7 +3203,7 @@ class EntityUnityResult(BaseModel):
 class Artificial(BaseModel):
     seed: conint(ge=0) | None = Field(
         None,
-        description='The same seed gives the same record over the same periods. Left out: one\nthat differs for every ground motion and axis.',
+        description="The same seed gives the same record over the same periods. Left out: one\nthat differs for every ground motion and axis.",
     )
     spectrum: ResponseSpectrum = Field(
         ...,
@@ -3349,36 +3211,36 @@ class Artificial(BaseModel):
     )
     stationary_duration: PositiveFloat | None = Field(
         10.0,
-        description='Length of the stationary part [s] (default 10, the least of\nEN 1998-1 §3.2.3.1.2(3) without data of the site).',
+        description="Length of the stationary part [s] (default 10, the least of\nEN 1998-1 §3.2.3.1.2(3) without data of the site).",
     )
     time_step: confloat(le=0.02, gt=0.0) | None = Field(
         None,
-        description='Time between two samples [s]. Left out: 0.005, or 0.002 along an axis with\na `sway_period` under 0.08 s.',
+        description="Time between two samples [s]. Left out: 0.005, or 0.002 along an axis with\na `sway_period` under 0.08 s.",
     )
 
 
 class GroundAcceleration2(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Artificial_1: Artificial = Field(
         ...,
-        alias='Artificial',
-        description='An artificial accelerogram (EN 1998-1 §3.2.3.1.2): made to follow the\nelastic spectrum at 5 % damping for periods of 0.02 to 4 s, and to 8 s along an\naxis with a `sway_period` over 2.5 s. Along one with a `sway_period` under\n0.08 s, or with a step over 0.008 s, it follows it from 2.5 of its steps on. It\nhas 2 s of build-up before its stationary part and 6 s of decay after it, and\n50,000 samples at most.',
+        alias="Artificial",
+        description="An artificial accelerogram (EN 1998-1 §3.2.3.1.2): made to follow the\nelastic spectrum at 5 % damping for periods of 0.02 to 4 s, and to 8 s along an\naxis with a `sway_period` over 2.5 s. Along one with a `sway_period` under\n0.08 s, or with a step over 0.008 s, it follows it from 2.5 of its steps on. It\nhas 2 s of build-up before its stationary part and 6 s of decay after it, and\n50,000 samples at most.",
     )
 
 
 class GroundAcceleration(RootModel[GroundAcceleration1 | GroundAcceleration2]):
     root: GroundAcceleration1 | GroundAcceleration2 = Field(
         ...,
-        description='The acceleration of the ground along one global axis. Externally tagged:\nexactly one of the variants.',
+        description="The acceleration of the ground along one global axis. Externally tagged:\nexactly one of the variants.",
     )
 
 
 class GroundMotion(BaseModel):
     name: str | None = Field(
         None,
-        description='Shown with its results. Left out: `Ground motion 1` and so on.',
+        description="Shown with its results. Left out: `Ground motion 1` and so on.",
     )
     x: GroundAcceleration | None = None
     y: GroundAcceleration | None = None
@@ -3403,9 +3265,7 @@ class LoadCase(BaseModel):
     id: conint(ge=0)
     load_duration: LoadDuration | None = None
     member_point_loads: list[MemberPointLoad] | None = Field([], validate_default=True)
-    member_point_moments: list[MemberPointMoment] | None = Field(
-        [], validate_default=True
-    )
+    member_point_moments: list[MemberPointMoment] | None = Field([], validate_default=True)
     name: str
     nodal_loads: list[NodalLoad] | None = Field([], validate_default=True)
     nodal_moments: list[NodalMoment] | None = Field([], validate_default=True)
@@ -3426,19 +3286,19 @@ class MemberHinge(BaseModel):
     id: conint(ge=0)
     max_bimoment_warp: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     max_moment_mx: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     max_moment_my: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     max_moment_mz: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     max_tension_vx: float | None = Field(
         None,
@@ -3446,17 +3306,17 @@ class MemberHinge(BaseModel):
     )
     max_tension_vy: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     max_tension_vz: float | None = Field(
         None,
-        description='See [`Self::max_tension_vx`] — a design capacity, not read by the solver.',
+        description="See [`Self::max_tension_vx`] — a design capacity, not read by the solver.",
     )
     moment_rotation_mx: MomentRotationCurve | None = None
     moment_rotation_my: MomentRotationCurve | None = None
     moment_rotation_mz: MomentRotationCurve | None = None
     rotation_axes: ReleaseAxes | None = Field(
-        'Local',
+        "Local",
         description="The axes `rotational_release_mx`, `_my` and `_mz` (with their stiffness\ncurves and moment–rotation diagrams) name: `Local`, the member's own\n(the default); `Global`, X, Y and Z; or a `User` frame. The end's moments\na curve reads are taken about the same axes; the member's results stay\nin its local axes. Translations stay member-local. The axes are fixed in\nspace, so a corotational solve does not turn them with the member.",
         validate_default=True,
     )
@@ -3479,18 +3339,16 @@ class ModalResults(BaseModel):
     modes: list[ModeShape]
     warnings: list[SolverMessage] | None = Field(
         [],
-        description='Advisories that qualify these results — e.g. a `stiffness_reference`\ncurve linearization that did not converge. Empty otherwise.',
+        description="Advisories that qualify these results — e.g. a `stiffness_reference`\ncurve linearization that did not converge. Empty otherwise.",
         validate_default=True,
     )
 
 
 class MrsaResults(BaseModel):
-    combined: Results = Field(
-        ..., description='Final envelope after directional combination.'
-    )
+    combined: Results = Field(..., description="Final envelope after directional combination.")
     per_direction: list[SeismicDirectionResult] = Field(
         ...,
-        description='Per excitation direction (base shear, modal-mass table, per-direction envelope).',
+        description="Per excitation direction (base shear, modal-mass table, per-direction envelope).",
     )
 
 
@@ -3502,14 +3360,14 @@ class NodalSupport(BaseModel):
     Y: SupportCondition | None = None
     Z: SupportCondition | None = None
     classification: str | None = Field(
-        None, description='Free-text label for the modeler/UI; not used by the solver.'
+        None, description="Free-text label for the modeler/UI; not used by the solver."
     )
     id: conint(ge=0)
     warping_condition: SupportCondition | None = None
 
 
 class PlateElement(BaseModel):
-    behavior: PlateBehavior | None = 'Shell'
+    behavior: PlateBehavior | None = "Shell"
     classification: str | None = Field(
         None,
         description='The caller\'s name for the group this element belongs to ("Walls",\n"Deck"). A buckling mode reports the share of plates given directly,\nfrom no surface, under it: `participation_by_plate_classification`.',
@@ -3519,35 +3377,33 @@ class PlateElement(BaseModel):
     material: conint(ge=0)
     node_ids: list[NodeId] = Field(
         ...,
-        description='Element connectivity: 3 nodes (triangle) or 4 nodes (quad).',
+        description="Element connectivity: 3 nodes (triangle) or 4 nodes (quad).",
         max_length=4,
         min_length=3,
     )
     offset: float | None = Field(
         0.0,
-        description='Distance from the reference surface along the local plate normal.',
+        description="Distance from the reference surface along the local plate normal.",
     )
     plane_state: PlaneState | None = Field(
-        'PlaneStress',
-        description='In-plane constitutive assumption (plane stress/strain).',
+        "PlaneStress",
+        description="In-plane constitutive assumption (plane stress/strain).",
     )
     reinforcement: PlateReinforcement | None = None
     source_surface_id: conint(ge=0) | None = Field(
-        None, description='The `PlateSurface` this element was meshed from, if any.'
+        None, description="The `PlateSurface` this element was meshed from, if any."
     )
     stiffness_modifiers: PlateStiffnessModifiers | None = None
-    theory: PlateTheory | None = Field(
-        'Auto', description='Finite-element theory (thin/thick/auto).'
-    )
+    theory: PlateTheory | None = Field("Auto", description="Finite-element theory (thin/thick/auto).")
     thickness: PositiveFloat
 
 
 class PlateMesh(BaseModel):
     elements: list[PlateElement] = Field(
         ...,
-        description='The generated elements; `source_surface_id` names their surface.',
+        description="The generated elements; `source_surface_id` names their surface.",
     )
-    nodes: dict[constr(pattern=r'^[0-9]+$'), NodeLocation] = Field(
+    nodes: dict[constr(pattern=r"^[0-9]+$"), NodeLocation] = Field(
         ...,
         description="Every node a generated element uses, the surface's own boundary nodes\nincluded, keyed by node id.",
     )
@@ -3558,7 +3414,7 @@ class SeismicResults(BaseModel):
     modal_response_spectrum: MrsaResults | None = None
     warnings: list[SolverMessage] | None = Field(
         [],
-        description='Advisories that qualify these results — e.g. a `stiffness_reference`\ncurve linearization that did not converge. Empty otherwise.',
+        description="Advisories that qualify these results — e.g. a `stiffness_reference`\ncurve linearization that did not converge. Empty otherwise.",
         validate_default=True,
     )
 
@@ -3572,34 +3428,34 @@ class TimeHistoryAnalysisSettings(BaseModel):
     combination: GroundMotionCombination | None = None
     damping: confloat(ge=0.0, lt=1.0) | None = Field(
         0.05,
-        description='Damping ratio at both `damping_periods` (default 0.05). It is Rayleigh damping:\nless between those periods, down to three quarters of it where one is a fifth of\nthe other, and more beyond them.',
+        description="Damping ratio at both `damping_periods` (default 0.05). It is Rayleigh damping:\nless between those periods, down to three quarters of it where one is a fifth of\nthe other, and more beyond them.",
     )
     damping_periods: list[float] | None = Field(
         None,
-        description='Two periods [s]. Left out: that of the slowest sway with a twentieth of the mass\nor more along an axis that is shaken, and a fifth of it or the shortest\n`sway_period`, whichever is shorter, but no less than 0.02 s.',
+        description="Two periods [s]. Left out: that of the slowest sway with a twentieth of the mass\nor more along an axis that is shaken, and a fifth of it or the shortest\n`sway_period`, whichever is shorter, but no less than 0.02 s.",
         max_length=2,
         min_length=2,
     )
     free_vibration: confloat(ge=0.0) | None = Field(
         None,
-        description='Time [s] the analysis goes on after the ground has come to rest, as a\nstructure can have its peak then. Left out: the first of those two default\nperiods.',
+        description="Time [s] the analysis goes on after the ground has come to rest, as a\nstructure can have its peak then. Left out: the first of those two default\nperiods.",
     )
     ground_motions: list[GroundMotion] = Field(
         ...,
-        description='EN 1998-1 asks for at least three that differ, artificial (§3.2.3.1.2(4)) or\nrecorded (§3.2.3.1.3(3)). They can take a million steps together.',
+        description="EN 1998-1 asks for at least three that differ, artificial (§3.2.3.1.2(4)) or\nrecorded (§3.2.3.1.3(3)). They can take a million steps together.",
         min_length=1,
     )
     history_interval: PositiveFloat | None = Field(
         None,
-        description='Time [s] between two values of a returned series (default 0.02), rounded down to\na whole number of integration steps, one at least. The peaks are over every step.',
+        description="Time [s] between two values of a returned series (default 0.02), rounded down to\na whole number of integration steps, one at least. The peaks are over every step.",
     )
     history_nodes: list[conint(ge=0)] | None = Field(
         None,
-        description='Ids of the nodes whose displacement and acceleration are returned over time.\nAll series together can have 3 million numbers.',
+        description="Ids of the nodes whose displacement and acceleration are returned over time.\nAll series together can have 3 million numbers.",
     )
     include_geometric_stiffness: bool | None = Field(
         None,
-        description='Add the geometric stiffness of `stiffness_reference`, or of `static_load`\nwithout one: P-Δ under gravity. The forces and reactions have it too; only the\nlocal forces of a truss or a tie stay along its axis. An error where the\nstructure is unstable under that load.',
+        description="Add the geometric stiffness of `stiffness_reference`, or of `static_load`\nwithout one: P-Δ under gravity. The forces and reactions have it too; only the\nlocal forces of a truss or a tie stay along its axis. An error where the\nstructure is unstable under that load.",
     )
     include_structural_mass: bool | None = Field(
         True,
@@ -3607,11 +3463,11 @@ class TimeHistoryAnalysisSettings(BaseModel):
     )
     mass_formulation: MassFormulation | None = Field(
         None,
-        description='Structural mass-matrix formulation (Consistent default, Lumped optional).',
+        description="Structural mass-matrix formulation (Consistent default, Lumped optional).",
     )
     mass_sources: list[SeismicMassSource] | None = Field(
         None,
-        description='Gravity load cases converted to mass (`ΣG + ψE·Q`), as in\n`SeismicAnalysisSettings.mass_sources`.',
+        description="Gravity load cases converted to mass (`ΣG + ψE·Q`), as in\n`SeismicAnalysisSettings.mass_sources`.",
     )
     static_load: EigenLoadRef | None = None
     stiffness_reference: EigenLoadRef | None = None
@@ -3624,16 +3480,14 @@ class TimeHistoryAnalysisSettings(BaseModel):
 class TimeHistoryResults(BaseModel):
     damping: TimeHistoryDamping
     directions: list[TimeHistoryDirection] = Field(
-        ..., description='One for every direction the ground shakes along.'
+        ..., description="One for every direction the ground shakes along."
     )
     maximum: Results = Field(
         ...,
         description="The greatest value of every displacement, internal force and reaction over\ntime, the `static_load`'s part included, combined over the ground motions.\nEach value has its own moment: they do not occur together. The end-node\nforces are the opposite of the greatest internal force there, as in every\nresult set. Plate forces and `member_displacements` are in the `at_peak` of each\ndirection alone.",
     )
-    minimum: Results = Field(..., description='The least values; see `maximum`.')
-    runs: list[TimeHistoryRun] = Field(
-        ..., description='One for every ground motion, in the order given.'
-    )
+    minimum: Results = Field(..., description="The least values; see `maximum`.")
+    runs: list[TimeHistoryRun] = Field(..., description="One for every ground motion, in the order given.")
     warnings: list[SolverMessage] | None = Field([], validate_default=True)
 
 
@@ -3644,20 +3498,20 @@ class UnityCheckResult(BaseModel):
     max_utilization: float
     message: str | None = Field(
         None,
-        description='Why the check is `NotChecked` when it evaluated nothing (no combination of\nits limit state, none of its combination ids in the model, or nothing it\napplies to), and the combination ids it names that the model lacks.',
+        description="Why the check is `NotChecked` when it evaluated nothing (no combination of\nits limit state, none of its combination ids in the model, or nothing it\napplies to), and the combination ids it names that the model lacks.",
     )
     name: str
     per_entity: list[EntityUnityResult] | None = Field([], validate_default=True)
     status: UnityStatus
     unsolved_combination_ids: list[conint(ge=0)] | None = Field(
         [],
-        description='Applicable load combinations that failed to solve, or whose results\ncarry the error `singular_model`, `reactions_miss_load`,\n`one_way_contact_not_settled` or `second_order_instability`, or the\nwarning `active_set_frozen`, and therefore were not evaluated. Non-empty ⇒\n`status` is `Indeterminate`, or `Red` where the combinations read already\nfail, and the reported utilizations cover only the combinations read.',
+        description="Applicable load combinations that failed to solve, or whose results\ncarry the error `singular_model`, `reactions_miss_load`,\n`one_way_contact_not_settled` or `second_order_instability`, or the\nwarning `active_set_frozen`, and therefore were not evaluated. Non-empty ⇒\n`status` is `Indeterminate`, or `Red` where the combinations read already\nfail, and the reported utilizations cover only the combinations read.",
     )
 
 
 class VarBinding(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     name: str
     source: VarSource
@@ -3665,11 +3519,9 @@ class VarBinding(BaseModel):
 
 class GenericSpec(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
-    capacity: str = Field(
-        ..., description='Capacity (resistance) expression, e.g. `"fy"`.'
-    )
+    capacity: str = Field(..., description='Capacity (resistance) expression, e.g. `"fy"`.')
     demand: str = Field(
         ...,
         description='Demand (action effect) expression, e.g.\n`"bending_moment * fibre_distance / second_moment_of_area"`.',
@@ -3687,11 +3539,11 @@ class Model(BaseModel):
     member_sets: list[MemberSet]
     members: list[Member] = Field(
         ...,
-        description='Single source of truth for member objects. Member sets reference these by id.',
+        description="Single source of truth for member objects. Member sets reference these by id.",
     )
     nodal_masses: list[NodalMass] | None = Field(
         [],
-        description='Concentrated (lumped) nodal masses for modal, seismic & time-history\nanalysis. Optional; SI units (kg, kg·m²). See [`NodalMass`].',
+        description="Concentrated (lumped) nodal masses for modal, seismic & time-history\nanalysis. Optional; SI units (kg, kg·m²). See [`NodalMass`].",
         validate_default=True,
     )
     nodal_supports: list[NodalSupport]
@@ -3700,7 +3552,7 @@ class Model(BaseModel):
     plate_surfaces: list[PlateSurface] | None = Field([], validate_default=True)
     scissor_hinges: list[ScissorHinge] | None = Field(
         [],
-        description='Referenced by `MemberSet.scissor_hinge`; see [`ScissorHinge`].',
+        description="Referenced by `MemberSet.scissor_hinge`; see [`ScissorHinge`].",
         validate_default=True,
     )
     sections: list[Section]
@@ -3713,7 +3565,7 @@ class ResultsBundle(BaseModel):
     buckling: BucklingResults | None = None
     buckling_runs: list[BucklingRun] | None = Field(
         None,
-        description='Per-reference buckling runs, present only when `analysis.buckling`\nrequested more than one reference (`references` /\n`all_combinations`). Each run reports either results or its own\nerror — a failed reference never silently drops.',
+        description="Per-reference buckling runs, present only when `analysis.buckling`\nrequested more than one reference (`references` /\n`all_combinations`). Each run reports either results or its own\nerror — a failed reference never silently drops.",
     )
     engine_version: str | None = Field(
         None,
@@ -3721,7 +3573,7 @@ class ResultsBundle(BaseModel):
     )
     load_case_failures: list[LoadCaseSolveFailure] | None = Field(
         [],
-        description='Load cases that failed their second-order solve and are therefore\nmissing from `loadcases`. The combinations were still solved. Inspect\nbefore trusting per-case results or anything derived from them.',
+        description="Load cases that failed their second-order solve and are therefore\nmissing from `loadcases`. The combinations were still solved. Inspect\nbefore trusting per-case results or anything derived from them.",
         validate_default=True,
     )
     loadcases: dict[str, Results]
@@ -3730,43 +3582,37 @@ class ResultsBundle(BaseModel):
     plate_mesh: PlateMesh | None = None
     report_html: str | None = Field(
         None,
-        description='Optional single consolidated HTML report (populated only when requested\nvia the CLI `--report` flag or `AnalysisOptions.include_report_html`).',
+        description="Optional single consolidated HTML report (populated only when requested\nvia the CLI `--report` flag or `AnalysisOptions.include_report_html`).",
     )
     seismic: SeismicResults | None = None
     selections: list[ResultSelection] | None = Field(
         None,
-        description='The results `analysis.options.result_requests` asked for, one entry per\nrequest and group of result sets. Present only when requests were given.',
+        description="The results `analysis.options.result_requests` asked for, one entry per\nrequest and group of result sets. Present only when requests were given.",
     )
     solve_failures: list[SolveFailure] | None = Field(
         [],
-        description='Load combinations that failed to solve and are therefore missing from\n`loadcombinations`. Always inspect before trusting envelopes or\nunity-check verdicts computed over the surviving combinations.',
+        description="Load combinations that failed to solve and are therefore missing from\n`loadcombinations`. Always inspect before trusting envelopes or\nunity-check verdicts computed over the surviving combinations.",
         validate_default=True,
     )
     time_history: TimeHistoryResults | None = None
     unity_check_results: list[UnityCheckResult] | None = Field(
         [],
-        description='Unity-check results (one entry per check definition), enveloped over the\napplicable load combinations.',
+        description="Unity-check results (one entry per check definition), enveloped over the\napplicable load combinations.",
         validate_default=True,
     )
 
 
 class CheckSpec1(BaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra="forbid",
     )
     Generic: GenericSpec
 
 
-class CheckSpec(
-    RootModel[
-        CheckSpec1 | CheckSpec2 | CheckSpec3 | CheckSpec4 | CheckSpec5 | CheckSpec6
-    ]
-):
-    root: (
-        CheckSpec1 | CheckSpec2 | CheckSpec3 | CheckSpec4 | CheckSpec5 | CheckSpec6
-    ) = Field(
+class CheckSpec(RootModel[CheckSpec1 | CheckSpec2 | CheckSpec3 | CheckSpec4 | CheckSpec5 | CheckSpec6]):
+    root: CheckSpec1 | CheckSpec2 | CheckSpec3 | CheckSpec4 | CheckSpec5 | CheckSpec6 = Field(
         ...,
-        description='The evaluator kind. Open union — new codes add variants; the\nresult/report/colour layer is identical for every variant.',
+        description="The evaluator kind. Open union — new codes add variants; the\nresult/report/colour layer is identical for every variant.",
     )
 
 
@@ -3777,7 +3623,7 @@ class UnityCheckDefinition(BaseModel):
     limit_state: LimitState | None = None
     load_combination_ids: list[conint(ge=0)] | None = Field(
         [],
-        description='Restrict to these combination ids (empty = all matching `limit_state`).',
+        description="Restrict to these combination ids (empty = all matching `limit_state`).",
     )
     name: str
     report_template: str | None = Field(
@@ -3787,7 +3633,7 @@ class UnityCheckDefinition(BaseModel):
     spec: CheckSpec
     thresholds: list[float] | None = Field(
         [0.8, 0.95, 1.0],
-        description='Utilization colour boundaries [green→yellow, yellow→orange, orange→red].',
+        description="Utilization colour boundaries [green→yellow, yellow→orange, orange→red].",
     )
 
 
@@ -3799,13 +3645,13 @@ class Analysis(BaseModel):
     modal: ModalAnalysisSettings | None = None
     options: AnalysisOptions = Field(
         ...,
-        description='Solver options (first/second order, tolerances, self-weight, gravity, …).',
+        description="Solver options (first/second order, tolerances, self-weight, gravity, …).",
     )
     seismic: SeismicAnalysisSettings | None = None
     time_history: TimeHistoryAnalysisSettings | None = None
     unity_checks: list[UnityCheckDefinition] | None = Field(
         [],
-        description='Post-processing unity checks evaluated against the results.',
+        description="Post-processing unity checks evaluated against the results.",
         validate_default=True,
     )
 
@@ -3813,18 +3659,18 @@ class Analysis(BaseModel):
 class FERS(BaseModel):
     analysis: Analysis = Field(
         ...,
-        description='The analysis definition: solver options + load/imperfection cases.',
+        description="The analysis definition: solver options + load/imperfection cases.",
     )
     model: Model = Field(
         ...,
-        description='The structural model: geometry, topology, materials, workspace.',
+        description="The structural model: geometry, topology, materials, workspace.",
     )
     results: ResultsBundle | None = None
     schema_version: conint(ge=0) | None = Field(
         3,
-        description='Schema contract version (see [`SCHEMA_VERSION`]). Defaults to the current\nversion when omitted so older documents still parse.',
+        description="Schema contract version (see [`SCHEMA_VERSION`]). Defaults to the current\nversion when omitted so older documents still parse.",
     )
     settings: Settings = Field(
         ...,
-        description='Units + general info (analysis solver options live on `analysis.options`).',
+        description="Units + general info (analysis solver options live on `analysis.options`).",
     )
