@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The AISC 360-22 check covers a flat steel bar** (results change). `Section.create_rectangular_section` writes the
+  section's `profile` for steel, as the factories for I sections, tubes and pipes do. Without it the check reported the
+  member as `NotChecked`. The Eurocode 3 check gives the same numbers and no longer says that it assumes class 1.
+
 ## 0.2.107
 
 - **Pins engine 0.2.175** (results change):

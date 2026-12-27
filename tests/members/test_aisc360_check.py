@@ -95,15 +95,14 @@ def test_webs_beyond_g21a_at_50_ksi_are_the_specifications_eight():
     }
 
 
-def test_w24x55_in_shear_takes_phi_090():
-    section = Section.from_name("W24X55", MaterialLibrary.A992())
-    assert section.profile["k_des"] == pytest.approx(1.01 * 0.0254)
+def _checked_cantilever(section, load):
+    """The AISC result of a cantilever of 0.5 m with a load at its tip."""
     model = FERS()
     model.settings.analysis_options.order = AnalysisOrder.LINEAR
     fixed, free = Node(0, 0, 0, nodal_support=NodalSupport()), Node(0.5, 0, 0)
     model.add_member_set(MemberSet([Member(fixed, free, section)]))
     case = model.create_load_case("D", action="Dead")
-    NodalLoad(free, case, 1_115e3, (0, -1, 0))
+    NodalLoad(free, case, load, (0, -1, 0))
     model.create_load_combination("1.0D", {case: 1.0}, limit_state="ULS")
     model.add_unity_check(
         aisc360_steel_check(
@@ -111,7 +110,13 @@ def test_w24x55_in_shear_takes_phi_090():
         )
     )
     model.run_analysis()
-    trace = model.unity_check_results()[0]["per_entity"][0]["trace"]
+    return model.unity_check_results()[0]["per_entity"][0]
+
+
+def test_w24x55_in_shear_takes_phi_090():
+    section = Section.from_name("W24X55", MaterialLibrary.A992())
+    assert section.profile["k_des"] == pytest.approx(1.01 * 0.0254)
+    trace = _checked_cantilever(section, 1_115e3)["trace"]
     shear = [row for row in trace if "shear" in row["label"].lower()]
     # φ_v·V_n = 0.90·0.6·F_y·d·t_w = 1,115 kN; with φ_v = 1.00 it read 0.90.
     assert max(row["value"] for row in shear) == pytest.approx(1.0, abs=2e-3)
@@ -131,3 +136,14 @@ def test_factories_fill_the_profile():
     assert welded.profile == {"kind": "IShape", "t_f": 0.02, "t_w": 0.01, "welded": True}
     chs = Section.create_chs("CHS", steel, diameter=0.1683, thickness=0.005)
     assert chs.profile == {"kind": "RoundHollow", "t_w": 0.005}
+    flat = Section.create_rectangular_section("FL", steel, h=0.1, b=0.02)
+    assert flat.profile == {"kind": "SolidRect"}
+    for material in (MaterialLibrary.timber_C24(), MaterialLibrary.concrete_C30_37()):
+        assert Section.create_rectangular_section("other", material, h=0.3, b=0.2).profile is None
+
+
+def test_a_flat_bar_is_checked_in_bending():
+    bar = Section.create_rectangular_section("FL100x20", MaterialLibrary.S355(), h=0.1, b=0.02)
+    result = _checked_cantilever(bar, 20e3)
+    # F11.1: φ_b·F_y·Z = 0.9·355·(20·100²/4) N·mm = 15.975 kN·m
+    assert result["utilization"] == pytest.approx(10.0 / 15.975)
