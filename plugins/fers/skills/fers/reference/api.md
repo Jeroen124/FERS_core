@@ -199,12 +199,14 @@ directions are principal ones (9.1N) unless the slab is given as spanning one wa
 `PlateReinforcement(..., one_way_span="x")`: the bars across that span are then secondary, a fifth
 of the principal bars at least. The check does not guess the span from the moments. Not covered,
 and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
-reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The moments and
-shear of an element at a point support are the mesh's peak there, not a mean over the support. A
-moment is read at the element's centre and at a wall, a beam or a fixed edge beside it. In the span
-and over a column a coarse mesh reads too little: give a slab at least eight elements from support
-to support, and twelve where it spans both ways or stands on columns. A check that holds a result
-without a verdict reads `NotChecked` as a whole, unless it fails.
+reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The shear of an
+element at a point support is the mesh's peak there, not a mean over the support. Its moment is the
+mean over the column strip, a quarter of the shorter span to each side of the column, read at the
+column's face. In the span a moment is read by the element's nodes, and beside a wall, a beam or a
+fixed edge along that line. Give a slab at least eight elements from support to support, and twelve
+where the engine makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
+that settles it. A check that holds a result without a verdict reads `NotChecked` as a whole, unless
+it fails.
 
 ## A concrete beam with the ACI 318-19 check
 

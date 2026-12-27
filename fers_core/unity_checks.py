@@ -375,10 +375,12 @@ def ec2_concrete_check(
     (``PlateReinforcement``): each layer meets its design moment with the twisting
     moment in it, and the result holds bending, shear without links and the
     detailing of section 9, at SLS stresses and crack width, and the steel per
-    width each layer needs. Moments are read at the elements' centres and at the
-    walls, beams and fixed edges beside them: give a slab eight elements or more
-    from support to support, twelve where it spans both ways or stands on
-    columns. After the plates comes one result per node where a
+    width each layer needs. Moments are read in the span by the elements' nodes,
+    along walls, beams and fixed edges, and beside a column as the mean over the
+    column strip, a quarter of the shorter span to each side: give a slab eight
+    elements or more from support to support, twelve where the engine makes the
+    mesh. An element too coarse to tell reads NotChecked, with the width that
+    settles it. After the plates comes one result per node where a
     column or a point support carries the slab: punching (6.4), with
     ``punching_beta`` for the moment the column takes (omitted: 1.15 inside, 1.4
     at an edge, 1.5 at a corner) and ``punching_support_width``, the side of the
@@ -539,8 +541,9 @@ def aci318_concrete_check(
     ``plate_elements([...])``) the bars are the plate's (``PlateReinforcement``):
     flexure with the twisting moment in it, one-way shear, the least steel and the
     bar spacing. The moments are followed over each element, so that a strip reads
-    right on a coarse mesh; what a mesh cannot show, one element between two
-    supports that take a moment or two from column to column, reads NotChecked.
+    right on a coarse mesh. Beside a column the moment is the mean over the column
+    strip (§8.4.1.5). What a mesh cannot show, one element between two supports
+    that take a moment or three from column to column, reads NotChecked.
     ``one_way_span`` on the reinforcement asks no bars for a face that only the
     slab's twist stretches, nor for Poisson's share across the span. After the
     plates comes one result per node where a column or a point support carries the

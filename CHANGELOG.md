@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.106
+
+- **Pins engine 0.2.171** (concrete slabs; results change):
+  - **A flat slab or a mat is designed for the mean moment over a strip at its columns**, a quarter of the shorter span to
+    each side, in both concrete checks. EN 1992 read the elements' centres, which show too little of it on a coarse mesh, so
+    slabs passed that should fail: 0.37 on six elements from column to column, where it reads 0.52 now and a fine mesh 0.53.
+    ACI 318 read the mesh's peak, which is safe and asks for too much steel.
+  - **The EN 1992 check reads the moment in a span by the elements' nodes.** Their centres show too little of it as well: under
+    1.15 times the load that its bars hold, a slab of 6 x 6 m on four walls passed at 0.77 on four elements a side.
+  - **An element too coarse to tell reads `NotChecked`**, with the width that settles it. Give a slab eight elements or more
+    from support to support, and twelve where the engine makes the mesh.
+
 ## 0.2.105
 
 - **Temperature loads.** `TemperatureLoad(case, delta_t=30.0, whole_model=True)` heats the whole model, or one member,
