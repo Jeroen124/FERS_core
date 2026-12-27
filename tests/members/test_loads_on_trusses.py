@@ -9,6 +9,7 @@ from fers_core import (
     MaterialLibrary,
     Member,
     MemberSet,
+    NodalLoad,
     NodalSupport,
     Node,
     Section,
@@ -42,3 +43,22 @@ def test_a_load_bends_it_as_a_simple_span(member_type):
 def test_a_load_on_one_part_goes_to_the_ends_by_its_lever_arm(member_type):
     ends, _ = loaded(member_type, 1e3, 0.25)
     assert ends == pytest.approx([1312.5, 187.5])
+
+
+@pytest.mark.parametrize("member_type, pull", [("Compression", 1), ("Tension", -1)])
+def test_a_slack_one_bends_too(member_type, pull):
+    model = FERS()
+    model.settings.analysis_options.order = AnalysisOrder.LINEAR
+    roller = NodalSupport(displacement_conditions={"X": "Free", "Y": "Fixed", "Z": "Fixed"})
+    a, b = Node(0, 0, 0, nodal_support=NodalSupport()), Node(6, 0, 0, nodal_support=roller)
+    section = Section.from_name("HEA120", MaterialLibrary.S235())
+    slack, truss = Member(a, b, section, member_type=member_type), Member(a, b, section, member_type="Truss")
+    model.add_member_set(MemberSet([slack, truss]))
+    case = model.create_load_case("Q")
+    NodalLoad(b, case, 100e3, (pull, 0, 0))
+    DistributedLoad(slack, case, 3e3, direction=(0, -1, 0))
+    model.run_analysis()
+    stations = model.resultsbundle.loadcases["Q"].member_results[str(slack.id)].internal_force_series
+    assert max(abs(station.forces.fx) for station in stations) < 1e-6
+    assert max(abs(station.forces.fy) for station in stations) == pytest.approx(9e3)
+    assert max(abs(station.forces.mz) for station in stations) == pytest.approx(13.5e3)
