@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.106
 
 - **Time-history analysis.** `model.add_time_history_analysis(GroundMotion.from_spectrum(spectrum, count=7), combination="MEAN")`
   shakes the model with accelerograms and follows its response in time.
@@ -12,24 +12,7 @@
     P-Δ effect. The response is linear: ties and one-way supports keep the state they start in.
   - Example 152 gives a portal frame seven artificial records. The mean of their base shears is 20.95 kN, against 20.75 kN
     by hand from the spectrum they follow.
-- **Pins engine @ENGINE@** (results change): a `custom_spectrum` whose table starts at its longest period was read as that
-  one value at every period. The base shear of the portal above came out at 1.5 kN; it is 20.6 kN in either order now.
-
-## 0.2.107
-
-- **Pins engine 0.2.172** (service checks of concrete and timber beams; results change):
-  - **An ACI 318 check in service no longer stops the solve on a rigid member.** A check on all members of a model with one
-    rigid link was enough for "index out of bounds" and no result at all. Rigid members have no row of their own now, in
-    EN 1992 and EN 1995 too, and a rigid piece inside a beam goes with that beam.
-  - **A cantilever that carries something at its tip is no longer read as a span.** Its deflection was measured from the line
-    through its ends, which goes down with the tip: a beam of 3 m with 5 kN on an arm at its tip passed on 0.24 mm of 10,
-    where the tip goes down 1.25. It is `NotChecked`: "a cantilever", as one with a bare tip was, unless it is over the limit
-    already. A row of cantilevers with a beam along their tips is still read as spans, and the result says so.
-  - **A loose ring of 32 or more members**, joined to nothing, no longer keeps a check from ending.
-
-## 0.2.106
-
-- **Pins engine 0.2.171** (concrete slabs; results change):
+- **Pins engine 0.2.173** (results change):
   - **A flat slab or a mat is designed for the mean moment over a strip at its columns**, a quarter of the shorter span to
     each side, in both concrete checks. EN 1992 read the elements' centres, which show too little of it on a coarse mesh, so
     slabs passed that should fail: 0.37 on six elements from column to column, where it reads 0.52 now and a fine mesh 0.53.
@@ -38,6 +21,16 @@
     1.15 times the load that its bars hold, a slab of 6 x 6 m on four walls passed at 0.77 on four elements a side.
   - **An element too coarse to tell reads `NotChecked`**, with the width that settles it. Give a slab eight elements or more
     from support to support, and twelve where the engine makes the mesh.
+  - **An ACI 318 check in service no longer stops the solve on a rigid member.** A check on all members of a model with one
+    rigid link was enough for "index out of bounds" and no result at all. Rigid members have no row of their own now, in
+    EN 1992 and EN 1995 too, and a rigid piece inside a beam goes with that beam.
+  - **A cantilever that carries something at its tip is no longer read as a span.** Its deflection was measured from the line
+    through its ends, which goes down with the tip: a beam of 3 m with 5 kN on an arm at its tip passed on 0.24 mm of 10,
+    where the tip goes down 1.25. It is `NotChecked`: "a cantilever", as one with a bare tip was, unless it is over the limit
+    already. A row of cantilevers with a beam along their tips is still read as spans, and the result says so.
+  - **A loose ring of 32 or more members**, joined to nothing, no longer keeps a check from ending.
+  - **A `custom_spectrum` whose table starts at its longest period** was read as that one value at every period. The base
+    shear of the portal above came out at 1.5 kN; it is 20.6 kN in either order now.
 
 ## 0.2.105
 

@@ -73,7 +73,7 @@ class ResultsBundle:
     # Seismic (`SeismicResults`) and per-reference buckling runs (`BucklingRun`),
     # as plain dicts mirroring the solver schema. None when not requested.
     seismic: Optional[Dict[str, Any]] = None
-    # The same for a time-history analysis (`TimeHistoryResults`; engine >= 0.2.166).
+    # The same for a time-history analysis (`TimeHistoryResults`; engine >= 0.2.173).
     time_history: Optional[Dict[str, Any]] = None
     buckling_runs: Optional[List[Dict[str, Any]]] = None
     # What `analysis.options.result_requests` asked for (engine >= 0.2.68): one

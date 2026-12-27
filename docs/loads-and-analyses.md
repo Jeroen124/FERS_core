@@ -149,7 +149,7 @@ portal frame through both methods.
 ## Time-history analysis
 
 `add_time_history_analysis` shakes the model with accelerograms and follows its
-response in time (engine 0.2.166 and later). This goes on with the mast above:
+response in time (engine 0.2.173 and later). This goes on with the mast above:
 
 ```python
 from fers_core import GroundMotion
