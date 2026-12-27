@@ -82,6 +82,12 @@ ENGINE_ALIASES: dict[str, dict[str, str]] = {
         "percent_30": "PERCENT30",
         "100_30": "PERCENT30",
     },
+    "GroundMotionCombination": {
+        "Envelope": "ENVELOPE",
+        "envelope": "ENVELOPE",
+        "Mean": "MEAN",
+        "mean": "MEAN",
+    },
     "ForceUnit": {"n": "N", "kn": "kN"},
     "PressureUnit": {"pa": "Pa", "kpa": "kPa", "mpa": "MPa", "gpa": "GPa"},
     "SupportConditionType": {

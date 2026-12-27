@@ -56,6 +56,7 @@ PROBES = {
     "SpectrumType": _put(
         "analysis", "seismic", value={"spectrum_x": {"EurocodeParametric": {"spectrum_type": "?"}}}
     ),
+    "GroundMotionCombination": _put("analysis", "time_history", value={"combination": "?"}),
     "ForceUnit": _set("settings", "unit_settings", "forceUnit"),
     "PressureUnit": _set("settings", "unit_settings", "pressureUnit"),
     "SupportConditionType": _set("model", "nodal_supports", 0, "X", "condition_type"),

@@ -69,6 +69,7 @@ from ..settings.eigen_analysis import (
     ModalAnalysisSettings,
     SeismicAnalysisSettings,
 )
+from ..settings.time_history import TimeHistoryAnalysisSettings
 from pydantic import ValidationError as _PydValidationError
 
 from ..types.pydantic_models import FERS as FERSInputSchema
@@ -241,6 +242,15 @@ class _AnalysisView:
     def seismic(self, value):
         self._f.seismic_analysis = value
 
+    @property
+    def time_history(self):
+        """Time-history analysis request (``TimeHistoryAnalysisSettings``), or ``None``."""
+        return self._f.time_history_analysis
+
+    @time_history.setter
+    def time_history(self, value):
+        self._f.time_history_analysis = value
+
     def add_buckling_analysis(self, reference=None, num_modes: int = 1, **kwargs):
         """Delegate to :meth:`FERS.add_buckling_analysis`."""
         return self._f.add_buckling_analysis(reference=reference, num_modes=num_modes, **kwargs)
@@ -252,6 +262,10 @@ class _AnalysisView:
     def add_seismic_analysis(self, spectrum_x, **kwargs):
         """Delegate to :meth:`FERS.add_seismic_analysis`."""
         return self._f.add_seismic_analysis(spectrum_x, **kwargs)
+
+    def add_time_history_analysis(self, ground_motions, **kwargs):
+        """Delegate to :meth:`FERS.add_time_history_analysis`."""
+        return self._f.add_time_history_analysis(ground_motions, **kwargs)
 
     @property
     def load_cases(self):
@@ -343,6 +357,7 @@ class FERS:
         self.modal_analysis: Optional[ModalAnalysisSettings] = None
         self.buckling_analysis: Optional[BucklingAnalysisSettings] = None
         self.seismic_analysis: Optional[SeismicAnalysisSettings] = None
+        self.time_history_analysis: Optional[TimeHistoryAnalysisSettings] = None
         self.settings = (
             settings if settings is not None else Settings()
         )  # Use provided settings or create default
@@ -716,6 +731,9 @@ class FERS:
         if self.seismic_analysis is not None:
             seismic = self.seismic_analysis
             data["analysis"]["seismic"] = seismic.to_dict() if hasattr(seismic, "to_dict") else seismic
+        if self.time_history_analysis is not None:
+            history = self.time_history_analysis
+            data["analysis"]["time_history"] = history.to_dict() if hasattr(history, "to_dict") else history
         if include_results and self.resultsbundle is not None:
             data["results"] = self.resultsbundle.to_dict()
         else:
@@ -835,6 +853,8 @@ class FERS:
             fers.buckling_analysis = BucklingAnalysisSettings.from_dict(analysis["buckling"])
         if analysis.get("seismic") is not None:
             fers.seismic_analysis = SeismicAnalysisSettings.from_dict(analysis["seismic"])
+        if analysis.get("time_history") is not None:
+            fers.time_history_analysis = TimeHistoryAnalysisSettings.from_dict(analysis["time_history"])
 
         # lookup tables as you already have...
         id_to_shape_path = {
@@ -1192,6 +1212,23 @@ class FERS:
         """
         settings = SeismicAnalysisSettings(spectrum_x, **kwargs)
         self.seismic_analysis = settings
+        return settings
+
+    def add_time_history_analysis(self, ground_motions, **kwargs):
+        """Request a time-history analysis, and return its settings.
+
+        Accepts every :class:`TimeHistoryAnalysisSettings` keyword. The ground motions
+        are records of your own or artificial ones that follow a spectrum::
+
+            spectrum = SeismicAnalysisSettings.eurocode_spectrum(ag=2.0, ground_type="C", q=1.0)
+            model.add_time_history_analysis(
+                GroundMotion.from_spectrum(spectrum, count=3), static_load=gravity
+            )
+
+        The results arrive in ``model.resultsbundle.time_history``.
+        """
+        settings = TimeHistoryAnalysisSettings(ground_motions, **kwargs)
+        self.time_history_analysis = settings
         return settings
 
     def add_unity_check(self, *checks):
