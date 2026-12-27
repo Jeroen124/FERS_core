@@ -79,7 +79,6 @@ _KNOWN_EXTRA_KEYS = frozenset(
     {
         "$.model.nodes[].classification",
         "$.settings.unit_settings.weightUnit",
-        "$.settings.unit_settings.temperatureUnit",
         "$.settings.general_info.description",
         "$.settings.id",
         "$.analysis.options.id",
@@ -616,12 +615,12 @@ def cmd_materials(args: argparse.Namespace) -> int:
         return _fail(EXIT_INPUT, str(exc), args.json)
     properties = material.to_dict()
     properties.pop("id", None)
-    properties["units"] = "Pa, kg/m3"
+    properties["units"] = "Pa, kg/m3, per °C"
     if args.json:
         print(json.dumps(properties, indent=2))
     else:
         for key, value in properties.items():
-            print(f"{key:<13} {value}")
+            print(f"{key:<18} {value}")
     return EXIT_OK
 
 

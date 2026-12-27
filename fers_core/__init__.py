@@ -21,6 +21,7 @@ from .loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from .loads.memberpointload import MemberPointLoad
 from .loads.memberpointmoment import MemberPointMoment
 from .loads.platepressure import PlatePressure
+from .loads.temperatureload import TemperatureLoad
 from .plates.plate import Plate, PlateElement
 from .plates.platesurface import PlateSurface, PlateVertex
 from .plates.components import (
@@ -171,6 +172,7 @@ __all__ = [
     "SupportCondition",
     "SupportConditionType",
     "SwayImperfection",
+    "TemperatureLoad",
     "TranslationImperfection",
     "check_beam",
     "check_strut",

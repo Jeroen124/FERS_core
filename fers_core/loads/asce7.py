@@ -18,7 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-ACTION_TYPES = ("Dead", "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic")
+# No row has T: its factor is the engineer's (§2.3.4, §2.4.4).
+ACTION_TYPES = ("Dead", "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic", "Temperature")
 ROOF_ACTIONS = ("RoofLive", "Snow", "Rain")
 
 
