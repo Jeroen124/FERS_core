@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.107
+
+- **Pins engine 0.2.175** (results change):
+  - **A slack tie or strut bends under the load on it.** A `Tension` member that is pushed, or a `Compression` member that is
+    pulled, carries no axial force, and the engine gave it no shear and no moment either, so its check passed at 0.0. It has
+    the forces of a simple span now: an HEA 120 of 6 m as a pulled strut under 3 kN/m of wind reads 0.98 to EN 1993-1-1.
+    The steel and timber checks still leave the bending of a `Tension` member out.
+  - **Its own weight shows as a small axial force**, a pull above and a push below, zero on average. "Zero at both ends" no
+    longer tells which members are slack.
+  - **A unity check does not read what did not settle** (engine 0.2.174). A combination with one-way supports, ties or struts
+    for which the solver found no settled state counts as unsolved: the check reads `Indeterminate`, or `Red` where the others
+    already fail, and names the combination in `unsolved_combination_ids`. A frame on three push-only feet read Green 0.355
+    on numbers that the result itself called wrong.
+
 ## 0.2.106
 
 - **Time-history analysis.** `model.add_time_history_analysis(GroundMotion.from_spectrum(spectrum, count=7), combination="MEAN")`
