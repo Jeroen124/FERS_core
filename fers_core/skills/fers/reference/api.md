@@ -116,7 +116,7 @@ for m in model.member_sets[0].members:
     DistributedLoad(member=m, load_case=q, magnitude=10_000.0, direction=(0.0, -1.0, 0.0))
 model.create_load_combination("ULS", {g: 1.35, q: 1.5}, limit_state="ULS")
 model.create_load_combination("SLS", {g: 1.0, q: 1.0}, limit_state="SLS")
-# Checked as one member set, so the result states what the whole beam needs.
+# One member set, so the result states what the beam needs.
 beam_set = model.member_sets[0]
 model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=member_sets([beam_set.id])))
 model.run_analysis()
@@ -131,8 +131,8 @@ print(f"links required: {needed['links_y'] * 1e6:.0f} mm2/m")
 One check covers ULS combinations (bending with axial force, shear, the slenderness of a
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
 under the loads that stay: each case's `psi_2`). The deflection of a cantilever reads
-`NotChecked`, unless it is over the limit already. It covers solid rectangles; the bars are the
-section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
+`NotChecked`, unless it is over the limit already. The bars are the section's, placed by
+`SectionReinforcement.rectangular`, `.circular` or `.tee`, or given as `(y, z, diameter)` from the centroid.
 A column's l_0 is the length of its member set (where that is not one line, of the straight run
 through the column), as if both ends were held sideways. One that holds the frame against sway
 buckles over more: give its set `buckling_length_y`/`_z`
@@ -141,9 +141,29 @@ solve the result's `message` says when neither is given, unless `braced=True`. I
 solve, the default, the check adds no imperfection and no second-order moment: put the
 imperfections in the model.
 Every result states the reinforcement the forces ask for, and a section without bars reads
-`NotChecked` with that. The analysis runs on the uncracked concrete section. National Annex
+`NotChecked` with that. The analysis takes the concrete as uncracked. National Annex
 values are arguments (`alpha_cc`, `gamma_c`, `gamma_s`). Presets: `concrete_C20_25` to
 `concrete_C45_55`; any class of Table 3.1 through `Material(..., concrete=ConcreteProperties("C50/60"))`.
+
+The same check reads a T-beam, a round column and other outlines (`Section.shape_path`):
+
+```python
+# 1.2 m of a 150 mm slab, its effective width (5.3.2.1), on a 250 mm web.
+tee = dict(h=0.5, b=1.2, h_f=0.15, b_w=0.25)
+links = dict(link_diameter=0.008, link_spacing=0.2)
+bars = SectionReinforcement.tee(**tee, cover=0.032, bottom=(4, 0.020), **links)
+t_beam = Section.create_t_section("T", c30, **tee, reinforcement=bars)
+model = create_beam(6.0, t_beam, material=c30, udl=40_000.0)
+model.create_load_combination("ULS", {model.load_cases[0]: 1.0}, limit_state="ULS")
+model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1"))
+model.run_analysis()
+print("EC2", model.unity_check_results()[0]["max_utilization"])
+ring = SectionReinforcement.circular(0.4, cover=0.032, bars=(8, 0.020), **links)
+column = Section.create_circular_section("D400", c30, 0.4, reinforcement=ring)
+```
+
+A flange counts as wide as it is drawn; its shear against the web (6.2.4) is not checked. An L or a Z
+reads `NotChecked`.
 
 ## A concrete slab with the EN 1992-1-1 check
 

@@ -339,21 +339,25 @@ def ec2_concrete_check(
     w_max: Optional[float] = None,
     deflection_limit: float = 250.0,
     limit_concrete_stress: bool = False,
+    interaction_surface: bool = False,
     punching_beta: Optional[float] = None,
     punching_support_width: Optional[float] = None,
     load_combination_ids: Optional[List[int]] = None,
     thresholds: Optional[List[float]] = None,
     description: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """A built-in EN 1992-1-1 check of reinforced concrete: members with a solid rectangle, and slabs.
+    """A built-in EN 1992-1-1 check of reinforced concrete: members and slabs.
 
     The bars and links are the section's (``Section.reinforcement``), the concrete
-    the material's (``Material.concrete``). ULS and accidental combinations get
-    bending with axial force, shear and, in a first-order solve, the imperfection
-    and the nominal curvature of a slender member (``braced`` chooses C and M_0e);
-    SLS combinations get stresses, the crack width against ``w_max`` and the
-    deflection against L / ``deflection_limit``, both under the loads that stay
-    (each case's ``psi_2``). The deflection of a cantilever reads NotChecked, unless
+    the material's (``Material.concrete``). A section other than a solid rectangle
+    or circle is read from its outline (``Section.shape_path``), needs its bars and
+    counts a flange as wide as it is drawn. An L or a Z reads NotChecked.
+
+    ULS and accidental combinations get bending with axial force, shear and, in a
+    first-order solve, the imperfection and the nominal curvature of a slender
+    member (``braced`` chooses C and M_0e); SLS combinations get stresses, the crack
+    width against ``w_max`` and the deflection against L / ``deflection_limit``, both
+    under the loads that stay (each case's ``psi_2``). The deflection of a cantilever reads NotChecked, unless
     it is over the limit already. Every result states the reinforcement the forces
     ask for; a section without bars reads NotChecked with that.
 
@@ -370,7 +374,9 @@ def ec2_concrete_check(
     omitted, the axial force decides. ``creep_coefficient`` and
     ``shrinkage_strain`` omitted: Annex B from ``relative_humidity`` (%) and
     ``age_at_loading`` (days). ``axis_distance`` and ``w_max`` are in the model's
-    length unit (omitted: 45 mm and 0.3 mm).
+    length unit (omitted: 45 mm and 0.3 mm). ``interaction_surface`` checks a
+    rectangle bent both ways as every other shape, against the resistance in the
+    direction of its moment, instead of by the simplified (5.39).
 
     On plates (``applies_to=all_plates()``, ``plate_surfaces([...])`` or
     ``plate_elements([...])``, engine >= 0.2.149) the bars are the plate's
@@ -409,6 +415,7 @@ def ec2_concrete_check(
         "creep_coefficient": creep_coefficient,
         "shrinkage_strain": shrinkage_strain,
         "w_max": w_max,
+        "interaction_surface": interaction_surface or None,
         "punching_beta": punching_beta,
         "punching_support_width": punching_support_width,
     }

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **The EN 1992-1-1 check reads concrete sections of any shape**: a T-beam, a round column, a box, an I. They read
+  `NotChecked`. Two moments at once are held against the resistance in their own direction, and the shear, the minimum
+  steel, the stresses, the cracks and the deflections are those of the shape. A flange counts as wide as it is drawn, and
+  an L or a Z still reads `NotChecked`. Rectangles keep their numbers; `ec2_concrete_check(interaction_surface=True)` checks
+  them this way too.
+- **New:** `Section.create_t_section` and `Section.create_circular_section`, and `SectionReinforcement.tee` and
+  `.circular` for their bars. `fers_calculations.concrete_section_resistance` gives the resistance of one section without
+  a model.
+- **The bars of a mirrored concrete member are mirrored too** (results change): with `Member(mirror=True)` and other bars
+  at −y than at +y, both concrete checks read them at the wrong side.
 - **The skill's API reference has buckling, a continuous beam and a supported slab.** `reference/api.md` gains alpha_cr
   and effective lengths per load combination (against Euler), a two-span beam with its own `Material` and `Section`
   (against the three-moment equation), and a slab on supported edges with Poisson's ratio through `g_mod` (against

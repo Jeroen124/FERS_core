@@ -4,7 +4,8 @@ from math import cos, hypot, pi, radians
 
 import pytest
 
-from fers_core import MaterialLibrary, Section, SectionReinforcement
+from fers_core import MaterialLibrary, Section, SectionReinforcement, create_beam
+from fers_core.unity_checks import ec2_concrete_check
 
 H, B, H_F, B_W = 0.5, 1.2, 0.15, 0.3
 
@@ -88,3 +89,49 @@ def test_bars_of_a_t_lie_from_its_centroid():
     assert again.reinforcement.to_dict() == r.to_dict()
     with pytest.raises(ValueError):
         SectionReinforcement.tee(H, B, H_F, B_W, cover=0.15, bottom=(2, 0.02))
+
+
+def bending_of(section, udl, **check):
+    """The bending row of a beam of 6 m under ``udl``."""
+    model = create_beam(6.0, section, material=section.material, udl=udl)
+    model.create_load_combination("ULS", {model.load_cases[0]: 1.0}, limit_state="ULS")
+    model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", **check))
+    model.run_analysis()
+    (result,) = model.unity_check_results()
+    assert result["governing"]["classification"].value != "NotChecked"
+    (row,) = [r for r in result["governing"]["trace"] if r["name"].startswith("Bending")]
+    return row
+
+
+def test_a_t_beam_is_checked():
+    links = {"link_diameter": 0.008, "link_spacing": 0.2}
+    bars = SectionReinforcement.tee(H, B, H_F, B_W, cover=0.032, bottom=(4, 0.02), **links)
+    c30 = MaterialLibrary.concrete_C30_37()
+    row = bending_of(Section.create_t_section("T", c30, H, B, H_F, B_W, reinforcement=bars), 40e3)
+    assert row["demand"] == pytest.approx(40e3 * 6**2 / 8)
+    # The block of (3.19) in the flange: x = 34 mm, so the bars yield.
+    force = bars.area * 500e6 / 1.15
+    assert row["capacity"] == pytest.approx(force * (0.45 - force / (2 * B * 20e6)), rel=2e-3)
+
+
+def test_a_round_beam_is_checked():
+    c30 = MaterialLibrary.concrete_C30_37()
+    ring = SectionReinforcement.circular(
+        0.4, cover=0.032, bars=(8, 0.02), link_diameter=0.008, link_spacing=0.2
+    )
+    row = bending_of(Section.create_circular_section("D400", c30, 0.4, reinforcement=ring), 15e3)
+    assert row["demand"] == pytest.approx(15e3 * 6**2 / 8)
+    assert row["ratio"] < 1.0
+
+
+def test_a_rectangle_may_be_checked_on_its_surface():
+    assert "interaction_surface" not in ec2_concrete_check("ec2", "EC2")["spec"]["Ec2Concrete"]
+    c30 = MaterialLibrary.concrete_C30_37()
+    bars = SectionReinforcement.rectangular(
+        0.5, 0.3, cover=0.032, bottom=(4, 0.02), link_diameter=0.008, link_spacing=0.2
+    )
+    section = Section.create_rectangular_section("300x500", c30, h=0.5, b=0.3, reinforcement=bars)
+    block = bending_of(section, 30e3)
+    surface = bending_of(section, 30e3, interaction_surface=True)
+    assert surface["capacity"] == pytest.approx(block["capacity"], rel=0.01)
+    assert surface["capacity"] != block["capacity"]
