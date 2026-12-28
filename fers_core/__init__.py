@@ -5,7 +5,7 @@ from .members.enums import MemberType
 from .fers.fers import FERS, SolveWarning
 from .members.material import ConcreteProperties, Material, OrthotropicPlateMaterial, TimberProperties
 from .members.material_library import MaterialLibrary
-from .members.reinforcement import SectionReinforcement
+from .members.reinforcement import SectionReinforcement, us_bar
 from .members.section import Section
 from .members.shapepath import ShapePath
 from .members.memberset import MemberSet
@@ -21,6 +21,7 @@ from .loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from .loads.memberpointload import MemberPointLoad
 from .loads.memberpointmoment import MemberPointMoment
 from .loads.platepressure import PlatePressure
+from .loads.temperatureload import TemperatureLoad
 from .plates.plate import Plate, PlateElement
 from .plates.platesurface import PlateSurface, PlateVertex
 from .plates.components import (
@@ -34,6 +35,7 @@ from .plates.components import (
     PlateTheory,
     PlaneState,
 )
+from .plates.reinforcement import PlateReinforcement
 from .geometry.workaxis import WorkAxis
 from .geometry.workplane import WorkPlane
 from .entities.entitygroup import EntityGroup
@@ -60,6 +62,7 @@ from .settings.eigen_analysis import (
     ModalAnalysisSettings,
     SeismicAnalysisSettings,
 )
+from .settings.time_history import GroundMotion, TimeHistoryAnalysisSettings
 from .members.memberhinge import MemberHinge
 from .members.releaseaxes import ReleaseAxes
 from .members.scissorhinge import ScissorHinge
@@ -96,6 +99,7 @@ __all__ = [
     "FERS",
     "FersCloudClient",
     "ForceComponent",
+    "GroundMotion",
     "ImperfectionCase",
     "LoadCase",
     "LoadCombination",
@@ -131,6 +135,8 @@ __all__ = [
     "TimberProperties",
     "ConcreteProperties",
     "SectionReinforcement",
+    "us_bar",
+    "PlateReinforcement",
     "WorkAxis",
     "WorkPlane",
     "Node",
@@ -168,6 +174,8 @@ __all__ = [
     "SupportCondition",
     "SupportConditionType",
     "SwayImperfection",
+    "TemperatureLoad",
+    "TimeHistoryAnalysisSettings",
     "TranslationImperfection",
     "check_beam",
     "check_strut",

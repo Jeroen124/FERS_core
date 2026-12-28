@@ -1,15 +1,16 @@
 # FERS: structural analysis in Python
 
-FERS is a finite-element solver for 3D frames, trusses and plates, with
-Eurocode 3 member checks. This repository is its Python package and the `fers`
-command. The solver is a compiled engine, `fers_calculations`, that the package
-installs; it runs on your machine with no account and no network call, free for
-non-commercial use up to 100 members.
+FERS is a finite-element solver for 3D frames, trusses and plates. It checks
+steel to Eurocode 3 and AISC 360-22, reinforced concrete to Eurocode 2 and
+ACI 318-19, and timber to Eurocode 5. This repository is its Python package and
+the `fers` command. The solver is a compiled engine, `fers_calculations`, that
+the package installs; it runs on your machine with no account and no network
+call, free for non-commercial use up to 100 members.
 
 It computes linear and second-order (P-Delta) static analysis, natural
-frequencies, elastic buckling load factors (α_cr), response-spectrum seismic
-analysis, and EN 1993-1-1 steel member checks, flexural and lateral-torsional
-buckling included.
+frequencies, elastic buckling load factors (α_cr), seismic analysis by response
+spectrum and in time (accelerograms), and EN 1993-1-1 steel member checks, flexural
+and lateral-torsional buckling included.
 
 ```bash
 pip install FERS
@@ -33,13 +34,13 @@ print(f"EC3 utilization {ec3['max_utilization']:.2f}")
 
 ```text
 M -45.0 kNm, sag -41.8 mm at x/L 0.50
-EC3 utilization 2.87
+EC3 utilization 3.19
 ```
 
-The sag is 41.3 mm of bending (5wL⁴/384EI) plus 0.4 mm of shear deformation,
-which the engine includes. The beam fails: the ULS moment of 60.75 kNm exceeds
+The sag is 41.3 mm of bending (5wL⁴/384EI) plus 0.5 mm of shear deformation,
+which the engine includes. The beam fails: the ULS moment of 67.5 kNm exceeds
 its bending resistance of 51.9 kNm, and with nothing restraining its compression
-flange, lateral-torsional buckling takes the utilization to 2.87.
+flange, lateral-torsional buckling takes the utilization to 3.19.
 
 ## How it is checked
 
@@ -50,9 +51,10 @@ That suite includes:
 - closed-form beam results: cantilevers, simply supported and fixed-ended beams
   under point, uniform and triangular loads and end moments
   ([tests/beam_equation_checks](https://github.com/Jeroen124/FERS_core/tree/main/tests/beam_equation_checks));
-- nine NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
+- ten NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
   plate (FV1, FV2, FV3, FV5, FV6, FVP), an elliptic membrane (LE1), warping
-  torsion of a Z-section (LE5) and a skew plate (LE6)
+  torsion of a Z-section (LE5), a skew plate (LE6) and a membrane with a hot
+  spot (T1)
   ([tests/nafems](https://github.com/Jeroen124/FERS_core/tree/main/tests/nafems)).
   Each one's target, result and error is on
   [ferscloud.com/nafems](https://ferscloud.com/nafems), solved live in your
@@ -101,9 +103,12 @@ that fails.
 [docs/command-line.md](https://github.com/Jeroen124/FERS_core/blob/main/docs/command-line.md)
 has every command and exit code.
 
-For AI agents there is a skill (`fers skill --install .`), an
-[MCP server](https://ferscloud.com/mcp) (source: [FERS_mcp](https://github.com/Jeroen124/FERS_mcp)), and a
-Claude Code plugin with both:
+To build your own agent, call the package from Python, run
+`fers check model.json --json` from a shell, or start the
+[MCP server](https://github.com/Jeroen124/FERS_mcp):
+[Build an agent](https://ferscloud.com/docs/build-an-agent) has a complete
+example. For a coding agent there is a skill (`fers skill --install .`) and a
+Claude Code plugin with the skill, a checker agent and the hosted connector:
 `/plugin install fers --marketplace Jeroen124/FERS_core`.
 
 ## More
@@ -111,7 +116,7 @@ Claude Code plugin with both:
 - [Hinges](https://github.com/Jeroen124/FERS_core/blob/main/docs/hinges.md):
   scissor hinges for a continuous beam that turns on what it crosses, and
   member hinges in global or user axes.
-- [Self-weight, seismic analysis and reports](https://github.com/Jeroen124/FERS_core/blob/main/docs/loads-and-analyses.md).
+- [Self-weight, temperature, seismic and time-history analysis, and reports](https://github.com/Jeroen124/FERS_core/blob/main/docs/loads-and-analyses.md).
 - [API keys, solve tokens and timeouts](https://github.com/Jeroen124/FERS_core/blob/main/docs/keys-and-timeouts.md).
 - Plots, section properties meshed from your own dimensions and DXF import are
   extras: `pip install "FERS[plot]"`, `"FERS[sections]"`, `"FERS[dxf]"`, or

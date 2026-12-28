@@ -12,6 +12,7 @@ from .components import (
     _normalize_enum,
     normalize_plate_behavior,
 )
+from .reinforcement import PlateReinforcement
 
 if TYPE_CHECKING:
     from .platesurface import PlateSurface
@@ -42,6 +43,8 @@ class PlateElement:
         plane_state: Union[PlaneState, str, None] = None,
         offset: Optional[float] = None,
         stiffness_modifiers: Optional[PlateStiffnessModifiers] = None,
+        # Omitted on an element meshed from a surface: the engine reads the surface's.
+        reinforcement: Optional[PlateReinforcement] = None,
     ) -> None:
         if len(nodes) not in {3, 4}:
             raise ValueError("PlateElement currently supports TRI3 or QUAD4 topology.")
@@ -68,6 +71,7 @@ class PlateElement:
         self.plane_state = _normalize_enum(PlaneState, plane_state)
         self.offset = float(offset) if offset is not None else None
         self.stiffness_modifiers = stiffness_modifiers
+        self.reinforcement = reinforcement
 
     @classmethod
     def reset_counter(cls) -> None:
@@ -96,6 +100,8 @@ class PlateElement:
             data["stiffness_modifiers"] = self.stiffness_modifiers.to_dict()
         if self.local_x_direction is not None:
             data["local_x_direction"] = self.local_x_direction
+        if self.reinforcement is not None:
+            data["reinforcement"] = self.reinforcement.to_dict()
         # Not part of the solver's PlateElement, which ignores it; written so a
         # model saved and loaded through the SDK keeps it.
         if self.classification:
@@ -142,6 +148,7 @@ class PlateElement:
             plane_state=data.get("plane_state"),
             offset=data.get("offset"),
             stiffness_modifiers=PlateStiffnessModifiers.from_dict(data.get("stiffness_modifiers")),
+            reinforcement=PlateReinforcement.from_dict(data.get("reinforcement")),
         )
 
 

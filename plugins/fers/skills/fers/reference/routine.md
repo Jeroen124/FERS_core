@@ -92,14 +92,17 @@ the solver's output: it should come to the number another way.
 
 ## 8. Code check
 
-`check_beam` for a single steel, timber or concrete beam; `add_unity_check` and
+`check_beam` for a single steel (EN 1993-1-1, or AISC 360-22 with `code`), timber or concrete beam; `add_unity_check` and
 `run_unity_checks`, or `fers check`, for a model. From Python a concrete beam or column takes
-`ec2_concrete_check` and the bars on its section. A check decides only when it reads `pass`
+`ec2_concrete_check` or `aci318_concrete_check` and the bars on its section; a slab takes the
+same check and the bars on its plate surface (`PlateReinforcement`). A check decides only when it reads `pass`
 or `fail`. Undecided means it evaluated nothing, left members out, or a combination did not
 solve: the reasons name which, and the note says the check is open.
 
-An EC3 check takes each member set's length as its buckling length unless you set
-`effective_length_factor_y`/`_z`. Write the buckling lengths it used in the note.
+An EC3 check, and an EC2 check of a column, takes each member set's length as its buckling length
+unless you set `buckling_length_y`/`_z` or `effective_length_factor_y`/`_z` on the set. In a set
+that is not one straight line it takes the straight run through each member. Write the buckling
+lengths it used in the note.
 
 ## 9. Calculation note
 

@@ -48,6 +48,11 @@ ALL_FACTORIES = [
     MaterialLibrary.concrete_C35_45,
     MaterialLibrary.concrete_C40_50,
     MaterialLibrary.concrete_C45_55,
+    MaterialLibrary.concrete_3000psi,
+    MaterialLibrary.concrete_4000psi,
+    MaterialLibrary.concrete_5000psi,
+    MaterialLibrary.concrete_6000psi,
+    MaterialLibrary.concrete_8000psi,
     # cast iron
     MaterialLibrary.cast_iron_grey,
     MaterialLibrary.cast_iron_ductile,
@@ -58,7 +63,7 @@ ALL_FACTORIES = [
     MaterialLibrary.glulam_GL28h,
 ]
 
-EXPECTED_TOTAL = 28  # update this when new materials are added
+EXPECTED_TOTAL = 39  # update this when new materials are added
 
 
 # Return type and completeness
@@ -114,6 +119,10 @@ class TestPhysicalSanity:
         """Shear modulus must be less than Young's modulus for any isotropic material."""
         mat = factory()
         assert mat.g_mod < mat.e_mod
+
+    @pytest.mark.parametrize("name", MaterialLibrary.list_available())
+    def test_thermal_expansion_is_per_degree_celsius(self, name):
+        assert 5e-6 <= MaterialLibrary.get(name).thermal_expansion <= 24e-6
 
     @pytest.mark.parametrize(
         "factory", ALL_FACTORIES, ids=lambda f: f.__name__ if hasattr(f, "__name__") else str(f)

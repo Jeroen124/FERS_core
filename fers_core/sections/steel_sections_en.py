@@ -617,7 +617,7 @@ def _build_tabulated(source, family: str, name: str, material: Material) -> Sect
     kind = source.kind_of(name) if source is aisc else "I"
     if kind == "RECT":
         # ASTM A500 is cold-formed (EC3 curve c), with the Manual's 2t corner radius.
-        return Section.create_rhs(
+        section = Section.create_rhs(
             name=name,
             material=material,
             h=d["h"],
@@ -626,12 +626,20 @@ def _build_tabulated(source, family: str, name: str, material: Material) -> Sect
             r_out=2 * d["t"],
             fabrication="cold_formed",
         )
+        if section.profile is not None:
+            # The Manual's b/t takes the flats as B - 3t, the corner radius not being known.
+            section.profile.pop("r", None)
+        return section
     if kind == "ROUND":
         return Section.create_chs(
             name=name, material=material, diameter=d["d"], thickness=d["t"], fabrication="cold_formed"
         )
     factory = Section.create_u_section if family == "PFC" else Section.create_ipe_section
-    return factory(name=name, material=material, h=d["h"], b=d["b"], t_w=d["t_w"], t_f=d["t_f"], r=d["r"])
+    section = factory(name=name, material=material, h=d["h"], b=d["b"], t_w=d["t_w"], t_f=d["t_f"], r=d["r"])
+    k_des = aisc.k_des(name)
+    if k_des is not None:
+        section.profile["k_des"] = k_des
+    return section
 
 
 def _published_shear_areas(source, family: str, name: str, area: float) -> dict:

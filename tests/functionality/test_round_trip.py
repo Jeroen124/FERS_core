@@ -20,6 +20,7 @@ from fers_core import (
     BucklingRestraint,
     DistributedLoad,
     EntityGroup,
+    GroundMotion,
     ImperfectionCase,
     LoadCombination,
     Material,
@@ -44,6 +45,7 @@ from fers_core import (
     PlateMeshSettings,
     PlateOpening,
     PlatePressure,
+    PlateReinforcement,
     PlateStiffnessModifiers,
     PlateSurface,
     ReleaseAxes,
@@ -56,6 +58,7 @@ from fers_core import (
     SupportCondition,
     SurfaceLoad,
     SwayImperfection,
+    TemperatureLoad,
     TranslationImperfection,
     WorkAxis,
     WorkPlane,
@@ -116,11 +119,24 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         ),
         general_info=GeneralInfo(project_name="Kitchen sink", author="FERS tests", version="2.0"),
         unit_settings=UnitSettings(
-            system="metric", length_unit="m", force_unit="N", density_unit="kg/m3", pressure_unit="Pa"
+            system="metric",
+            length_unit="m",
+            force_unit="N",
+            density_unit="kg/m3",
+            pressure_unit="Pa",
+            temperature_unit="fahrenheit",
         ),
     )
 
-    steel = Material(name="S355", e_mod=210e9, g_mod=81e9, density=7850.0, yield_stress=355e6)
+    steel = Material(
+        name="S355",
+        e_mod=210e9,
+        g_mod=81e9,
+        density=7850.0,
+        yield_stress=355e6,
+        ultimate_stress=490e6,
+        thermal_expansion=6.7e-6,
+    )
     timber = Material(
         name="CLT",
         e_mod=11e9,
@@ -178,6 +194,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         i_yz=1.0e-7,
         centroid_y=0.01,
         centroid_z=0.02,
+        profile={"kind": "IShape", "t_f": 0.008, "t_w": 0.0053, "r": 0.009, "k_des": 0.017, "welded": True},
         ec3={
             "section_class": 2,
             "buckling_curve_y": "A",
@@ -199,7 +216,13 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         yield_stress=32e6,
         family="Concrete",
         concrete=ConcreteProperties(
-            strength_class="C32/40", f_ck=32e6, f_ctm=3.0e6, e_cm=33.3e9, cement_class="R"
+            strength_class="C32/40",
+            f_ck=32e6,
+            f_ctm=3.0e6,
+            e_cm=33.3e9,
+            cement_class="R",
+            fc_prime=33e6,
+            lightweight_factor=0.85,
         ),
     )
     strut_section = Section.create_rectangular_section(
@@ -369,6 +392,13 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         classification="slab",
         local_x_direction=(1.0, 0.0, 0.0),
         mesh_group_id=7,
+        reinforcement=PlateReinforcement.from_cover(
+            0.03,
+            z_negative={"x": (0.012, 0.15), "y": (0.010, 0.2)},
+            z_positive={"y": (0.010, 0.25)},
+            f_yk=450e6,
+            one_way_span="x",
+        ),
     )
     model.add_plate_surface(slab)
     deck = PlateElement(
@@ -383,6 +413,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         plane_state="PlaneStrain",
         offset=0.002,
         stiffness_modifiers=PlateStiffnessModifiers(bending=0.4, membrane=0.6, shear=0.7),
+        reinforcement=PlateReinforcement(z_positive_x=(0.008, 0.1, 0.004)),
     )
     model.add_plate(deck)
     slab.generated_plate_element_ids = [deck.id]
@@ -405,9 +436,10 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         )
     )
 
-    dead = model.create_load_case("Dead", load_duration="Permanent")
-    live = model.create_load_case("Live", load_duration="MediumTerm", psi_2=0.3)
+    dead = model.create_load_case("Dead", load_duration="Permanent", action="Dead")
+    live = model.create_load_case("Live", load_duration="MediumTerm", psi_2=0.3, action="Live")
     model.settings.analysis_options.self_weight_load_case_id = dead.id
+    model.settings.analysis_options.direct_analysis = True
     NodalLoad(knee, dead, 1000.0, (0.0, -1.0, 0.0))
     NodalMoment(apex, dead, 50.0, (0.0, 0.0, 1.0))
     DistributedLoad(
@@ -444,12 +476,20 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
     )
     PlatePressure(load_case=live, magnitude=1500.0, direction=(0.0, -1.0, 0.0), plate_element_id=deck.id)
 
+    warm = model.create_load_case("Summer", action="Temperature")
+    TemperatureLoad(warm, delta_t=50.0, whole_model=True)
+    TemperatureLoad(warm, delta_t=-10.0, member_set=rail)
+    TemperatureLoad(warm, delta_t_y=25.0, delta_t_z=-5.0, member=rafter)
+    TemperatureLoad(warm, delta_t_z=20.0, surface_id=slab.id)
+    TemperatureLoad(warm, delta_t=5.0, plate_element_id=deck.id)
+
     uls = LoadCombination(
         name="ULS 1",
         load_cases_factors={dead: 1.35, live: 1.5},
         situation="Persistent",
         check="ALL",
         limit_state="ULS",
+        design_basis="Strength",
     )
     model.add_load_combination(uls)
     if results == "requests":
@@ -525,6 +565,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         method="BOTH",
         num_modes=4,
         directions=["X", "Y", "Z"],
+        storeys=4,
         modal_combination="SRSS",
         directional_combination="PERCENT30",
         damping=0.03,
@@ -535,6 +576,25 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         include_geometric_stiffness=True,
         tolerance=1e-7,
         max_iterations=70,
+    )
+    record = GroundMotion.record([0.0, 0.1, -0.2], time_step=0.01, scale=9.81)
+    spectrum = SeismicAnalysisSettings.eurocode_spectrum(ag=2.5, ground_type="C", q=1.0)
+    artificial = GroundMotion.artificial(spectrum, seed=7, time_step=0.02, stationary_duration=12.0)
+    model.add_time_history_analysis(
+        [GroundMotion(x=record, y=record, z=artificial, name="Main shock")],
+        combination="MEAN",
+        damping=0.03,
+        damping_periods=(0.8, 0.1),
+        time_step=0.005,
+        free_vibration=1.5,
+        mass_formulation="LUMPED",
+        include_structural_mass=False,
+        mass_sources=[(live, 0.3)],
+        static_load=dead,
+        stiffness_reference=dead,
+        include_geometric_stiffness=True,
+        history_nodes=[apex],
+        history_interval=0.05,
     )
     return model
 
@@ -908,6 +968,7 @@ def test_seismic_and_report_options_survive():
     assert seismic.method == "BOTH"
     assert seismic.spectrum_z == {"CustomPoints": {"points": [[0.0, 2.0], [0.5, 5.0], [2.0, 1.0]]}}
     assert seismic.mass_sources == [{"load_case_id": reloaded.load_cases[1].id, "psi": 0.3}]
+    assert seismic.storeys == 4
     options = reloaded.settings.analysis_options
     assert options.include_report_html is True
     assert options.render_unity_reports is True

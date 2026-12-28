@@ -31,14 +31,14 @@ from .loads.memberpointload import MemberPointLoad
 from .loads.loadcombination import LoadCombination
 from .loads.enums import LimitState
 from .settings.enums import AnalysisOrder, Dimensionality
-from .unity_checks import ec3_steel_check, all_members
+from .unity_checks import aisc360_steel_check, ec3_steel_check, all_members
 
-# Nominal EN steel grades (SI). E/G/ρ are common to all; only f_y differs.
+# Nominal EN steel grades (SI). E/G/ρ/α are common to all; only f_y differs.
 _STEEL_GRADES = {
-    "S235": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6),
-    "S275": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=275e6),
-    "S355": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=355e6),
-    "S460": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=460e6),
+    "S235": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6, thermal_expansion=12e-6),
+    "S275": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=275e6, thermal_expansion=12e-6),
+    "S355": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=355e6, thermal_expansion=12e-6),
+    "S460": dict(e_mod=210e9, g_mod=81e9, density=7850, yield_stress=460e6, thermal_expansion=12e-6),
 }
 
 _SUPPORTS = ("simply_supported", "cantilever", "fixed")
@@ -49,9 +49,7 @@ def _resolve_material(material: Union[str, Material]) -> Material:
         return material
     grade = str(material).upper().removeprefix("STEEL_")
     if grade in _STEEL_GRADES:
-        material = Material(name=grade, family="Steel", **_STEEL_GRADES[grade])
-        material.si_library = True
-        return material
+        return Material(name=grade, family="Steel", **_STEEL_GRADES[grade])._mark_preset()
     # A library name, or its class alone: "Timber C24" or "C24", "GL24h".
     wanted = str(material).lower()
     for name in MaterialLibrary.list_available():
@@ -74,11 +72,11 @@ def _require_steel(material: Material, builder: str) -> None:
     elif what == "concrete":
         advice = (
             "build the model with create_beam, give its section a SectionReinforcement and add "
-            "unity_checks.ec2_concrete_check, the EN 1992-1-1 check."
+            "unity_checks.ec2_concrete_check (EN 1992-1-1) or aci318_concrete_check (ACI 318-19)."
         )
     else:
         advice = "FERS has no check for it yet: build the model with create_beam and read its forces."
-    raise ValueError(f"{builder} checks steel to EN 1993-1-1, and {material.name} is {what}: {advice}")
+    raise ValueError(f"{builder} checks steel members, and {material.name} is {what}: {advice}")
 
 
 def _resolve_section(section: Union[str, Section], material: Material) -> Section:
@@ -190,17 +188,19 @@ def check_beam(
     point_load_kN: Optional[float] = None,
     restrained: bool = False,
     c1: Optional[float] = None,
-    uls_factor: float = 1.5,
-    check_id: str = "ec3",
-    check_name: str = "EN 1993-1-1 member check",
+    uls_factor: Optional[float] = None,
+    check_id: Optional[str] = None,
+    check_name: Optional[str] = None,
+    code: str = "EC3",
+    design_method: str = "LRFD",
 ) -> FERS:
-    """Build a beam with a full EN 1993-1-1 (EC3) steel member check.
+    """Build a beam with a full steel member check: EN 1993-1-1 (``code="EC3"``) or
+    AISC 360-22 (``code="AISC 360-22"``, in ``design_method`` "LRFD" or "ASD").
 
     A single-member span, so buckling lengths default to the full span. Adds a ULS
-    load combination (``uls_factor`` × the load) and an Ec3Steel unity check over
+    load combination (``uls_factor`` × the load) and the code's unity check over
     the member. After ``.run_analysis()``, read ``.unity_check_results()`` for the
-    governing utilization and the per-rule trace (bending, shear and combined N+M
-    cross-section resistance).
+    governing utilization and the per-rule trace.
 
     Args:
         span: Beam length in metres.
@@ -222,20 +222,26 @@ def check_beam(
             left out.
         c1: Moment-gradient factor C1 for the critical moment of 6.3.2 (1.0 for a
             uniform moment, 1.13 for a uniform load on a simple span). Omitted, the
-            solver takes the critical moment from the beam's own moment diagram.
-        uls_factor: ULS load factor applied in the load combination (default 1.5, the
-            imposed-load factor of EN 1990; pass 1.35 for a permanent load).
-        check_id: Identifier for the unity check.
+            solver takes the critical moment from the beam's own moment diagram. Under
+            AISC 360 it is C_b (F1-1), omitted taken from the moment diagram.
+        uls_factor: Load factor applied in the load combination. Default 1.5, the
+            imposed-load factor of EN 1990 (pass 1.35 for a permanent load); under AISC 360
+            1.6, ASCE 7's on a live load in LRFD, and 1.0 in ASD.
+        check_id: Identifier for the unity check ("ec3" or "aisc360" when omitted).
         check_name: Display title for the unity check.
+        code: "EC3" or "AISC 360-22" ("AISC" and "AISC 360" are read too). An AISC
+            check needs the section's ``profile``, which named sections carry.
+        design_method: "LRFD" or "ASD", for AISC 360.
 
     Returns:
         A :class:`FERS` model - call ``.run_analysis()`` then ``.unity_check_results()``.
 
     Note:
-        Covers cross-section resistance (bending, shear, N+M) and lateral-torsional
-        buckling (6.3.2), both on the actual strong (major) axis - verified against
-        hand calculations. Requires ``fers_calculations >= 0.2.42`` (the major-axis
-        LTB fix); an older solver reports the LTB row as 0.
+        Covers cross-section resistance (bending, shear, N+M), shear buckling of a slender
+        web (EN 1993-1-5) and lateral-torsional buckling (6.3.2), on the actual strong
+        (major) axis - verified against hand calculations. Requires
+        ``fers_calculations >= 0.2.42`` (the major-axis LTB fix); an older solver reports
+        the LTB row as 0.
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")
@@ -252,6 +258,15 @@ def check_beam(
     support = str(support).lower()
     if support not in _SUPPORTS:
         raise ValueError(f"support must be one of {_SUPPORTS}; got {support!r}.")
+
+    aisc = str(code).replace(" ", "").upper() in ("AISC", "AISC360", "AISC360-22")
+    if not aisc and str(code).upper() not in ("EC3", "EN1993-1-1", "EN 1993-1-1"):
+        raise ValueError(f"code must be 'EC3' or 'AISC 360-22'; got {code!r}.")
+    asd = str(design_method).upper() == "ASD"
+    if str(design_method).upper() not in ("LRFD", "ASD"):
+        raise ValueError(f"design_method must be 'LRFD' or 'ASD'; got {design_method!r}.")
+    if uls_factor is None:
+        uls_factor = (1.0 if asd else 1.6) if aisc else 1.5
 
     mat = _resolve_material(material)
     _require_steel(mat, "check_beam")
@@ -294,16 +309,32 @@ def check_beam(
 
     calc.add_load_combination(
         LoadCombination(
-            name="ULS",
+            name="ASD" if aisc and asd else "ULS",
             load_cases_factors={lc: uls_factor},
             check="ULS",
             limit_state=LimitState.ULS,
+            design_basis="AllowableStress" if aisc and asd else None,
         )
     )
+    if aisc:
+        method = "ASD" if asd else "LRFD"
+        calc.add_unity_check(
+            aisc360_steel_check(
+                check_id or "aisc360",
+                check_name or f"AISC 360-22 member check ({method})",
+                design_method="Asd" if asd else "Lrfd",
+                # One span on its supports: nothing sways.
+                braced_frame=True,
+                cb=c1,
+                include_ltb=not restrained,
+                applies_to=all_members(),
+            )
+        )
+        return calc
     calc.add_unity_check(
         ec3_steel_check(
-            check_id,
-            check_name,
+            check_id or "ec3",
+            check_name or "EN 1993-1-1 member check",
             applies_to=all_members(),
             limit_state="ULS",
             include_ltb=not restrained,
@@ -346,12 +377,11 @@ def check_strut(
         length: System length in metres. With no `buckling_restraints` on the set
             this is also the buckling length, scaled by `k_y`/`k_z`.
         section: A :class:`Section`, or a European section name (e.g. ``"IPE300"``).
-            Build it from one of the ``Section.create_*`` factories with
-            ``classify_for="compression"`` to get the section class, buckling
-            curves and effective area derived for you. Classification is opt-in
-            because it depends on the stress state - the same web can be class 4
-            in compression and class 1 in bending - and without it the solver
-            defaults every curve to b and infers class 1 from ``wpl_y``.
+            The ``Section.create_*`` factories fill in the buckling curves and, for an
+            I, a rectangular or a round hollow section, the plate sizes the check
+            classifies the section from for each load combination. A channel or an
+            angle has none: give it ``classify_for="compression"`` for its class and
+            effective area, or the check assumes class 1 and says so.
         material: A :class:`Material` or a grade name (``"S235"`` … ``"S460"``).
         axial_load: Compression in newtons. Any positive value works; the
             utilization scales linearly with it.

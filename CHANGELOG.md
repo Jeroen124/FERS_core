@@ -7,6 +7,348 @@
   simply supported slab (Kirchhoff plates on a grid with pinned edges, Poisson's ratio through `g_mod`, against
   Navier's series). Agents working from the skill had guessed both.
 
+## 0.2.108
+
+- **Pins engine 0.2.176** (results change):
+  - **Load combinations with one name, or without one, each keep their results, and a check reads them all.** Results are
+    kept by name, and `LoadCombination()` without a name is "Load Combination" every time. Of two such combinations every
+    check read only one, and nothing said so: a shed that fails at 1.35 passed at 0.18.
+  - **The first of a name keeps it, the next is "Load Combination (2)".** An empty name becomes "Combination 3" or
+    "Load case 3", with its id for the number. The warning `result_sets_renamed` on each result set names the ids, with the
+    name before and after.
+  - Where the last of a name was kept (second order, ties, struts, one-way supports, imperfections), that name now gives
+    the first one.
+  - **The EN 1993-1-1 check has a row for the torsion of a tube** (§6.2.7), and its shear and bending count the torque. An
+    SHS 100x100x5 in S355 under twice the torque that it resists read 0.0 and Green; it reads 2.0. For any other section
+    the message says that the torsion is not checked, and a member that carries nothing else reads `NotChecked`.
+  - **Three small faults in the same check:** a shear over its resistance made a bending row negative; a shear about turned
+    principal axes (an angle, a Z) is read where it peaks; a thin tube with large corners gets no verdict, where it passed.
+- **The AISC 360-22 check covers a flat steel bar** (results change). `Section.create_rectangular_section` writes the
+  section's `profile` for steel, as the factories for I sections, tubes and pipes do. Without it the check reported the
+  member as `NotChecked`. The Eurocode 3 check gives the same numbers and no longer says that it assumes class 1.
+
+## 0.2.107
+
+- **Pins engine 0.2.175** (results change):
+  - **A slack tie or strut bends under the load on it.** A `Tension` member that is pushed, or a `Compression` member that is
+    pulled, carries no axial force, and the engine gave it no shear and no moment either, so its check passed at 0.0. It has
+    the forces of a simple span now: an HEA 120 of 6 m as a pulled strut under 3 kN/m of wind reads 0.98 to EN 1993-1-1.
+    The steel and timber checks still leave the bending of a `Tension` member out.
+  - **Its own weight shows as a small axial force**, a pull above and a push below, zero on average. "Zero at both ends" no
+    longer tells which members are slack.
+  - **A unity check does not read what did not settle** (engine 0.2.174). A combination with one-way supports, ties or struts
+    for which the solver found no settled state counts as unsolved: the check reads `Indeterminate`, or `Red` where the others
+    already fail, and names the combination in `unsolved_combination_ids`. A frame on three push-only feet read Green 0.355
+    on numbers that the result itself called wrong.
+
+## 0.2.106
+
+- **Time-history analysis.** `model.add_time_history_analysis(GroundMotion.from_spectrum(spectrum, count=7), combination="MEAN")`
+  shakes the model with accelerograms and follows its response in time.
+  - Artificial records follow an elastic spectrum of EN 1998-1 or your own; `GroundMotion.record(accelerations, time_step)`
+    takes a measured one. Each ground motion shakes along one, two or three axes at once.
+  - `resultsbundle.time_history` holds the greatest and the least of every displacement, force and reaction, what acts
+    together at the peak of the base shear, and the chosen nodes over time.
+  - `static_load` is the load that rests on the structure meanwhile, and `include_geometric_stiffness=True` counts its
+    P-Δ effect. The response is linear: ties and one-way supports keep the state they start in.
+  - Example 152 gives a portal frame seven artificial records. The mean of their base shears is 20.95 kN, against 20.75 kN
+    by hand from the spectrum they follow.
+- **Pins engine 0.2.173** (results change):
+  - **A flat slab or a mat is designed for the mean moment over a strip at its columns**, a quarter of the shorter span to
+    each side, in both concrete checks. EN 1992 read the elements' centres, which show too little of it on a coarse mesh, so
+    slabs passed that should fail: 0.37 on six elements from column to column, where it reads 0.52 now and a fine mesh 0.53.
+    ACI 318 read the mesh's peak, which is safe and asks for too much steel.
+  - **The EN 1992 check reads the moment in a span by the elements' nodes.** Their centres show too little of it as well: under
+    1.15 times the load that its bars hold, a slab of 6 x 6 m on four walls passed at 0.77 on four elements a side.
+  - **An element too coarse to tell reads `NotChecked`**, with the width that settles it. Give a slab eight elements or more
+    from support to support, and twelve where the engine makes the mesh.
+  - **An ACI 318 check in service no longer stops the solve on a rigid member.** A check on all members of a model with one
+    rigid link was enough for "index out of bounds" and no result at all. Rigid members have no row of their own now, in
+    EN 1992 and EN 1995 too, and a rigid piece inside a beam goes with that beam.
+  - **A cantilever that carries something at its tip is no longer read as a span.** Its deflection was measured from the line
+    through its ends, which goes down with the tip: a beam of 3 m with 5 kN on an arm at its tip passed on 0.24 mm of 10,
+    where the tip goes down 1.25. It is `NotChecked`: "a cantilever", as one with a bare tip was, unless it is over the limit
+    already. A row of cantilevers with a beam along their tips is still read as spans, and the result says so.
+  - **A loose ring of 32 or more members**, joined to nothing, no longer keeps a check from ending.
+  - **A `custom_spectrum` whose table starts at its longest period** was read as that one value at every period. The base
+    shear of the portal above came out at 1.5 kN; it is 20.6 kN in either order now.
+
+## 0.2.105
+
+- **Temperature loads.** `TemperatureLoad(case, delta_t=30.0, whole_model=True)` heats the whole model, or one member,
+  member set, plate surface or element; `delta_t_y` and `delta_t_z` make one face warmer than the other. What cannot
+  expand gets the force, in first order, second order and buckling. `UnitSettings(temperature_unit=...)` gives the degree.
+  - A material needs its `thermal_expansion`, and every `MaterialLibrary` preset has it now.
+  - A load case takes the action `Temperature`. ASCE 7 leaves its factor to the engineer: `generate_asce7_combinations`
+    names such a case and leaves it out.
+  - Checked against NAFEMS T1, a membrane with a hot spot: 48.3 MPa beside the spot for 50, and 49.7 on a finer mesh.
+- **Pins engine 0.2.170** (results change):
+  - **A floor of plates that turns with its beams and columns** leaned on nothing: an L-shaped floor under wind read forces
+    4 % too small, and a slab on one column a base shear a fifth too low. A part that only that made-up stiffness holds, such
+    as a bracket on one node of a wall, gets the warning `plate_turn_made_up`.
+  - **Cables buckle and vibrate with the tension they hang in.** At a reference load they were taut along their chord: a mast
+    with four guys read a critical load factor of 4.72 for 0.787.
+  - **A loaded beam in P-Delta on a connector that gives along it** feels its own thrust: 53.6 kNm, where it read 46.7.
+  - **A load combination numbered 0** stays out of the results of an earthquake.
+
+## 0.2.104
+
+- **Pins engine 0.2.166** (trusses, ties and struts under a load of their own; results change):
+  - **A `Truss`, `Tension` or `Compression` member has forces between its ends.** It had its two end forces alone, so its own
+    weight or a load on it bent it without a word: 2 m under 19.62 kN/m read 19.6 kN of shear and no moment. It reads
+    9.81 kNm now, in the diagram and in the checks: an HEA120 of 6 m under 4 kN/m goes from 0.00, passes, to 1.04, fails.
+    The steel and timber checks leave the bending of a `Tension` member out, as a rod hangs in its own weight.
+  - **A load that is not even along such a member** went to its ends as in a clamped beam: 1,418 and 82 N where 1,312.5 and
+    187.5 are right.
+  - **A steel beam in line with a loaded `Tension` member** gets the right lateral-buckling moment: 1.40, where it read 1.74.
+  - **The global `maximums` and `minimums` of an earthquake result** no longer hold forces in the member's own axes.
+- `fers solve` counts and names the warnings of the seismic analysis with the others (`1 warning (seismic_too_few_modes)`).
+  It read the load cases and combinations only, so a base shear from too few modes came without a word.
+
+## 0.2.103
+
+- **Pins engine 0.2.165** (hinged columns, rods with a pretension, seismic modes; results change):
+  - **Frames on hinged columns sway as by hand** in first order. A beam pinned at both ends between columns that are hinged at
+    their tops can spin about its own axis. The solver held that with springs, and they took part of the load: two columns of
+    4 m, HEA140 about the weak axis, with 1 kN sideways swayed 9.12 mm where 13.05 mm is right. Since 0.2.101 most of those
+    frames were called a mechanism (`singular_model`).
+  - **A rod with a `pretension` goes slack.** A `Tension` or `Compression` member with a `pretension` took force of the wrong
+    sign too: of two crossing rods with 1 N in them the one pulled with 60.6 kN and the other pushed with 62.4. The first
+    pulls with 120.9 now and the second hangs slack, as without a pretension.
+  - A hall that has both can be refused as singular in second order and by the lateral-force method where it was solved
+    before: the rods that pushed often hid that its beams can spin.
+  - **A seismic analysis warns when its modes take too little of the mass** (`seismic_too_few_modes`): the base shear then
+    comes out too low, down to nothing in a hall with pinned beams. The warning says to raise `num_modes`. A part that next to
+    nothing holds is named too (`seismic_mass_not_held`). No number changes.
+
+## 0.2.102
+
+- **Reinforced concrete to ACI 318-19.** `unity_checks.aci318_concrete_check(...)` checks beams and columns with a
+  solid rectangle, slabs, and the slab at each column and point support. Pins engine 0.2.164.
+  - Strength combinations (`generate_asce7_combinations`) get axial force with flexure, shear, and the limits on bars,
+    stirrups and ties; SLS ones crack control and the deflections of Table 24.2.2, which read each load case's
+    `action` and `psi_2`. Every result states the steel its forces ask for.
+  - A slender column gets the moment magnifier of §6.6.4 in rows of its own. In a first-order solve the frame has to
+    be marked `braced=True`; else it reads `NotChecked`.
+  - The moments of a slab are followed over each element, so that a strip reads right on a coarse mesh too. What a mesh
+    cannot show reads `NotChecked`: one element between two supports that take a moment, or one beside a column that is
+    longer or wider than a quarter of the shorter span.
+  - Springs at all nodes of a slab are soil: what they push is a load on it. A much stiffer one among them is a pile, and
+    equal ones 0.6 m or more apart, which may be either, get no verdict. A footing under one column bends by the moment
+    of the soil pressure past the column's face, shared over its width.
+  - A column of steel or timber needs `punching_support_width`, the side of its base or cap plate: the slab counts as
+    loaded up to midway between the column's sides and the plate's edges (§13.2.7).
+  - A slab with `one_way_span` on its reinforcement needs no bars for a face that only its twist stretches, short of
+    cracking it, nor for what Poisson's ratio brings across the span.
+- **Concrete in US terms.** `ConcreteProperties(fc_prime=..., lightweight_factor=...)`, the presets
+  `MaterialLibrary.concrete_3000psi()` to `concrete_8000psi()`, and `us_bar("#8")` for the diameter of a bar.
+- **The AISC 360-22 check under the Direct Analysis Method** (results change). Over α·P_r/P_ns = 0.5 the magnifier B1
+  takes the stiffness 0.8·τ_b·EI; it took 0.8·EI, by which a stocky beam-column could read up to 2 % too low. P_ns of a
+  section with slender parts is that of its effective area. Slender flanges about the weak axis hold 1.4 % more
+  (F6-4 of the 2022 edition).
+- **`MaterialLibrary.A500_GrC_round()` has F_y = 50 ksi**, the yield stress of round HSS since A500-21. It was 46.
+- **The deflection a check reads** (`unity_checks.member_deflection`, and the timber and concrete checks' own) leaves
+  out shear deformation in a model with `include_shear_deformation=False`, as the solve does (results change).
+- **Bending of slabs to EN 1992** (engine 0.2.163; results change):
+  - The moment at a wall, a beam or a fixed edge counts. An element read its moment at its own centre, where it is
+    smaller, so a coarse mesh could pass a slab that fails: two spans of 5 m over a wall read 0.55 on four elements a
+    span, and read 1.05 now, as by hand.
+  - It is read at the face of a wall of plates or of a rectangular concrete beam, and at the axis of any other support.
+    The row `Moment at the line support` says which.
+  - Where the mesh is too coarse to tell, the result is `NotChecked` and names the width of element that settles it.
+  - Moments in the span and over a column are still read at the elements' centres, too little on a coarse mesh: give a slab
+    at least eight elements from support to support, and twelve where it spans both ways or stands on columns.
+- **Punching to EN 1992** (results change): between a column above and one below of two sizes the loaded area is that
+  of the column which brings the force, not the smaller; a column beside a step in the slab's edge is an edge column,
+  not a corner one; and coordinates rounded to three decimals no longer move a result.
+- An SLS combination marked `AllowableStress` is read by the steel, timber and concrete checks, which skipped it.
+
+## 0.2.101
+
+- **Pins engine 0.2.162** (members that are drawn in pieces, and loads that a solve lost; results change):
+  - The steel, timber and concrete checks measure a member along the straight run it is part of, where it is in no member
+    set or in one whose members do not all lie on one line. They took the length of the piece, and did not say so: a pinned
+    column of 6 m, HEA140 in S355 under 200 kN, reads 1.105 in one piece and read 0.377 in two. It reads 1.105 either way
+    now. The run ends where another member, a plate or a support that holds it both ways comes in, and the message names it.
+  - What comes in from the side counts as a hold, whether anything braces it or not. Where two columns are only tied to
+    each other halfway, give their set its buckling lengths.
+  - `buckling_restraints` count along the run. In a set that is not one line they were ignored.
+  - A post or a beam that carries an arm at its free end is a cantilever: a GL24h post with a bracket on top reads 0.611,
+    where it read 0.183.
+  - A long row of posts or beams in one set no longer passes for one beam. 41 beams IPE400 of 4 m, 5 m apart under 300 kN
+    each, read 0.174 and read 0.241 now, as 40 of them did.
+  - Point loads a rounding apart, such as 0.3 and 3 * 0.1, act at one place. The engine stopped on them or lost part of the
+    load, and 150 kN at 0.1 mm from a node gave 150.488 kN of reactions.
+  - Every part of a model has to balance by itself, not only the whole. A result that lost over 1 % of its load has the new
+    error `reactions_miss_load`, which `fers solve` and `fers check` exit 4 on; between 0.1 and 1 % it is a warning.
+  - A member whose set is one straight line keeps its numbers.
+
+## 0.2.100
+
+- The README's first example shows what it prints now: utilization 3.19 at a ULS moment of 67.5 kNm. It still had the
+  2.87 of a load factor of 1.35. The README links to a guide for building your own agent. Results do not change.
+
+## 0.2.99
+
+- **Pins engine 0.2.161** (the steel check of slender webs, and vibration of models with hinged members; results change):
+  - The check to EN 1993-1-1 looks at shear buckling of a slender web, to EN 1993-1-5 §5. It compared the shear with
+    the resistance to yielding however thin the web was, and did not say so. A welded girder of 1500 x 300 x 8 x 15 in
+    S355 under 1,000 kN of shear reads 1.31, where it read 0.69.
+  - Where the shear is over half of what the web holds, the bending beside it is checked too (§7.1).
+  - Both work from the plate sizes in `Section.profile`, for the web of an I and the walls of a rectangular tube: with
+    stiffeners at the supports and none between them, as the message says. An angle, a channel or a section made from
+    bare numbers reads as before, and its message now says that shear buckling is not checked.
+  - The mass of a member with a hinge, or of a `Truss`, `Tension` or `Compression` member, reaches its joints through its
+    releases. A joint had to swing the beams that only lean on it, so frequencies and earthquake forces came out too low. A
+    clamped column of 4 m with a beam of 12 m pinned to its top reads 3.22 Hz and 745 N of base shear, for 2.96 Hz and
+    605 N. A model without such members keeps its numbers.
+  - A beam that can spin about its own axis with its two joints no longer stops the search for modes. It reads 0 Hz and
+    takes one of the modes asked for: ask for more where `participating_mass_ratio` is low.
+  - With X up, the refusal of a seismic analysis with two spectra and no `directions` gave advice that led to too small a
+    base shear. It now says which spectrum each axis takes. Only words change.
+
+## 0.2.98
+
+- The Claude plugin's README no longer tells users to add the local MCP server: the plugin does not declare it, and the
+  Claude directory refuses a plugin that points to a server it does not declare. The hosted connector and
+  `pip install FERS` stay as they were. Results do not change.
+
+## 0.2.97
+
+- **Pins engine 0.2.160** (the concrete check of slabs; results change):
+  - An element beside a support that is wider than twice the effective depth read its shear too far from the support, so a
+    coarse mesh could pass a slab that fails. It is now read at its centre and at d from the support with all of the load
+    between: it fails by the first, passes by the second, and between the two it is `NotChecked`. The message then says how
+    wide the elements may be. A cover of 3 x 3 m and 400 mm that carries 1.12 of its shear resistance passed at 0.90 on
+    three elements a side.
+  - A light partition, or a small force on a node near a support, no longer makes a floor fail in shear. A floor of 6 x 6 m
+    and 200 mm under 20 kN/m² with a partition of 3 kN/m read up to 1.41, and reads 0.39 to 0.43.
+  - A floor drawn as a surface on held nodes no longer fails in its corners with a mesh of triangles.
+- **With it engine 0.2.159** (automatic meshes of plate surfaces; results change where the old mesh was off):
+  - Surfaces of one `mesh_group_id` keep to their `target_size`. The mesh along shared edges could grow until it was
+    many times finer than asked, or stop with "Plate element triangle is degenerate": nine bays of 5.7 x 6.1 m at
+    0.75 m got 31,202 nodes and get 907. The coarser mesh that was asked for deflects a little less; give a smaller
+    `target_size` for the old accuracy.
+  - Walls and slabs drawn as one group no longer read too high in the concrete shear check: 6 x 6 m of 200 mm on four
+    walls under 12.6 kN/m² read 1.12 to 1.21 before and 0.30 to 0.35 now. By hand it is 0.29.
+  - A model turned in plan gets the same mesh, and so the same results, as the model drawn square.
+  - A wall with a door from the floor and a triangular surface are refined to the target size. A surface with nodes
+    along a slanted edge solves, and an opening on a sloped edge no longer stops the engine.
+
+## 0.2.95
+
+- **Pins engine 0.2.158** (the seismic analysis; results change):
+  - Without `directions` a model is shaken along its two horizontal axes, X and Z with Y up. It was X and Y, so along
+    the vertical and never along Z. A plane model that is held out of its plane is shaken in it alone. Where
+    `gravity_direction` is left at −Y and neither the mass sources nor the supports show that Y is up, the solver
+    refuses and says what to give. It also refuses where Z would be shaken with another spectrum than the other axis.
+  - The lateral-force method takes 15 % off the base shear (λ = 0.85) only for a building that says it has three
+    storeys or more. It took that from three different node heights on: a frame of one storey with a node halfway a post
+    read 144.5 kN for 170.0, one of two storeys 257.9 for 303.5. A taller building reads 18 % more until it gives its
+    storeys, and the result says so.
+  - New warnings: the vertical shaken on a horizontal spectrum, a horizontal axis that is not shaken, a spectrum that is
+    not read, storey heights along a `gravity_direction` that looks forgotten, and mass sources with loads that point
+    up. A negative ψ is refused.
+- **`SeismicAnalysisSettings(storeys=...)`**, the number of storeys the lateral-force method asks for. The texts of the
+  spectra and of `directions` say what the solver does with them.
+
+## 0.2.94
+
+- **Pins engine 0.2.157** (the steel check; results change for slender sections):
+  - The check to EN 1993-1-1 works out the cross-section class itself, for each load combination, from the plate sizes
+    in `Section.profile`. It took class 1 for every section with plastic moduli, so a slender section was checked on
+    its full area. An SHS 400 x 400 x 6 in S355 as a 3 m strut under 2,850 kN reads 1.39, where it read 0.88.
+  - Class 3 takes the elastic moduli, class 4 the effective area and moduli to EN 1993-1-5. A round tube of class 4
+    reads `NotChecked` with the reason, and the check as a whole no longer passes on the other members.
+  - A `section_class` you give goes first, as before. An angle, a channel or a section made from bare numbers has no
+    plate sizes: class 1 is assumed for it, and the message says so.
+  - The message names the class, the part of the section that sets it and where it came from.
+
+## 0.2.93
+
+- **Pins engine 0.2.154** (plates, and the concrete check of slabs; results change), and with it 0.2.153:
+  - A Mindlin plate, which `Auto` is, no longer favours one corner of each element. A square slab on its four edges was
+    sheared most in one corner, and a thin plate on a coarse mesh came out far too stiff: a square 100 times as wide as
+    it is thick deflected 32 % of what it should on 8 x 8 quads, and deflects 72 % now. On fine meshes the numbers move
+    a little. Kirchhoff plates and membranes keep theirs.
+  - An ordinary floor slab no longer fails in shear. 6 x 6 m of 200 mm on four held edges under 12.6 kN/m² read 0.92 to
+    2.14 where a hand calculation gives 0.29, and reads 0.23 to 0.30. An element beside a wall, a beam or a row of held
+    nodes counts its shear toward them, and along them only what bends the slab that way: the rest is where its twist
+    closes. A light bar, a kerb or a stair's riser is no such support, and there all of the shear counts.
+  - A slab of two elements each way reads `NotChecked` where it does not fail: such a mesh cannot show its shear.
+  - The slab check says when the moment at a wall or a fixed edge asks for more than the one at the element's centre,
+    which it reads, and whether the check would fail with it. The verdict does not change.
+  - A steel or timber column without a buckling length says so in the result's `message` in a first-order solve, as a
+    concrete one does: a column that holds the frame against sway buckles over more than its own length.
+  - A seismic mass source whose load has no part along `gravity_direction` is refused, and one with less than half of
+    it there is warned of. The mass was lost without a word, as in a model drawn with Z up that gives no direction.
+- **The skill's slab example** reads the bars from the worst plate element. The governing result can be a node's
+  punching, which asks for none, and the example stopped with an error there.
+
+## 0.2.92
+
+- **Pins engine 0.2.152** (the steel and the timber member check; results change for some members):
+  - A member in tension over one part and in compression over the rest is checked for buckling on that compression,
+    also where the tension is the larger. The checks to EN 1993-1-1 and EN 1995-1-1 read one axial force per member,
+    the largest of either sign. An HEA 120 in S235 over 5 m with 240 kN of tension and 160 kN of compression read 0.40
+    on the tension; its compression is 1.11 times the buckling resistance, and that is what it reads now.
+  - The timber check gives such a member its tension rows and its compression rows.
+  - A tension-only member or a cable is no longer checked for buckling, in the AISC check too: its own weight leaves a
+    trace of compression near its lower end, and a long rod could fail on that.
+  - A member whose axial force keeps one sign reads as before.
+
+## 0.2.91
+
+- **Pins engine 0.2.151** (the concrete check, and plates in a model drawn at an angle; results change):
+  - A braced column with small end moments is no longer taken as stocky in a first-order solve. The slenderness limit
+    of EN 1992-1-1 §5.8.3.1 read the end moments however small they were; r_m is now 1.0 while the imperfection moment
+    N_Ed·e_i is the larger part, and counts that moment in both ends above it. A 300 x 300 column over 5 m that read
+    0.50 with ±0.1 kNm at its ends reads 0.97, as it does without them.
+  - A column without a buckling length says so in the result's `message` in a first-order solve, unless `braced=True`:
+    one that holds the frame against sway buckles over more than its own length.
+  - Slabs: the shear of an element in the punching zone of a column or a support is that node's punching check, so a
+    flat slab no longer fails at every support on the peak the mesh gives there. An element beside a column that
+    passes a moment to the slab can still fail in shear.
+  - Two plate surfaces that share an edge stay joined when the model is turned. Where a coordinate on that edge was
+    zero but for rounding, as after a rotation in code, they came apart without a warning: two 4 x 4 m slabs turned a
+    quarter gave 23.1 mm for 13.1. Models typed on a square grid were right.
+  - The punching perimeter at an edge or corner column of a turned slab keeps all its corners. It read too short,
+    which was on the safe side.
+
+## 0.2.90
+
+- **ASCE 7-22 combinations, §2.4.5 equation 9** (allowable stress, snow beside an earthquake) takes 0.1·S, where it
+  took 0.525·S (results change: that combination gets lighter).
+- **`generate_asce7_combinations()` warns** when a load case that carries load, or the self-weight, has no `action`:
+  such a case is in no combination, which nothing said. The warning names the cases.
+- **W24X55 to AISC 360-22** carries the Manual's k_des in its `profile`, so its web is beyond the limit of G2.1(a) at
+  50 ksi, as the Specification's note says: φ_v = 0.90 where it was 1.00 (results change: 10 % less shear strength). Its
+  web also counts as slightly more slender in compression (about 1 % less strength for a short column).
+
+## 0.2.89
+
+- **Steel members to AISC 360-22, in LRFD or ASD.** `unity_checks.aisc360_steel_check(...)`, and `check_beam(...,
+  code="AISC 360-22", design_method="LRFD")`. Sections carry the plate thicknesses the check classifies from
+  (`Section.profile`): every factory and every catalogue section fills it. `Material(ultimate_stress=...)` gives F_u.
+- **ASCE 7-22 load combinations.** `LoadCase(action=...)` ("Dead", "Live", "RoofLive", "Snow", "Rain", "Wind",
+  "Seismic") and `model.generate_asce7_combinations()`: the §2.3 strength (LRFD) set and the §2.4 (ASD) set,
+  marked `design_basis="AllowableStress"`, which only an ASD check reads. "Effects of one or more loads not
+  acting" are investigated: each row comes again without L, without its companion roof load and, beside E,
+  without S.
+- **US units.** ASTM presets (`MaterialLibrary.A992()`, `A572_Gr50`, `A36`, `A500_GrC_rect`, `A500_GrC_round`,
+  `A53_GrB`), `Material.in_units("ksi", "lb/ft3")`, and `Section.from_name(name, material, length_unit="in")`
+  for a model stored in those units. Pins engine 0.2.150.
+- **`AnalysisOptions(direct_analysis=True)`**: the stiffness reduction of AISC 360 §C2.3 for the Direct Analysis
+  Method, E and G of the steel × 0.8 in the load cases and combinations (the modal, buckling and seismic analyses
+  keep the full stiffness).
+
+## 0.2.88
+
+- **Concrete slabs and punching to EN 1992-1-1.** `ec2_concrete_check` on plates (`plate_surfaces`,
+  `plate_elements`, `all_plates`): bending in both directions at both faces, shear without links, crack width, and
+  punching at each column and point support. The bars are the plate's (`PlateReinforcement`, four layers, and
+  `one_way_span` where the slab spans one way); every element states the steel each layer needs. Pins engine 0.2.149.
+
 ## 0.2.86
 
 - **`AnalysisOptions(max_step_halvings=...)`** bounds how often a second-order solve halves the load steps of a
@@ -2791,7 +3133,6 @@ the engine frees everything after every solve. See the engine CHANGELOG.
   **Note the release ordering it enforces:** this version pins an engine that
   must be on PyPI first. Until `fers_calculations 0.2.54` publishes, that check
   fails by design.
-
 
 ## 0.1.80
 

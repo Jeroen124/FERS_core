@@ -43,6 +43,7 @@ from ..loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from ..loads.memberpointload import MemberPointLoad
 from ..loads.memberpointmoment import MemberPointMoment
 from ..loads.platepressure import PlatePressure
+from ..loads.temperatureload import TemperatureLoad
 from ..plates.plate import PlateElement
 from ..plates.platesurface import PlateSurface
 from ..plates.components import PlateOpening
@@ -68,6 +69,7 @@ from ..settings.eigen_analysis import (
     ModalAnalysisSettings,
     SeismicAnalysisSettings,
 )
+from ..settings.time_history import TimeHistoryAnalysisSettings
 from pydantic import ValidationError as _PydValidationError
 
 from ..types.pydantic_models import FERS as FERSInputSchema
@@ -240,6 +242,15 @@ class _AnalysisView:
     def seismic(self, value):
         self._f.seismic_analysis = value
 
+    @property
+    def time_history(self):
+        """Time-history analysis request (``TimeHistoryAnalysisSettings``), or ``None``."""
+        return self._f.time_history_analysis
+
+    @time_history.setter
+    def time_history(self, value):
+        self._f.time_history_analysis = value
+
     def add_buckling_analysis(self, reference=None, num_modes: int = 1, **kwargs):
         """Delegate to :meth:`FERS.add_buckling_analysis`."""
         return self._f.add_buckling_analysis(reference=reference, num_modes=num_modes, **kwargs)
@@ -251,6 +262,10 @@ class _AnalysisView:
     def add_seismic_analysis(self, spectrum_x, **kwargs):
         """Delegate to :meth:`FERS.add_seismic_analysis`."""
         return self._f.add_seismic_analysis(spectrum_x, **kwargs)
+
+    def add_time_history_analysis(self, ground_motions, **kwargs):
+        """Delegate to :meth:`FERS.add_time_history_analysis`."""
+        return self._f.add_time_history_analysis(ground_motions, **kwargs)
 
     @property
     def load_cases(self):
@@ -280,15 +295,20 @@ class _AnalysisView:
     def add_imperfection_case(self, imperfection_case):
         return self._f.add_imperfection_case(imperfection_case)
 
-    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None, action=None):
         return self._f.create_load_case(
-            name, self_weight=self_weight, load_duration=load_duration, psi_2=psi_2
+            name, self_weight=self_weight, load_duration=load_duration, psi_2=psi_2, action=action
         )
 
     def create_load_combination(
-        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None
+        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None, design_basis=None
     ):
-        return self._f.create_load_combination(name, load_cases_factors, situation, check, limit_state)
+        return self._f.create_load_combination(
+            name, load_cases_factors, situation, check, limit_state, design_basis=design_basis
+        )
+
+    def generate_asce7_combinations(self, **options):
+        return self._f.generate_asce7_combinations(**options, _stacklevel=3)
 
     def create_imperfection_case(self, load_combinations):
         return self._f.create_imperfection_case(load_combinations)
@@ -337,6 +357,7 @@ class FERS:
         self.modal_analysis: Optional[ModalAnalysisSettings] = None
         self.buckling_analysis: Optional[BucklingAnalysisSettings] = None
         self.seismic_analysis: Optional[SeismicAnalysisSettings] = None
+        self.time_history_analysis: Optional[TimeHistoryAnalysisSettings] = None
         self.settings = (
             settings if settings is not None else Settings()
         )  # Use provided settings or create default
@@ -660,7 +681,10 @@ class FERS:
                 "nodes": [node.to_dict() for node in self.get_all_nodes()],
                 "members": [member.to_dict() for member in self.get_all_members()],
                 "member_sets": [member_set.to_dict() for member_set in self.member_sets],
-                "materials": [material.to_dict() for material in materials],
+                "materials": [
+                    material.to_dict(settings_dict["unit_settings"].get("temperatureUnit"))
+                    for material in materials
+                ],
                 "sections": [section.to_dict() for section in sections],
                 "nodal_supports": [
                     ns.to_dict() for ns in self.get_unique_nodal_support_from_all_member_sets()
@@ -707,6 +731,9 @@ class FERS:
         if self.seismic_analysis is not None:
             seismic = self.seismic_analysis
             data["analysis"]["seismic"] = seismic.to_dict() if hasattr(seismic, "to_dict") else seismic
+        if self.time_history_analysis is not None:
+            history = self.time_history_analysis
+            data["analysis"]["time_history"] = history.to_dict() if hasattr(history, "to_dict") else history
         if include_results and self.resultsbundle is not None:
             data["results"] = self.resultsbundle.to_dict()
         else:
@@ -826,6 +853,8 @@ class FERS:
             fers.buckling_analysis = BucklingAnalysisSettings.from_dict(analysis["buckling"])
         if analysis.get("seismic") is not None:
             fers.seismic_analysis = SeismicAnalysisSettings.from_dict(analysis["seismic"])
+        if analysis.get("time_history") is not None:
+            fers.time_history_analysis = TimeHistoryAnalysisSettings.from_dict(analysis["time_history"])
 
         # lookup tables as you already have...
         id_to_shape_path = {
@@ -936,18 +965,19 @@ class FERS:
         for eg_data in as_list(data.get("entity_groups"), "entity_groups"):
             fers.add_entity_group(EntityGroup.from_dict(eg_data))
 
+        membersets_by_id = {ms.id: ms for ms in fers.member_sets}
+
         # load cases
         for lc_data in as_list(data.get("load_cases"), "load_cases"):
-            lc = LoadCase.from_dict(lc_data, nodes=id_to_node, members=id_to_member)
+            lc = LoadCase.from_dict(
+                lc_data, nodes=id_to_node, members=id_to_member, member_sets=membersets_by_id
+            )
             fers.add_load_case(lc)
 
         # load combinations
         for comb_data in as_list(data.get("load_combinations"), "load_combinations"):
             comb = LoadCombination.from_dict(comb_data, load_cases=fers.load_cases)
             fers.add_load_combination(comb)
-
-        # Build membersets_by_id for imperfection cases
-        membersets_by_id = {ms.id: ms for ms in fers.member_sets}
 
         # imperfection cases
         for imp_data in data.get("imperfection_cases", []):
@@ -965,7 +995,7 @@ class FERS:
         fers._advance_id_counters()
         return fers
 
-    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None):
+    def create_load_case(self, name, self_weight=False, load_duration=None, psi_2=None, action=None):
         """Add a load case and return it.
 
         ``self_weight=True`` puts the members' and plates' self-weight into this case: it
@@ -975,7 +1005,9 @@ class FERS:
         permanent-load case, G. Only one case can take the self-weight.
 
         ``load_duration`` and ``psi_2`` are for an EN 1995 timber check, ``psi_2``
-        for an EN 1992 concrete check too: see :class:`LoadCase`.
+        for the EN 1992 and ACI 318 concrete checks too: see :class:`LoadCase`. ``action`` ("Dead",
+        "Live", "RoofLive", "Snow", "Rain", "Wind", "Seismic", "Temperature") is what
+        :meth:`generate_asce7_combinations` reads.
         """
         options = self.settings.analysis_options
         if self_weight and options.self_weight_load_case_id is not None:
@@ -983,7 +1015,7 @@ class FERS:
                 f"load case {options.self_weight_load_case_id} already takes the self-weight "
                 "(analysis_options.self_weight_load_case_id); only one case can"
             )
-        load_case = LoadCase(name=name, load_duration=load_duration, psi_2=psi_2)
+        load_case = LoadCase(name=name, load_duration=load_duration, psi_2=psi_2, action=action)
         self.add_load_case(load_case)
         if self_weight:
             options.enable_self_weight = True
@@ -991,13 +1023,15 @@ class FERS:
         return load_case
 
     def create_load_combination(
-        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None
+        self, name, load_cases_factors, situation=None, check="ALL", limit_state=None, design_basis=None
     ):
         """Add a combination of load cases, each scaled by its factor.
 
         ``limit_state`` ("ULS", "SLS", ... or a ``LimitState``) is what a unity check
         scoped to a limit state selects on: a combination without one is in no
         limit state's scope. ``situation`` is a free label the engine does not read.
+        ``design_basis`` "AllowableStress" marks an ASCE 7 §2.4 (ASD) combination,
+        which only an AISC 360 check in ASD reads.
         """
         load_combination = LoadCombination(
             name=name,
@@ -1005,9 +1039,73 @@ class FERS:
             situation=situation,
             check=check,
             limit_state=LoadCombination._parse_limit_state(limit_state),
+            design_basis=design_basis,
         )
         self.add_load_combination(load_combination)
         return load_combination
+
+    def generate_asce7_combinations(
+        self,
+        *,
+        strength=True,
+        allowable=True,
+        live_half=False,
+        sds=0.0,
+        rho=1.0,
+        _stacklevel=2,
+    ):
+        """Add the ASCE 7-22 combinations of this model's load cases and return them.
+
+        Each load case's ``action`` decides where it goes; a case without one is
+        left out, with a warning if it carries load. So is a Temperature case: ASCE 7
+        leaves its factor to the engineer. ``strength`` adds the §2.3 (LRFD)
+        combinations as ULS, ``allowable`` the §2.4 (ASD) ones as ULS with design basis
+        AllowableStress.
+        ``live_half`` takes the 0.5·L exception of §2.3.1, ``sds`` (S_DS) gives
+        E_v = 0.2·S_DS·D and ``rho`` is the redundancy factor on Q_E.
+        """
+        from fers_core.loads import asce7
+
+        options = self.settings.analysis_options
+        self_weight_id = options.self_weight_load_case_id if options.enable_self_weight else None
+        left_out = [
+            f"'{lc.name}' (id {lc.id})"
+            for lc in self.load_cases
+            if lc.action is None and (lc.has_loads() or lc.id == self_weight_id)
+        ]
+        by_id = {lc.id: lc for lc in self.load_cases}
+        made = []
+        for combo in asce7.generate(
+            [(lc.id, lc.action) for lc in self.load_cases],
+            strength=strength,
+            allowable=allowable,
+            live_half=live_half,
+            sds=sds,
+            rho=rho,
+        ):
+            made.append(
+                self.create_load_combination(
+                    combo.name,
+                    {by_id[i]: f for i, f in combo.factors.items()},
+                    limit_state="ULS",
+                    design_basis=combo.design_basis,
+                )
+            )
+        if left_out:
+            warnings.warn(
+                f"No ASCE 7 combination has load case {', '.join(left_out)}: it has no action. "
+                f"Set LoadCase.action to one of {', '.join(asce7.ACTION_TYPES)}.",
+                stacklevel=_stacklevel,
+            )
+        heated = [f"'{lc.name}' (id {lc.id})" for lc in self.load_cases if lc.action == "Temperature"]
+        if heated:
+            warnings.warn(
+                f"No ASCE 7 combination has load case {', '.join(heated)}: the factor on a "
+                "temperature load is yours to set, at least 1.0 in strength design (§2.3.4) and 0.75 "
+                "beside other loads in ASD (§2.4.4). Add it with create_load_combination.",
+                stacklevel=_stacklevel,
+            )
+        return made
 
     def create_imperfection_case(self, load_combinations):
         imperfection_case = ImperfectionCase(loadcombinations=load_combinations)
@@ -1116,6 +1214,23 @@ class FERS:
         self.seismic_analysis = settings
         return settings
 
+    def add_time_history_analysis(self, ground_motions, **kwargs):
+        """Request a time-history analysis, and return its settings.
+
+        Accepts every :class:`TimeHistoryAnalysisSettings` keyword. The ground motions
+        are records of your own or artificial ones that follow a spectrum::
+
+            spectrum = SeismicAnalysisSettings.eurocode_spectrum(ag=2.0, ground_type="C", q=1.0)
+            model.add_time_history_analysis(
+                GroundMotion.from_spectrum(spectrum, count=3), static_load=gravity
+            )
+
+        The results arrive in ``model.resultsbundle.time_history``.
+        """
+        settings = TimeHistoryAnalysisSettings(ground_motions, **kwargs)
+        self.time_history_analysis = settings
+        return settings
+
     def add_unity_check(self, *checks):
         """Register one or more unity-check definitions (plain dicts in the
         solver schema - build them with `fers_core.unity_checks`)."""
@@ -1209,6 +1324,7 @@ class FERS:
         MemberPointLoad.reset_counter()
         MemberPointMoment.reset_counter()
         PlatePressure.reset_counter()
+        TemperatureLoad.reset_counter()
         PlateSurface.reset_counter()
         PlateElement.reset_counter()
         PlateOpening.reset_counter()
@@ -1268,6 +1384,7 @@ class FERS:
             (MemberPointLoad, "_member_point_load_counter", "member_point_loads"),
             (MemberPointMoment, "_member_point_moment_counter", "member_point_moments"),
             (PlatePressure, "_plate_pressure_counter", "plate_pressures"),
+            (TemperatureLoad, "_temperature_load_counter", "temperature_loads"),
         ):
             advance(cls, counter, (load.id for case in self.load_cases for load in getattr(case, loads)))
 
@@ -1908,6 +2025,20 @@ class FERS:
                 return load_combination
         return None
 
+    def _heated_points(self, load: TemperatureLoad) -> list:
+        """Points of what a temperature load acts on; its label goes in their middle."""
+        if load.surface_id is not None:
+            surfaces = [s for s in self.plate_surfaces if s.id == load.surface_id]
+            return [point for surface in surfaces for point in surface.boundary_points()]
+        if load.plate_element_id is not None:
+            nodes = [n for plate in self.plates if plate.id == load.plate_element_id for n in plate.nodes]
+        elif load.member is not None or load.member_set is not None:
+            members = [load.member] if load.member is not None else load.member_set.members
+            nodes = [node for m in members for node in (m.start_node, m.end_node)]
+        else:
+            nodes = self.get_all_nodes()
+        return [(node.X, node.Y, node.Z) for node in nodes]
+
     def plot_model_3d(
         self,
         show_nodes: bool = True,
@@ -2037,6 +2168,7 @@ class FERS:
         _force_unit = getattr(_us, "force_unit", "N") if _us else "N"
         _length_unit = getattr(_us, "length_unit", "m") if _us else "m"
         _distributed_unit = f"{_force_unit}/{_length_unit}"
+        _degree = {"fahrenheit": "°F", "kelvin": "K"}.get(getattr(_us, "temperature_unit", None), "°C")
 
         # ── Helper: build meshes for one load case at a given scale ──
         def _build_load_meshes(lc, factor, scale, color):
@@ -2114,6 +2246,12 @@ class FERS:
                     else:
                         txt = f"{factored_start_mag:.2f} → {factored_end_mag:.2f} {_distributed_unit}"
                     items.append(("label", mid_pos, txt, color))
+
+            if show_load_labels:
+                for tl in lc.temperature_loads:
+                    points = self._heated_points(tl)
+                    if points:
+                        items.append(("label", np.mean(points, axis=0), tl.label(factor, _degree), color))
 
             return items
 

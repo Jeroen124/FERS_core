@@ -44,6 +44,12 @@ _INDEX: dict[str, tuple[str, tuple, tuple[str, ...]]] = {
 }
 
 
+# k_des (in) where the row is British Steel's and its fillet, larger than the Manual's, puts
+# h/t_w on the other side of a limit: AISC 360's note to G2.1(a) names the W24X55 as beyond
+# 2.24·√(E/F_y) at 50 ksi (54.6), and a 20 mm fillet gives 53.3.
+_K_DES = {"W24X55": 1.01}
+
+
 def family_of(name: str) -> str:
     return _INDEX[name][0]
 
@@ -87,6 +93,11 @@ def published_si(name: str) -> dict:
     else:
         out.update(I_minor=p["Ix"], Wel_minor=p["Sx"], Wpl_minor=p["Zx"])
     return out
+
+
+def k_des(name: str) -> float | None:
+    """The Manual's k_des in metres of a shape in ``_K_DES``, else None."""
+    return _si("kdes", _K_DES.get(name))
 
 
 def dimensions(name: str) -> dict:

@@ -1,15 +1,42 @@
 from math import pi
 from typing import List, Optional, Sequence, Tuple
 
+from ..settings.units_settings import LENGTH_TO_M
+
+# Nominal diameters of ASTM A615/A706 bars, in inches.
+US_BAR_DIAMETERS = {
+    "#3": 0.375,
+    "#4": 0.500,
+    "#5": 0.625,
+    "#6": 0.750,
+    "#7": 0.875,
+    "#8": 1.000,
+    "#9": 1.128,
+    "#10": 1.270,
+    "#11": 1.410,
+    "#14": 1.693,
+    "#18": 2.257,
+}
+
+
+def us_bar(size: str, length_unit: str = "in") -> float:
+    """Nominal diameter of a US reinforcing bar, "#3" to "#18", in the model's length unit."""
+    if size not in US_BAR_DIAMETERS:
+        raise ValueError(f"Unknown bar '{size}'. Known: {', '.join(US_BAR_DIAMETERS)}.")
+    if length_unit not in LENGTH_TO_M:
+        raise ValueError(f"Unknown length_unit '{length_unit}'. Known: {', '.join(LENGTH_TO_M)}.")
+    return US_BAR_DIAMETERS[size] * LENGTH_TO_M["in"] / LENGTH_TO_M[length_unit]
+
 
 class SectionReinforcement:
-    """The reinforcement of a concrete section, which the engine's EN 1992-1-1 check reads.
+    """The reinforcement of a concrete section, which the EN 1992-1-1 and ACI 318-19 checks read.
 
     ``bars`` are ``(y, z, diameter)`` per longitudinal bar: its centre from the
-    section's centroid in the section's local axes, in the model's length unit.
-    ``links`` is ``{"diameter", "spacing", "legs_y", "legs_z"}``: legs along local y
-    carry V_y, legs along local z carry V_z. ``f_yk`` is in the model's pressure
-    unit; omitted, the engine takes 500 MPa (B500).
+    section's centroid in the section's local axes, in the model's length unit
+    (``us_bar("#8")`` gives a US size's). ``links`` is ``{"diameter", "spacing",
+    "legs_y", "legs_z"}``: legs along local y carry V_y, legs along local z carry
+    V_z. ``f_yk`` (f_y of ACI 318) is in the model's pressure unit; omitted, the
+    EN check takes 500 MPa (B500) and the ACI check 60,000 psi (Grade 60).
 
     The analysis does not read it: the solve runs on the gross concrete section.
     """

@@ -25,6 +25,35 @@ print(f"M {beam.local_minimums.mz / 1e3:.1f} kNm, sag {dy * 1e3:.1f} mm, EC3 {ec
 arguments without the check and splits the span into 8 elements, so nodal results
 exist along it (its load case is `"Load"`).
 
+The EN 1993-1-1 check works out the cross-section class from the section's plate sizes,
+for each combination, and `ec3["governing"]["message"]` names it. From the same sizes it checks
+a slender web for shear buckling (EN 1993-1-5), with no stiffeners between the supports, and the
+torsion of a tube (§6.2.7). Angles and channels carry no plate sizes: class 1 is assumed there and
+the web is not checked. Torsion in anything but a tube is not checked either. The message says so
+each time. Pass that on.
+
+## A steel beam, checked to AISC 360-22
+
+```python
+from fers_core import check_beam
+
+# W18X50 in A992 over 9.144 m (30 ft), its top flange held by the deck, 15 kN/m live.
+# code="AISC 360-22" takes LRFD: one ASCE 7 combination of 1.6 x the load.
+model = check_beam(9.144, "W18X50", material="A992", udl=15_000.0, restrained=True, code="AISC 360-22")
+model.run_analysis()
+aisc = model.unity_check_results()[0]
+print(f"AISC 360-22 (LRFD) {aisc['max_utilization']:.2f}")
+```
+
+`design_method="ASD"` takes the load at 1.0 against R_n/Ω. A model of your own gets the
+check with `unity_checks.aisc360_steel_check(...)`, and its combinations from each load
+case's `action` with `model.generate_asce7_combinations()`: the §2.3 (LRFD) set, and the
+§2.4 (ASD) set with `design_basis` "AllowableStress", which only an ASD check reads. A case
+that carries load without an `action` is in no combination: the call warns and names it.
+Library sections carry the plate thicknesses (`profile`) the check classifies from;
+`Section.from_name("W18X50", steel, length_unit="in")` and
+`MaterialLibrary.A992().in_units("ksi", "lb/ft3")` give them in US units.
+
 ## A column in compression
 
 ```python
@@ -63,7 +92,8 @@ print(f"EC5 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['fo
 
 One check covers ULS combinations (k_mod of the shortest `load_duration` in each) and SLS ones
 (w_fin with creep from each case's `psi_2`); its trace is the hand calculation. It covers solid
-rectangles of solid timber and glulam. `check_beam` and `check_strut` are steel-only. Presets:
+rectangles of solid timber and glulam. The deflection of a cantilever reads `NotChecked`, unless
+it is over the limit already. `check_beam` and `check_strut` are steel-only. Presets:
 `timber_C16`, `timber_C24`, `glulam_GL24h`, `glulam_GL28h`; any EN 338 or EN 14080 class through
 `Material(..., timber=TimberProperties("GL30c"))`.
 
@@ -100,12 +130,157 @@ print(f"links required: {needed['links_y'] * 1e6:.0f} mm2/m")
 
 One check covers ULS combinations (bending with axial force, shear, the slenderness of a
 compressed member) and SLS ones (stresses, crack width and the cracked deflection with creep
-under the loads that stay: each case's `psi_2`). It covers solid rectangles; the bars are the
+under the loads that stay: each case's `psi_2`). The deflection of a cantilever reads
+`NotChecked`, unless it is over the limit already. It covers solid rectangles; the bars are the
 section's, placed by `SectionReinforcement.rectangular` or given one by one as `(y, z, diameter)`.
+A column's l_0 is the length of its member set (where that is not one line, of the straight run
+through the column), as if both ends were held sideways. One that holds the frame against sway
+buckles over more: give its set `buckling_length_y`/`_z`
+(`effective_length_factor_y`/`_z` multiplies the length of each member in the set). In a first-order
+solve the result's `message` says when neither is given, unless `braced=True`. In a second-order
+solve, the default, the check adds no imperfection and no second-order moment: put the
+imperfections in the model.
 Every result states the reinforcement the forces ask for, and a section without bars reads
 `NotChecked` with that. The analysis runs on the uncracked concrete section. National Annex
 values are arguments (`alpha_cc`, `gamma_c`, `gamma_s`). Presets: `concrete_C20_25` to
 `concrete_C45_55`; any class of Table 3.1 through `Material(..., concrete=ConcreteProperties("C50/60"))`.
+
+## A concrete slab with the EN 1992-1-1 check
+
+```python
+from fers_core import (
+    FERS, AnalysisOrder, MaterialLibrary, NodalSupport, Node, PlateMeshDivisions, PlateMeshSettings,
+    PlatePressure, PlateReinforcement, PlateSurface,
+)
+from fers_core.unity_checks import ec2_concrete_check, plate_surfaces
+
+# C30/37, 6 x 6 m and 250 mm thick on four corner supports: 8 kN/m2 permanent, 3 kN/m2 imposed.
+c30 = MaterialLibrary.concrete_C30_37()
+model = FERS()
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+pinned = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+corners = [Node(x, y, 0.0, nodal_support=pinned) for x, y in ((0, 0), (6, 0), (6, 6), (0, 6))]
+# Bars along the plate's local x and y at each face: (diameter, spacing). The -z face is the underside here.
+bars = PlateReinforcement.from_cover(
+    0.03, z_negative={"x": (0.016, 0.15), "y": (0.016, 0.15)}, z_positive={"x": (0.012, 0.15), "y": (0.012, 0.15)}
+)
+slab = PlateSurface(
+    corners, c30, 0.25, theory="Mindlin", local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars,
+    mesh=PlateMeshSettings(element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(12, 12)),
+)
+model.add_plate_surface(slab)
+g = model.create_load_case("G")
+q = model.create_load_case("Q", psi_2=0.3)
+PlatePressure(g, 8_000.0, surface_id=slab.id)
+PlatePressure(q, 3_000.0, surface_id=slab.id)
+model.create_load_combination("ULS", {g: 1.35, q: 1.5}, limit_state="ULS")
+model.create_load_combination("SLS", {g: 1.0, q: 1.0}, limit_state="SLS")
+# A point support has no size of its own: punching needs the width it carries the slab on.
+model.add_unity_check(
+    ec2_concrete_check("ec2", "EN 1992-1-1", applies_to=plate_surfaces([slab.id]), punching_support_width=0.4)
+)
+model.run_analysis()
+check = model.unity_check_results()[0]
+for result in check["per_entity"]:
+    if result["entity"]["type"].value == "Node":
+        print(f"punching at node {result['entity']['node_id']}: {result['utilization']:.2f}")
+print(f"EC2 slab {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
+# The bars are asked for per plate element; the governing result can be a node's punching.
+plates = [r for r in check["per_entity"] if r["entity"]["type"].value == "PlateElement"]
+worst = max(plates, key=lambda r: r["utilization"])
+for steel in worst["required_reinforcement"]["layers"]:
+    print(f"a_s required, {steel['layer'].value}: {steel['area_per_width'] * 1e6:.0f} mm2/m")
+```
+
+On plates the same check gives one result per plate element and one per node where a column or a
+point support carries the slab (punching, §6.4). An element result covers bending in both
+directions at both faces (the twisting moment added by Wood and Armer), shear without links, the
+minimum and maximum steel and bar spacing, and under SLS the stresses and crack width; it states
+the steel each layer needs in m²/m. The four layers are `z_negative_x`, `z_negative_y`,
+`z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. The bars of both
+directions are principal ones (9.1N) unless the slab is given as spanning one way,
+`PlateReinforcement(..., one_way_span="x")`: the bars across that span are then secondary, a fifth
+of the principal bars at least. The check does not guess the span from the moments. Not covered,
+and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
+reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The shear of an
+element at a point support is the mesh's peak there, not a mean over the support. Its moment is the
+mean over the column strip, a quarter of the shorter span to each side of the column, read at the
+column's face. In the span a moment is read by the element's nodes, and beside a wall, a beam or a
+fixed edge along that line. Give a slab at least eight elements from support to support, and twelve
+where the engine makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
+that settles it. A check that holds a result without a verdict reads `NotChecked` as a whole, unless
+it fails.
+
+## A concrete beam with the ACI 318-19 check
+
+```python
+from fers_core import (
+    FERS, AnalysisOrder, DistributedLoad, MaterialLibrary, Member, MemberSet, NodalSupport, Node,
+    Section, SectionReinforcement, us_bar,
+)
+from fers_core.settings.units_settings import UnitSettings
+from fers_core.unity_checks import aci318_concrete_check, member_sets
+
+# In inches, kips and ksi: f'c = 4,000 psi, 12 x 20 in, simply supported over 20 ft, 0.7 kip/ft dead
+# and 0.6 kip/ft live.
+model = FERS()
+model.settings.unit_settings = UnitSettings(
+    system="imperial", length_unit="in", force_unit="kip", pressure_unit="ksi", density_unit="lb/ft3"
+)
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+concrete = MaterialLibrary.concrete_4000psi().in_units("ksi", "lb/ft3")
+bars = SectionReinforcement.rectangular(
+    20.0, 12.0, cover=1.5, bottom=(3, us_bar("#8")), link_diameter=us_bar("#3"), link_spacing=8.0
+)
+section = Section.create_rectangular_section("12x20", concrete, h=20.0, b=12.0, reinforcement=bars)
+pin = NodalSupport(rotation_conditions={"X": "Fixed", "Y": "Free", "Z": "Free"})
+roller = NodalSupport(
+    displacement_conditions={"X": "Free"}, rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"}
+)
+beam = Member(Node(0, 0, 0, nodal_support=pin), Node(240, 0, 0, nodal_support=roller), section)
+beam_set = MemberSet(members=[beam])
+model.add_member_set(beam_set)
+dead = model.create_load_case("D", action="Dead")
+live = model.create_load_case("L", action="Live", psi_2=0.25)
+DistributedLoad(member=beam, load_case=dead, magnitude=0.7 / 12, direction=(0.0, -1.0, 0.0))
+DistributedLoad(member=beam, load_case=live, magnitude=0.6 / 12, direction=(0.0, -1.0, 0.0))
+model.generate_asce7_combinations(allowable=False)
+model.create_load_combination("D + L", {dead: 1.0, live: 1.0}, limit_state="SLS")
+model.add_unity_check(aci318_concrete_check("aci", "ACI 318-19", applies_to=member_sets([beam_set.id])))
+model.run_analysis()
+check = model.unity_check_results()[0]
+print(f"ACI 318-19 {check['max_utilization']:.2f}: {check['governing']['trace'][-1]['formula']}")
+needed = check["governing"]["required_reinforcement"]
+for steel in needed["longitudinal"]:
+    print(f"A_s required, {steel['location'].value}: {steel['area']:.2f} in2")
+```
+
+One check covers the strength combinations (axial force with flexure, shear, the limits on bars,
+stirrups and ties, the magnified moments of a slender column) and SLS ones: bar spacing for crack
+control, and the deflections of Table 24.2.2 with the cracked section. The deflection of a
+cantilever reads `NotChecked`, unless it is over the limit already. In a first-order solve a
+slender column needs `braced=True`, which says the frame is braced against sway; without it the
+column reads `NotChecked`, and a second-order solve holds the sway itself. Dead and live loads are
+told apart by each case's `action`, the sustained share is its `psi_2`, and the SLS combination is
+yours to add. `f_yk` of the bars is f_y, Grade 60 when omitted. Presets:
+`concrete_3000psi` to `concrete_8000psi`; any other through
+`Material(..., concrete=ConcreteProperties(fc_prime=...))`. The analysis runs on the uncracked
+section, and the check says so where the code asks for more.
+
+On plates (`applies_to=plate_surfaces([...])`, bars as in the slab example above) the same check
+gives flexure, one-way shear, the least steel and bar spacing per element, and one result per node
+where a column or a point support carries the slab: two-way shear with the moment the column
+passes (§22.6), the bars over it, and one-way shear across the slab. A point support needs
+`punching_support_width`, and so does a column of steel or timber: there it is the side of its base
+or cap plate. A surface needs its `local_x_direction`, the way its x bars run. Mesh two or more
+elements between walls and six or more from column to column: a slab whose mesh cannot show how it
+bends reads `NotChecked`. Springs at the slab's nodes, no more than four thicknesses apart, are
+soil: give each the stiffness under its own part of the slab, half at an edge and a quarter at a
+corner. Piles drawn as springs need two or more elements from one to the next, and a wall drawn as
+nodal loads needs those no more than two thicknesses apart. A footing under one column, drawn as a
+member, bends by the moment of the soil pressure past the column's face, shared over the footing's
+width (§13.2.6.6). Not checked, and said in the result: shear reinforcement of a slab, its
+deflection and least thickness, T-beams, torsion past the threshold, and seismic detailing.
 
 ## A portal frame built by hand
 
@@ -150,7 +325,27 @@ print(f"EC3 {model.unity_check_results()[0]['max_utilization']:.2f}")
 Supports: `NodalSupport()` is fully fixed. A pin frees the rotations,
 `NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})`; a roller
 also frees a translation, `displacement_conditions={"X": "Free"}`. A member of
-`member_type="Truss"` carries axial force only.
+`member_type="Truss"` is hinged at both ends; a load on it, its own weight too, bends it as a simple span.
+
+## A beam that warms up
+
+```python
+from fers_core import TemperatureLoad, create_beam
+
+model = create_beam(10.0, "IPE300", support="fixed")
+summer = model.create_load_case("Summer", action="Temperature")
+TemperatureLoad(summer, delta_t=30.0, whole_model=True)  # 30 °C warmer than when it was built
+# The top 15 °C warmer than the underside: the face at local +y minus the one at -y.
+TemperatureLoad(summer, delta_t_y=15.0, member_set=model.member_sets[0])
+model.run_analysis()
+beam = model.resultsbundle.loadcases["Summer"].member_results["1"]
+print(f"held: N {beam.N_start / 1e3:.1f} kN, M {beam.local_maximums.mz / 1e3:.2f} kNm")
+```
+
+One target per load: `member`, `member_set`, `surface_id`, `plate_element_id` or
+`whole_model=True`. Loads on the same member add up. `delta_t_z` is the same difference along
+local z, and through a plate's thickness. A material of your own needs `thermal_expansion`
+per degree; the degree is Celsius unless `UnitSettings(temperature_unit="fahrenheit")`.
 
 ## Buckling: alpha_cr per combination
 

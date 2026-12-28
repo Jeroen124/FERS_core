@@ -2,6 +2,10 @@ from typing import Any, Iterable, Optional
 from fers_core.loads.enums import LimitState
 from .loadcase import LoadCase
 
+# "Strength" (EN 1990, ASCE 7 §2.3) or "AllowableStress" (ASCE 7 §2.4, read by
+# AISC 360 in ASD and skipped by the Eurocode checks). Omitted: Strength.
+DESIGN_BASES = ("Strength", "AllowableStress")
+
 
 class LoadCombination:
     _load_combination_counter = 1
@@ -15,6 +19,7 @@ class LoadCombination:
         situation: str = None,
         check: str = "ALL",
         limit_state: LimitState | None = None,
+        design_basis: Optional[str] = None,
     ):
         """
         Initialize a LoadCombination instance with a specified name, factors for load cases, and other.
@@ -33,6 +38,9 @@ class LoadCombination:
         self.situation = situation
         self.check = check
         self.limit_state = limit_state
+        if design_basis is not None and design_basis not in DESIGN_BASES:
+            raise ValueError(f"Unknown design_basis '{design_basis}'. Known: {', '.join(DESIGN_BASES)}.")
+        self.design_basis = design_basis
         LoadCombination._all_load_combinations.append(self)
 
     @classmethod
@@ -81,6 +89,7 @@ class LoadCombination:
             "limit_state": (
                 self.limit_state.value if isinstance(self.limit_state, LimitState) else self.limit_state
             ),
+            **({"design_basis": self.design_basis} if self.design_basis is not None else {}),
         }
 
     @staticmethod
@@ -168,6 +177,7 @@ class LoadCombination:
             situation=data.get("situation"),
             check=data.get("check", "ALL"),
             limit_state=limit_state,
+            design_basis=data.get("design_basis"),
         )
 
         # Restore the original id if present in the data

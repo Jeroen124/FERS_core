@@ -9,9 +9,10 @@ Scope (what FERS's element library can represent):
   FV5 - deep simply-supported beam (Timoshenko)              (beam modal: shear+rotary+torsion+axial)
   LE1 - elliptic membrane (plane stress)                     (membrane static, convergence)
   LE6 - skew Morley rhombic plate under pressure             (plate bending, convergence)
+  T1  - membrane with a hot spot                             (thermal stress, convergence)
   FVP - simply-supported square plate, free vibration        (plate modal mass, engine >= 0.2.43)
 Out of scope by construction (no solver support): 3D solid (LE10/11), curved/axisymmetric
-shells (LE2/3/4/7/8/9), thermal, transient. (Flat thin-plate free vibration and rigid-link
+shells (LE2/3/4/7/8/9), heat transfer (T2-T4), transient. (Flat thin-plate free vibration and rigid-link
 offset point masses are now supported - see FVP and the offset-mass Rust regression tests.)
 """
 
@@ -27,7 +28,7 @@ sys.path.insert(0, os.path.join(_HERE, "benchmarks"))
 import nafems_harness as H  # noqa: E402
 import FV1_build, FV2_build, FV3_build, FV5_build, FV6_build  # noqa: E402, E401
 import FVP_build  # noqa: E402
-import LE1_build, LE5_build, LE6_build  # noqa: E402, E401
+import LE1_build, LE5_build, LE6_build, T1_build  # noqa: E402, E401
 
 
 def _match_nearest(freqs, targets):
@@ -155,6 +156,22 @@ def test_LE6_skew_plate_converges():
     assert s16 < s24 < s32, "LE6 must converge monotonically from below"
     e32 = H.rel_err_pct(s32, LE6_build.TARGET)
     assert e32 < 10.0, f"LE6 32x32 sigma_1(E) error {e32:.2f}% >= 10%"
+
+
+def test_T1_membrane_with_hot_spot_converges():
+    """T1: the hoop stress beside the spot converges toward 50 MPa; the spot itself is at -50 MPa."""
+
+    def results(sectors):
+        return H.static_results(T1_build.build(sectors))
+
+    coarse, _ = T1_build.sigma_yy_at_D(results(16))
+    res = results(32)
+    fine, _ = T1_build.sigma_yy_at_D(res)
+    assert coarse < fine < T1_build.TARGET
+    assert H.rel_err_pct(fine, T1_build.TARGET) < 4.0
+    middle = res["loadcases"]["Hot spot"]["plate_results"]["1"]["resultants"]
+    for n in (middle["nx"], middle["ny"]):
+        assert H.rel_err_pct(H.membrane_stress(n, T1_build.T), -T1_build.TARGET) < 1.0
 
 
 if __name__ == "__main__":

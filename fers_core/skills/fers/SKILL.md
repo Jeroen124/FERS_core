@@ -1,12 +1,12 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with Eurocode 3 (EN 1993-1-1) steel member checks. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel member check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with steel checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22 and concrete checks to Eurocode 2 (EN 1992-1-1) or ACI 318-19. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel or concrete check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
 
 FERS solves structural models with a finite-element engine and checks steel members to
-EN 1993-1-1. Use it for the numbers instead of working them out by hand, then sanity-check
+EN 1993-1-1 or AISC 360-22 (timber to EN 1995-1-1, concrete to EN 1992-1-1 or ACI 318-19). Use it for the numbers instead of working them out by hand, then sanity-check
 them by hand: a large mismatch with a textbook formula means a modelling error.
 
 ## Pick the route (first that applies)
@@ -76,7 +76,7 @@ calculation note.
 | 0 | done; `check`: every check passes |
 | 2 | bad input; the message names the field |
 | 3 | licence: a key or solve token was refused, or the licence check timed out |
-| 4 | solved, but **do not use the numbers**: solver errors (a mechanism is `singular_model`), not converged, or recorded failures. Fix the model; never report them. |
+| 4 | solved, but **do not use the numbers**: solver errors (a mechanism is `singular_model`, a lost load `reactions_miss_load`), not converged, or recorded failures. Fix the model; never report them. |
 | 5 | `check`: nothing decided (an Indeterminate check, unsolved combinations, no checks). Not a pass. |
 | 6 | `check`: a check fails (utilization above 1) |
 
@@ -86,7 +86,8 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
 
 ## Conventions that change answers
 
-- Units are SI throughout: m, N, Pa, kg. A load of 10 kN/m is `10_000.0`.
+- Units are SI (m, N, Pa, kg) unless the model's `unit_settings` say otherwise. In SI a
+  load of 10 kN/m is `10_000.0`.
 - Global Y is up; gravity acts along -Y.
 - A section's `i_z` is its strong axis: Eurocode tables' I_y is FERS `i_z`.
 - A member result's `start_node_forces`, `end_node_forces`, `maximums` and `minimums` are
@@ -101,14 +102,20 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   `rotation_angle=90` to bend about its strong axis in that plane; at 0 it bends about
   its weak axis.
 - `NodalSupport()` is fixed in every direction; `"Free"` releases a direction; a number is
-  a spring stiffness (N/m, or N·m/rad for rotations).
+  a spring stiffness in the model's units (SI: N/m, or N·m/rad for rotations).
 - A load's `direction` multiplies its magnitude: give a unit vector.
 - A combination needs `limit_state` ("ULS", "SLS"): a check scoped to a limit state
-  selects only combinations that carry it.
+  selects only combinations that carry it. An ASCE 7 §2.4 (ASD) combination also carries
+  `design_basis="AllowableStress"`: only an AISC 360 check in ASD reads it, and the
+  Eurocode checks skip it.
 - Self-weight reaches a combination only through its load case: create the permanent
   loads' case with `model.create_load_case("G", self_weight=True)` and factor G.
   `enable_self_weight` alone puts the self-weight in a case no combination includes, and
   `run_analysis`, `fers check` and `fers validate` refuse that model.
+- A temperature load gives force only where the structure is held back; one that can grow
+  freely reads zero, and that is right. Every material it reaches needs `thermal_expansion`
+  (steel 0.000012 per °C; the library materials have it). `generate_asce7_combinations`
+  leaves its case out: ASCE 7 leaves that factor to the engineer.
 - A model built by hand solves second-order (`AnalysisOrder.NONLINEAR`) unless you set
   `AnalysisOrder.LINEAR`; the builders (`create_beam`, `check_beam`, `check_strut`) set
   LINEAR. Compare with a first-order hand calculation only on a LINEAR solve.
@@ -118,8 +125,10 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   short or deep member. Textbook formulas leave it out; to compare with one, set
   `model.settings.analysis_options.include_shear_deformation = False`.
 - An EC3 check takes each member set's length as its buckling length (factor 1.0, both
-  ends held). A sway frame's columns need `effective_length_factor_y`/`_z` on their
-  member set, or the column check is unconservative.
+  ends held); in a set that is not one straight line, that of the straight run through
+  each member, up to where another member comes in. A sway frame's columns need
+  `effective_length_factor_y`/`_z` on their member set, or the column check is
+  unconservative.
 - A planar model built in 3D must still hold its out-of-plane directions at every node:
   `model.hold_out_of_plane()` does that. Left free, a second-order solve refuses the
   frame, which can buckle sideways (`second_order_instability`), and any out-of-plane

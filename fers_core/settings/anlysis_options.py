@@ -129,6 +129,9 @@ class AnalysisOptions:
         # None leaves it to the engine (10). Each halving of a failing second-order step doubles what the
         # solve costs; a lower number gives up sooner. Read by engine 0.2.148 and later.
         max_step_halvings: Optional[int] = None,
+        # AISC 360 §C2.3: the load cases and combinations solve with E and G of the steel × 0.8.
+        # Read by engine 0.2.150 and later.
+        direct_analysis: Optional[bool] = None,
     ):
         self.analysis_options_id = id or AnalysisOptions._analysis_options_counter
         if id is None:
@@ -147,6 +150,7 @@ class AnalysisOptions:
                 f"max_step_halvings is {max_step_halvings}; it must be a whole number from 0 to 20"
             )
         self.max_step_halvings = max_step_halvings
+        self.direct_analysis = direct_analysis
         self.dimensionality = dimensionality
         self.order = order
         self.rigid_strategy = rigid_strategy
@@ -242,6 +246,8 @@ class AnalysisOptions:
             data["rigid_stiffness_ratio"] = self.rigid_stiffness_ratio
         if self.max_step_halvings is not None:
             data["max_step_halvings"] = self.max_step_halvings
+        if self.direct_analysis is not None:
+            data["direct_analysis"] = bool(self.direct_analysis)
         return data
 
     @classmethod
@@ -313,6 +319,7 @@ class AnalysisOptions:
             tolerance=data.get("tolerance", 1e-6),
             max_iterations=data.get("max_iterations", 30),
             max_step_halvings=data.get("max_step_halvings"),
+            direct_analysis=data.get("direct_analysis"),
             dimensionality=dimensionality,
             order=order,
             rigid_strategy=rigid_strategy,
