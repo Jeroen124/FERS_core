@@ -46,7 +46,8 @@ from .loads.distributionshape import DistributionShape
 from .supports.supportcondition import SupportCondition
 from .supports.supportcondition import SupportConditionType
 from .supports.stiffness_curve import ForceComponent, StiffnessCurveConfig
-from .settings.anlysis_options import (
+from .settings.analysis_options import (
+    AnalysisOptions,
     AnalysisOrder,
     Dimensionality,
     NonlinearMethod,
@@ -92,6 +93,7 @@ def __getattr__(name: str):
 
 # ModelRenderer and ResultRenderer stay out: a star import would load them, and they need FERS[plot].
 __all__ = [
+    "AnalysisOptions",
     "AnalysisOrder",
     "Dimensionality",
     "DistributedLoad",

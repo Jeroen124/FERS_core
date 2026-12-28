@@ -12,7 +12,7 @@ from fers_core import (
     ForceComponent,
 )
 from fers_core.settings.settings import Settings
-from fers_core.settings.anlysis_options import AnalysisOptions
+from fers_core.settings.analysis_options import AnalysisOptions
 from fers_core.settings.enums import AnalysisOrder
 
 
