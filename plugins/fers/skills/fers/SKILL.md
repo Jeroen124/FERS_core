@@ -1,6 +1,6 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with steel checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22 and concrete checks to Eurocode 2 (EN 1992-1-1) or ACI 318-19. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel or concrete check, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with steel checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22 and concrete checks to Eurocode 2 (EN 1992-1-1) or ACI 318-19. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel or concrete check, to check a frame designed in Claude's 3D Builds, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
@@ -29,6 +29,9 @@ leaves the sandbox. A model over 100 members needs Pro there: with the FERS conn
 `get_usage` with `sandbox_token: true` gives a Pro account a 15-minute token to set as
 `FERS_SOLVE_TOKEN` (checked offline); otherwise have the user solve it in FERS Studio or
 on their own machine.
+
+A frame drawn in Claude's 3D Builds, or a STEP file of one: read `reference/3d-builds.md`
+before you build the model.
 
 ## Licence
 
