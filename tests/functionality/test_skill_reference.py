@@ -22,6 +22,11 @@ def test_every_python_block_in_the_reference_runs(tmp_path, monkeypatch, capsys)
     out = capsys.readouterr().out
     assert out.count("EC3 ") == 3 and "sway" in out
     assert (tmp_path / "model.json").is_file()
+    before, after = map(float, re.search(r"over b: (\S+) and (\S+) kNm", out).groups())
+    three_moment = float(re.search(r"three-moment equation: (\S+) kNm", out).group(1))
+    assert before == -three_moment and after == three_moment
+    lengths = [float(x) for x in re.findall(r"L_cr member 1 about_[yz]: (\S+) m", out)]
+    assert len(lengths) == 4 and all(abs(x / 4.0 - 1) < 0.005 for x in lengths)
     # The buckling and slab blocks print their closed forms beside FERS's number.
     alphas = re.findall(r"alpha_cr .+: ([\d.]+), Euler ([\d.]+)", out)
     assert len(alphas) == 2
@@ -29,6 +34,18 @@ def test_every_python_block_in_the_reference_runs(tmp_path, monkeypatch, capsys)
         assert abs(float(got) / float(euler) - 1) < 0.005
     ((slab, navier),) = re.findall(r"slab centre ([\d.]+) mm, Navier ([\d.]+) mm", out)
     assert abs(float(slab) / float(navier) - 1) < 0.01
+
+
+def test_the_reference_fits_one_command_output():
+    # Agents read it with one `cat`, which their shell cuts at 30,000 characters.
+    assert len(REFERENCE.read_text(encoding="utf-8")) < 28_000
+
+
+def test_the_skill_names_only_member_forces_that_exist():
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    names = set(re.findall(r"`(local_\w+)`", text))
+    assert {"local_start_forces", "local_end_forces"} <= names
+    assert all(hasattr(fers_core.MemberResult(), name) for name in names)
 
 
 def test_the_skill_points_only_at_files_it_ships():

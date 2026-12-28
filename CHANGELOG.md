@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- **The skill's API reference has buckling and a slab.** `reference/api.md` gains alpha_cr per load combination
-  (two references, four elements per member, each run mapped back to its combination by id, against Euler) and a
-  simply supported slab (Kirchhoff plates on a grid with pinned edges, Poisson's ratio through `g_mod`, against
-  Navier's series). Agents working from the skill had guessed both.
+- **The skill's API reference has buckling, a continuous beam and a supported slab.** `reference/api.md` gains alpha_cr
+  and effective lengths per load combination (against Euler), a two-span beam with its own `Material` and `Section`
+  (against the three-moment equation), and a slab on supported edges with Poisson's ratio through `g_mod` (against
+  Navier's series). Agents working from the skill had guessed all three.
+- **The skill names the local end forces in full:** `local_start_forces` and `local_end_forces`, without `node`.
+- **`fers_core.settings.analysis_options`** is the module that was misspelled `anlysis_options`; the old name still
+  imports. `AnalysisOptions` is exported by `fers_core` as well.
 
 ## 0.2.108
 
@@ -3133,6 +3136,7 @@ the engine frees everything after every solve. See the engine CHANGELOG.
   **Note the release ordering it enforces:** this version pins an engine that
   must be on PyPI first. Until `fers_calculations 0.2.54` publishes, that check
   fails by design.
+
 
 ## 0.1.80
 
