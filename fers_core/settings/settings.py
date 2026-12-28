@@ -1,7 +1,7 @@
 from typing import Optional
 
 from fers_core.settings.units_settings import UnitSettings
-from ..settings.anlysis_options import AnalysisOptions
+from ..settings.analysis_options import AnalysisOptions
 from ..settings.general_info import GeneralInfo
 
 

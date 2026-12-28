@@ -10,7 +10,7 @@ import pytest
 
 from fers_core import FERS, Material, Member, MemberSet, NodalLoad, NodalSupport, Node, Section
 from fers_core.members.enums import MemberType
-from fers_core.settings.anlysis_options import AnalysisOptions
+from fers_core.settings.analysis_options import AnalysisOptions
 from fers_core.settings.enums import (
     AnalysisOrder,
     NonlinearMethod,
@@ -141,3 +141,12 @@ def test_a_rigid_arm_is_rigid_and_a_lower_ratio_softens_it():
 def test_tolerance_defaults_to_the_engine_floor():
     # The solve at this default: test_solve_warning.py, held against the beam-column formula.
     assert AnalysisOptions().tolerance == AnalysisOptions.from_dict({}).tolerance == 1e-6
+
+
+def test_the_misspelled_module_still_gives_the_same_class():
+    import fers_core
+    from fers_core.settings import analysis_options, anlysis_options
+
+    assert fers_core.AnalysisOptions is AnalysisOptions is analysis_options.AnalysisOptions
+    for name in anlysis_options.__all__:
+        assert getattr(anlysis_options, name) is getattr(analysis_options, name)
