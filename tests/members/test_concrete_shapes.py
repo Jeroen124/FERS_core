@@ -92,15 +92,15 @@ def test_bars_of_a_t_lie_from_its_centroid():
 
 
 def bending_of(section, udl, **check):
-    """The bending row of a beam of 6 m under ``udl``."""
+    """The bending row where the moment is largest, of a beam of 6 m under ``udl``."""
     model = create_beam(6.0, section, material=section.material, udl=udl)
     model.create_load_combination("ULS", {model.load_cases[0]: 1.0}, limit_state="ULS")
     model.add_unity_check(ec2_concrete_check("ec2", "EN 1992-1-1", **check))
     model.run_analysis()
     (result,) = model.unity_check_results()
-    assert result["governing"]["classification"].value != "NotChecked"
-    (row,) = [r for r in result["governing"]["trace"] if r["name"].startswith("Bending")]
-    return row
+    assert result["status"].value != "NotChecked"
+    rows = [r for piece in result["per_entity"] for r in piece["trace"] if r["label"].startswith("Bending")]
+    return max(rows, key=lambda r: r["demand"])
 
 
 def test_a_t_beam_is_checked():
@@ -121,7 +121,7 @@ def test_a_round_beam_is_checked():
     )
     row = bending_of(Section.create_circular_section("D400", c30, 0.4, reinforcement=ring), 15e3)
     assert row["demand"] == pytest.approx(15e3 * 6**2 / 8)
-    assert row["ratio"] < 1.0
+    assert row["value"] < 1.0
 
 
 def test_a_rectangle_may_be_checked_on_its_surface():

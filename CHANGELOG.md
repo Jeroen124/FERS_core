@@ -12,11 +12,31 @@
   a model.
 - **The bars of a mirrored concrete member are mirrored too** (results change): with `Member(mirror=True)` and other bars
   at −y than at +y, both concrete checks read them at the wrong side.
+
+## 0.2.110
+
+- **Pins engine 0.2.178** (results change):
+  - **The moments between the ends of a member that leans, in P-Delta**, count its axial force times the sidestep up to
+    there. That is `P_DELTA` by name, a second-order model with a member or scissor hinge and no method named, and any
+    model with a cable. The ends were right. A pinned column of 6 m under 400 kN and 6 kN/m of wind, in a frame that sways
+    64 mm, read 14.1 or 39.9 kN·m halfway, by the end it was drawn from. It reads 27.0 now, as by hand. A check can come
+    out higher or lower: a clamped column without a load across it goes from 2.04 to 1.37 to EN 1993-1-1.
+  - **A fixed support stays where it is in second order.** Under a bar on a hinge that only its own tension holds, as a
+    hanger or a stay, it moved, and whatever else was fixed there read forces that do not exist: -263 kN in an idle bar.
+  - **A high shear lowers the axial resistance too** in the EN 1993-1-1 check (§6.2.10): an SHS 100x100x5 under 0.75 of
+    its axial and 0.9 of its shear resistance reads 1.305 for 0.952. Over half of the shear resistance only.
+  - **A round tube or bar with a shear along both axes has one row**, `Shear (6.2.6)`, for the two together. A CHS 219.1x8
+    under 0.8 of its shear resistance both ways read 0.80 and Green; it reads 1.131. A report template that names
+    `{{Shear y (6.2.6)}}` finds the two as `{{Shear (6.2.6)}}`.
+  - **A steel section without a section modulus reads `NotChecked` where it bends**, and names the field to fill in. A beam
+    at 64 % of its bending resistance read 0.05 and Green. An axis without a moment needs no modulus.
 - **The skill's API reference has buckling, a continuous beam and a supported slab.** `reference/api.md` gains alpha_cr
   and effective lengths per load combination (against Euler), a two-span beam with its own `Material` and `Section`
   (against the three-moment equation), and a slab on supported edges with Poisson's ratio through `g_mod` (against
   Navier's series). Agents working from the skill had guessed all three.
 - **The skill names the local end forces in full:** `local_start_forces` and `local_end_forces`, without `node`.
+- **The skill covers a frame designed in Claude's 3D Builds** (`reference/3d-builds.md`): from the design to a model by
+  numbers or by STEP file, what the drawing does not say, and how a new size goes back into the design.
 - **`fers_core.settings.analysis_options`** is the module that was misspelled `anlysis_options`; the old name still
   imports. `AnalysisOptions` is exported by `fers_core` as well.
 
