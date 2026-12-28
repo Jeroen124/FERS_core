@@ -18,8 +18,9 @@ P = 1_000.0  # N
 def agg():
     matplotlib = pytest.importorskip("matplotlib")
     matplotlib.use("Agg")
+    pyplot = pytest.importorskip("matplotlib.pyplot")
     yield
-    matplotlib.pyplot.close("all")
+    pyplot.close("all")
 
 
 def _solve(model, case_name):
