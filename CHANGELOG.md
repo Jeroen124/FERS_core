@@ -10,6 +10,19 @@
 - **`fers_core.settings.analysis_options`** is the module that was misspelled `anlysis_options`; the old name still
   imports. `AnalysisOptions` is exported by `fers_core` as well.
 
+## 0.2.109
+
+- **Pins engine 0.2.177** (results change):
+  - **Past the end of a wall, as beside a door, a slab is designed for the mean moment over a strip**, a quarter of the
+    shorter span to each side, in both concrete checks. They read each element's own moment there, far too little on long
+    elements, so slabs passed that should fail. A floor of 250 mm with a door of 3 m under it read 15 kN·m/m on elements of
+    1 m, and 8 in the ACI 318 check. It reads 38 now, and 42 on a fine mesh.
+  - **On long elements the result says how much too low that moment can be**, 22 % at a quarter of the span, and the slab
+    passes only where it holds that much more. Where the mesh cannot tell, it reads `NotChecked`. Give a slab eight elements
+    or more from support to support.
+  - **A deck or a strip footing on one row of columns** is designed for the moment that gathers across the row at each
+    column. It read as little as half of it: 7.8 kN·m/m where a deck of 2 m on columns 7 m apart has 16.
+
 ## 0.2.108
 
 - **Pins engine 0.2.176** (results change):

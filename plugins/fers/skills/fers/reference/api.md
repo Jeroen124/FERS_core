@@ -205,9 +205,10 @@ and said in the result: slab deflection, walls and shells (membrane compression 
 reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The shear of an
 element at a point support is the mesh's peak there, not a mean over the support. Its moment is the
 mean over the column strip, a quarter of the shorter span to each side of the column, read at the
-column's face. In the span a moment is read by the element's nodes, and beside a wall, a beam or a
-fixed edge along that line. Give a slab at least eight elements from support to support, and twelve
-where the engine makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
+column's face. Past the end of a wall, as beside a door, it is the mean over such a strip too. In
+the span a moment is read by the element's nodes, and beside a wall, a beam or a fixed edge along
+that line. Give a slab at least eight elements from support to support, and twelve where the engine
+makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
 that settles it. A check that holds a result without a verdict reads `NotChecked` as a whole, unless
 it fails.
 
