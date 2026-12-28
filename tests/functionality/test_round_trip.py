@@ -65,7 +65,7 @@ from fers_core import (
 )
 from fers_core.members.moment_rotation import CurveEndBehaviour
 from fers_core.members.shapecommand import ShapeCommand
-from fers_core.settings.anlysis_options import (
+from fers_core.settings.analysis_options import (
     AnalysisOptions,
     AnalysisOrder,
     Dimensionality,

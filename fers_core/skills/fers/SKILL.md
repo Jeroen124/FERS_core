@@ -48,8 +48,9 @@ calculation note.
    From a drawing, lengths come from written dimensions and levels only: never scale one
    off the picture, not even at the scale in the title block. A result that hangs on a
    length, support or load nobody gave is not reliable, and you report it as such.
-3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has a
-   beam check, a strut check and a hand-built portal frame that all run as written, and
+3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has
+   steel, timber and concrete beam checks, a strut check, a continuous beam, a hand-built portal
+   frame, alpha_cr and effective lengths, and a supported slab, all running as written, and
    `fers examples list` shows the shipped models. Save with
    `model.save_to_json("model.json")`.
 4. **Validate**: `validate_model`, or `fers validate model.json`. Both name a failing field
@@ -90,9 +91,10 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
 - Global Y is up; gravity acts along -Y.
 - A section's `i_z` is its strong axis: Eurocode tables' I_y is FERS `i_z`.
 - A member result's `start_node_forces`, `end_node_forces`, `maximums` and `minimums` are
-  in the global frame; its `local_*` forces, `section_forces` and `internal_force_series`
-  are member-local, with `mz` the strong-axis moment. Read a frame's moments from the
-  local ones: outside the XY plane the global `mz` is not the bending moment (a frame in
+  in the global frame. `local_start_forces`, `local_end_forces`, `local_maximums`,
+  `local_minimums`, `section_forces` and `internal_force_series` are member-local, with
+  `mz` the strong-axis moment (no `node` in the local names). Read a frame's moments from
+  the local ones: outside the XY plane the global `mz` is not the bending moment (a frame in
   the YZ plane reads 0 there).
 - A member's axial force is `N_start`/`N_end` on its result (`N_max`/`N_min` along it),
   tension positive. Its local `fx` is the force on the member: a strut has positive `fx`

@@ -140,7 +140,7 @@ def test_self_weight_analysis_options_round_trip():
     assert d["gravity_factor"] == -9.81
     assert d["self_weight_load_case_id"] == 1
 
-    from fers_core.settings.anlysis_options import AnalysisOptions
+    from fers_core.settings.analysis_options import AnalysisOptions
 
     rebuilt = AnalysisOptions.from_dict(d)
     assert rebuilt.enable_self_weight is True

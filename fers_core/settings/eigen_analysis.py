@@ -3,7 +3,7 @@
 ``ModalAnalysisSettings`` maps to the wire ``analysis.modal`` object,
 ``BucklingAnalysisSettings`` to ``analysis.buckling`` and
 ``SeismicAnalysisSettings`` to ``analysis.seismic``. All mirror the style of
-:class:`~fers_core.settings.anlysis_options.AnalysisOptions`: plain classes with
+:class:`~fers_core.settings.analysis_options.AnalysisOptions`: plain classes with
 typed constructor args, a ``to_dict()`` that omits unset optionals (the Rust
 side uses ``skip_serializing_if`` and would reject an explicit ``null``), and a
 ``from_dict()`` for round-tripping saved documents.

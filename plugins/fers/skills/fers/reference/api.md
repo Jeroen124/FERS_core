@@ -283,6 +283,45 @@ member, bends by the moment of the soil pressure past the column's face, shared 
 width (§13.2.6.6). Not checked, and said in the result: shear reinforcement of a slab, its
 deflection and least thickness, T-beams, torsion past the threshold, and seismic detailing.
 
+## A continuous beam with your own material and section
+
+```python
+from fers_core import (
+    FERS, AnalysisOrder, DistributedLoad, Material, Member, MemberSet, NodalSupport, Node, Section,
+)
+
+model = FERS()  # create it first: it restarts the id counters
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+model.settings.analysis_options.include_shear_deformation = False  # to compare with the three-moment equation
+# E and G in Pa, density in kg/m3. i_z is the strong axis; areas in m2, second moments in m4.
+steel = Material("S355", e_mod=205e9, g_mod=79e9, density=7850, yield_stress=355e6)
+section = Section("Welded I 400", steel, i_y=2.5e-5, i_z=2.4e-4, j=5.0e-7, area=9.0e-3)
+
+# Spans of 8 m and 5 m on three supports, 12 kN/m. One end holds the beam along its axis and in torsion.
+pin = NodalSupport(rotation_conditions={"X": "Fixed", "Y": "Free", "Z": "Free"})
+roller = NodalSupport(
+    displacement_conditions={"X": "Free"}, rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"}
+)
+a, b, c = Node(0, 0, 0, nodal_support=pin), Node(8, 0, 0, nodal_support=roller), Node(13, 0, 0, nodal_support=roller)
+left, right = Member(a, b, section), Member(b, c, section)
+model.add_member_set(MemberSet(members=[left, right]))
+g = model.create_load_case("G")
+for span in (left, right):
+    DistributedLoad(member=span, load_case=g, magnitude=12_000.0, direction=(0.0, -1.0, 0.0))
+model.run_analysis()
+
+case = model.resultsbundle.loadcases["G"]
+before, after = case.member_results[str(left.id)], case.member_results[str(right.id)]
+three_moment = 12.0 * (8**3 + 5**3) / (8 * (8 + 5))
+print(f"over b: {before.local_end_forces.mz / 1e3:.2f} and {after.local_start_forces.mz / 1e3:.2f} kNm")
+print(f"three-moment equation: {three_moment:.2f} kNm")
+print(f"reaction at b: {case.reaction_nodes[str(b.id)].nodal_forces.fy / 1e3:.2f} kN")
+print(f"most sagging in the long span: {before.local_minimums.mz / 1e3:.2f} kNm")
+```
+
+An end force acts on the member at that end, so the two members at a support read the same moment with
+opposite signs. The envelopes are the moment along the member: here hogging is positive `mz`, sagging negative.
+
 ## A portal frame built by hand
 
 ```python
@@ -347,6 +386,95 @@ One target per load: `member`, `member_set`, `surface_id`, `plate_element_id` or
 `whole_model=True`. Loads on the same member add up. `delta_t_z` is the same difference along
 local z, and through a plate's thickness. A material of your own needs `thermal_expansion`
 per degree; the degree is Celsius unless `UnitSettings(temperature_unit="fahrenheit")`.
+
+## Buckling: alpha_cr per combination
+
+```python
+import math
+
+from fers_core import check_strut
+
+# HEA200 strut, 4 m, pinned at both ends, 200 kN; alpha_cr under two ULS combinations.
+model = check_strut(4.0, "HEA200", axial_load=200_000.0)
+n = model.load_cases[0]
+model.create_load_combination("ULS 1.5", {n: 1.5}, limit_state="ULS")
+# One cubic element per member reads alpha_cr up to 21 % high: ask for four.
+# Four modes, as the first need not bend the member about both axes.
+model.add_buckling_analysis(
+    references=list(model.load_combinations), elements_per_member=4, num_modes=4, member_effective_lengths=True
+)
+model.settings.analysis_options.include_shear_deformation = False  # to compare with Euler
+model.run_analysis()
+
+section = model.members[0].section
+n_cr = math.pi**2 * section.material.e_mod * min(section.i_y, section.i_z) / 4.0**2
+combination = {c.id: c for c in model.load_combinations}
+for run in model.resultsbundle.buckling_runs:
+    c = combination[run["reference"]["LoadCombination"]]
+    alpha_cr = run["results"]["modes"][0]["critical_load_factor"]
+    euler = n_cr / (c.load_cases_factors[n] * 200_000.0)
+    print(f"alpha_cr {c.name}: {alpha_cr:.3f}, Euler {euler:.3f}")
+    for row in run["results"]["member_effective_lengths"]:
+        for axis in ("about_y", "about_z"):
+            if row[axis]:  # None: not in compression, or no computed mode bends it that way
+                print(f"L_cr member {row['member_id']} {axis}: {row[axis]['effective_length']:.3f} m")
+```
+
+alpha_cr is the factor on the first-order state of the combination a run names. With one
+reference (`reference=`) the modes are in `model.resultsbundle.buckling`; with more, each
+run is a dict in `buckling_runs` whose `reference` is an id, so map it back through
+`model.load_combinations` as above. `all_combinations=True` takes every combination.
+L_cr is π·√(E·I / (alpha_cr·N)) of the lowest computed mode that bends the member about that
+axis. It is not cut to the member's own length, and `num_modes` is 1 when not given.
+
+## A simply supported slab
+
+```python
+import math
+
+from fers_core import FERS, AnalysisOrder, Material, NodalSupport, Node, Plate, SurfaceLoad
+
+# A 6 m x 4 m slab, 180 mm, C30/37, 5 kPa down, simply supported on all four edges.
+a, b, t, q, nu = 6.0, 4.0, 0.18, 5_000.0, 0.2
+model = FERS()  # create it first: it restarts the id counters
+model.settings.analysis_options.order = AnalysisOrder.LINEAR
+# Material takes no Poisson's ratio: a plate uses nu = E / (2 G) - 1, so set G from it.
+concrete = Material("C30/37", e_mod=33e9, g_mod=33e9 / (2 * (1 + nu)), density=2500, yield_stress=30e6)
+
+# In the XZ plane (Y up), a 24 x 16 grid; the edge nodes are pinned: held, free to rotate.
+nx, nz = 24, 16
+grid = {}
+for i in range(nx + 1):
+    for k in range(nz + 1):
+        edge = i in (0, nx) or k in (0, nz)
+        pin = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"}) if edge else None
+        grid[i, k] = Node(a * i / nx, 0.0, b * k / nz, nodal_support=pin)
+for i in range(nx):
+    for k in range(nz):
+        ring = [grid[i, k], grid[i + 1, k], grid[i + 1, k + 1], grid[i, k + 1]]
+        # Kirchhoff for a thin slab (span/thickness 4 / 0.18 = 22, over 20).
+        model.add_plate(Plate(ring, concrete, t, theory="Kirchhoff", local_x_direction=(1, 0, 0)))
+
+load = model.create_load_case(name="q")
+SurfaceLoad(load, polygon=[(0, 0, 0), (a, 0, 0), (a, 0, b), (0, 0, b)], magnitude=q, direction=(0, -1, 0))
+model.run_analysis()
+
+w = -model.resultsbundle.loadcases["q"].displacement_nodes[str(grid[nx // 2, nz // 2].id)].dy
+d = 33e9 * t**3 / (12 * (1 - nu**2))
+navier = (16 * q / (math.pi**6 * d)) * sum(
+    math.sin(m * math.pi / 2) * math.sin(n * math.pi / 2) / (m * n * (m**2 / a**2 + n**2 / b**2) ** 2)
+    for m in range(1, 60, 2)
+    for n in range(1, 60, 2)
+)
+print(f"slab centre {w * 1000:.3f} mm, Navier {navier * 1000:.3f} mm")
+```
+
+A `Plate` takes 3 or 4 nodes in order around it; the order sets its normal and the sign of
+mx, my and mxy. Kirchhoff suits span/thickness 20 and over; Mindlin, which the solver takes
+when no theory is given, locks on a coarse mesh of a thin plate and reads it too stiff. A
+`PlateSurface` is meshed by the solver and held only at its boundary nodes, so a slab with
+supported edges is written as a grid of plates, as above. One `SurfaceLoad` loads every
+plate whose centroid lies in its polygon, along `direction`.
 
 ## Handing the model to the user
 

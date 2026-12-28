@@ -31,7 +31,7 @@ from fers_core import (
     SupportCondition,
 )
 from fers_core.settings.settings import Settings
-from fers_core.settings.anlysis_options import AnalysisOptions, AnalysisOrder
+from fers_core.settings.analysis_options import AnalysisOptions, AnalysisOrder
 
 
 # Parameters
