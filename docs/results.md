@@ -4,6 +4,10 @@
 combinations are keyed by name. Within each, nodes and members are keyed by
 their id as a string, because results round-trip through JSON.
 
+A name that the model uses twice is "ULS (2)" the second time, and a warning
+`result_sets_renamed` on each result set says so. `LoadCombination()` without a
+name is "Load Combination", so give your combinations names of their own.
+
 ```python
 case = model.resultsbundle.loadcases["Load"]    # or .loadcombinations["ULS 1"]
 

@@ -1,7 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.2.108
 
+- **Pins engine 0.2.176** (results change):
+  - **Load combinations with one name, or without one, each keep their results, and a check reads them all.** Results are
+    kept by name, and `LoadCombination()` without a name is "Load Combination" every time. Of two such combinations every
+    check read only one, and nothing said so: a shed that fails at 1.35 passed at 0.18.
+  - **The first of a name keeps it, the next is "Load Combination (2)".** An empty name becomes "Combination 3" or
+    "Load case 3", with its id for the number. The warning `result_sets_renamed` on each result set names the ids, with the
+    name before and after.
+  - Where the last of a name was kept (second order, ties, struts, one-way supports, imperfections), that name now gives
+    the first one.
+  - **The EN 1993-1-1 check has a row for the torsion of a tube** (§6.2.7), and its shear and bending count the torque. An
+    SHS 100x100x5 in S355 under twice the torque that it resists read 0.0 and Green; it reads 2.0. For any other section
+    the message says that the torsion is not checked, and a member that carries nothing else reads `NotChecked`.
+  - **Three small faults in the same check:** a shear over its resistance made a bending row negative; a shear about turned
+    principal axes (an angle, a Z) is read where it peaks; a thin tube with large corners gets no verdict, where it passed.
 - **The AISC 360-22 check covers a flat steel bar** (results change). `Section.create_rectangular_section` writes the
   section's `profile` for steel, as the factories for I sections, tubes and pipes do. Without it the check reported the
   member as `NotChecked`. The Eurocode 3 check gives the same numbers and no longer says that it assumes class 1.
