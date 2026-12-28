@@ -7,6 +7,8 @@
   (against the three-moment equation), and a slab on supported edges with Poisson's ratio through `g_mod` (against
   Navier's series). Agents working from the skill had guessed all three.
 - **The skill names the local end forces in full:** `local_start_forces` and `local_end_forces`, without `node`.
+- **The skill covers a frame designed in Claude's 3D Builds** (`reference/3d-builds.md`): from the design to a model by
+  numbers or by STEP file, what the drawing does not say, and how a new size goes back into the design.
 - **`fers_core.settings.analysis_options`** is the module that was misspelled `anlysis_options`; the old name still
   imports. `AnalysisOptions` is exported by `fers_core` as well.
 
