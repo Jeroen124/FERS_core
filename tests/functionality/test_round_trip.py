@@ -714,13 +714,18 @@ EXEMPT = {
         "writes the current version, which is the schema's default"
     ),
     # Outside the opaque unity checks, only a result request takes a selector, and
-    # the solver refuses a plate selector there. The SDK passes selectors through
+    # the solver refuses plates and joints there. The SDK passes selectors through
     # as plain dicts, so a round trip cannot lose a field inside one.
-    ("EntitySelector5", "type"): "AllPlates: refused in a result request",
-    ("EntitySelector6", "type"): "PlateSurfaces: refused in a result request",
-    ("EntitySelector6", "ids"): "PlateSurfaces: refused in a result request",
-    ("EntitySelector7", "type"): "PlateElements: refused in a result request",
-    ("EntitySelector7", "ids"): "PlateElements: refused in a result request",
+    ("EntitySelector5", "type"): "MemberEnds: refused in a result request",
+    ("EntitySelector5", "ends"): "MemberEnds: refused in a result request",
+    ("EntitySelector6", "type"): "AllPlates: refused in a result request",
+    ("EntitySelector7", "type"): "PlateSurfaces: refused in a result request",
+    ("EntitySelector7", "ids"): "PlateSurfaces: refused in a result request",
+    ("EntitySelector8", "type"): "PlateElements: refused in a result request",
+    ("EntitySelector8", "ids"): "PlateElements: refused in a result request",
+    ("MemberEndRef", "member_id"): "in MemberEnds: refused in a result request",
+    ("MemberEndRef", "end"): "in MemberEnds: refused in a result request",
+    ("MemberEndRef", "supporting_member"): "in MemberEnds: refused in a result request",
 }
 
 

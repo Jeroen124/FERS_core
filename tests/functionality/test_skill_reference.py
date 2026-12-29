@@ -38,6 +38,14 @@ def test_every_python_block_in_the_reference_runs(tmp_path, monkeypatch, capsys)
     assert abs(float(slab) / float(navier) - 1) < 0.01
 
 
+def test_the_joint_page_runs_and_its_stiffness_eases_the_corner(capsys):
+    (block,) = re.findall(r"```python\n(.*?)```", (REFERENCE.parent / "joints.md").read_text("utf-8"), re.S)
+    exec(compile(block, "joints.md", "exec"), {})
+    out = capsys.readouterr().out
+    rigid = float(re.search(r"^Green (\S+)", out).group(1))
+    assert float(re.search(r"with its stiffness: (\S+)", out).group(1)) < rigid < 1
+
+
 def test_the_reference_fits_one_command_output():
     # Agents read it with one `cat`, which their shell cuts at 30,000 characters.
     assert len(REFERENCE.read_text(encoding="utf-8")) < 28_000

@@ -29,6 +29,7 @@ Example::
     calc.add_unity_check(ec5_timber_check("ec5", "EC5 timber member", service_class=1))
     calc.add_unity_check(ec2_concrete_check("ec2", "EC2 concrete member"))
     calc.add_unity_check(aci318_concrete_check("aci", "ACI 318-19 concrete"))
+    calc.add_unity_check(ec3_joint_check("fin", "Fin plate", "ShearPlate", ends=[(2, "start")], ...))
 
 Cross-member / serviceability quantities (solver ≥ 0.2.39)::
 
@@ -149,6 +150,8 @@ def var(name: str, source: Dict[str, Any]) -> Dict[str, Any]:
 
 # entity selectors
 
+MEMBER_ENDS = ("start", "end")
+
 
 def all_members() -> Dict[str, Any]:
     return {"type": "AllMembers"}
@@ -164,6 +167,24 @@ def member_sets(ids: List[int]) -> Dict[str, Any]:
 
 def classification(value: str) -> Dict[str, Any]:
     return {"type": "MemberClassification", "value": value}
+
+
+def member_ends(*ends: Any) -> Dict[str, Any]:
+    """The ends a joint check looks at: ``member_ends((2, "start"), (3, "end", 1))``.
+
+    The third value is the member that carries the end. The check finds it by itself where
+    one line of members crosses the end at its node, and asks for it where there are more.
+    """
+    out = []
+    for member_id, end, *supporting in ends:
+        name = str(end).lower()
+        if name not in MEMBER_ENDS:
+            raise ValueError(f"A member end is one of {MEMBER_ENDS}; got {end!r}")
+        ref: Dict[str, Any] = {"member_id": member_id, "end": name}
+        if supporting:
+            ref["supporting_member"] = supporting[0]
+        out.append(ref)
+    return {"type": "MemberEnds", "ends": out}
 
 
 def all_plates() -> Dict[str, Any]:
@@ -311,6 +332,63 @@ def ec5_timber_check(
         spec["k_def"] = k_def
     return _check(
         id, name, {"Ec5Timber": spec}, applies_to, limit_state, load_combination_ids, thresholds, description
+    )
+
+
+JOINTS = ("ShearPlate", "AngleCleats", "Gusset", "EndPlate", "BasePlate")
+
+
+def ec3_joint_check(
+    id: str,
+    name: str,
+    joint: str,
+    *,
+    ends: Any,
+    gamma_m0: float = 1.0,
+    gamma_m1: float = 1.0,
+    gamma_m2: float = 1.25,
+    limit_state: Optional[str] = "ULS",
+    load_combination_ids: Optional[List[int]] = None,
+    thresholds: Optional[List[float]] = None,
+    description: Optional[str] = None,
+    **design: Any,
+) -> Dict[str, Any]:
+    """A built-in EN 1993-1-8 check of a bolted steel joint at member ends (engine >= 0.2.182).
+
+    ``joint`` is "EndPlate" (a moment joint on a column flange, or a splice), "ShearPlate"
+    (a fin plate), "AngleCleats", "Gusset" (a brace) or "BasePlate". ``ends`` is what
+    `member_ends` gives, or a list of ``(member_id, "start" | "end")``. The other arguments are
+    the joint's sizes, by the names in ``types.pydantic_models`` (``EndPlateJoint`` and so on),
+    in the model's own units::
+
+        ec3_joint_check("corner", "Corner", "EndPlate", ends=[(2, "start")],
+                        bolts={"diameter": 0.020, "grade": "8.8"}, gauge=0.10,
+                        row_levels=[-0.045, 0.065, 0.235], plate_width=0.17, plate_thickness=0.02,
+                        extension_top=0.09, extension_bottom=0.015,
+                        flange_weld_throat=0.006, web_weld_throat=0.004)
+
+    The result has a row for each bolt row, plate and weld. An end plate and a base plate also
+    give S_j,ini, for a `MemberHinge` or a support: the solve does not read the joint. A force the
+    joint is not made for (bending about the weak axis, torsion) reads NotChecked, and so does how
+    anchors in tension hold in the concrete (EN 1992-4).
+    """
+    if joint not in JOINTS:
+        raise ValueError(f"Unknown joint '{joint}'. Known: {', '.join(JOINTS)}.")
+    spec = {
+        "gamma_m0": gamma_m0,
+        "gamma_m1": gamma_m1,
+        "gamma_m2": gamma_m2,
+        "joint": {joint: {key: value for key, value in design.items() if value is not None}},
+    }
+    return _check(
+        id,
+        name,
+        {"Ec3Joint": spec},
+        ends if isinstance(ends, dict) else member_ends(*ends),
+        limit_state,
+        load_combination_ids,
+        thresholds,
+        description,
     )
 
 

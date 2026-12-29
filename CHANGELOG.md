@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.115
+
+- **New: `ec3_joint_check` checks a bolted steel joint to EN 1993-1-8**: a fin plate, angle cleats, the gusset of a brace,
+  an end plate (flush or extended, with a haunch and column stiffeners if there are any) or a column's base plate. It takes
+  the joint's bolts, plates and welds and the member ends it is used at, `ends=[(2, "start")]`, and gives a row for each
+  bolt row, plate and weld with its calculation. An end plate and a base plate also give their stiffness S_j,ini.
+- A force that a joint is not made for reads `NotChecked` with the reason, and so does the concrete around anchors in
+  tension (EN 1992-4).
+- **Pins engine 0.2.182.** No existing check changes with it.
+
 ## 0.2.114
 
 - **Pins engine 0.2.180** (results change):
