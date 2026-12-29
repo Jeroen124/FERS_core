@@ -533,6 +533,49 @@ def test_schema_and_sections_list_start_from_an_index(capsys):
     assert "IPE200" in out.split()
 
 
+@pytest.mark.parametrize(
+    "args",
+    [["40x40"], ["40 x 40"], ["--contains", "40x40"], ["--json", "40x40"], ["40x40", "--json"]],
+)
+def test_sections_list_searches_by_size(args, capsys):
+    code, out, _ = _run(capsys, ["sections", "list", *args])
+    assert code == cli.EXIT_OK
+    names = json.loads(out)["sections"] if "--json" in args else out.splitlines()
+    assert "SHS 40x40x3" in names and all("40x40" in name for name in names)
+
+
+def test_sections_list_filters(capsys):
+    _, out, _ = _run(capsys, ["sections", "list", "SHS", "40x3"])
+    assert out.splitlines() == ["SHS 40x40x3"]
+    _, out, _ = _run(capsys, ["sections", "list", "--series", "SHS", "40x40"])
+    assert out and all(name.startswith("SHS 40x40x") for name in out.splitlines())
+    _, out, _ = _run(capsys, ["sections", "list", "SHS 40x40"])
+    assert "SHS 40x40x2.5" in out.splitlines()
+    _, out, _ = _run(capsys, ["sections", "list", "6x4"])
+    assert "HSS6X4X1/4" in out.splitlines() and "HSS16X4" not in out
+    code, out, err = _run(capsys, ["sections", "list", "41x41"])
+    assert code == cli.EXIT_OK and out == "" and "no section name" in err
+
+
+def test_sections_alone_lists_the_series(capsys):
+    code, out, _ = _run(capsys, ["sections"])
+    assert code == cli.EXIT_OK and "series:" in out.splitlines()[0]
+
+
+def test_sections_get_takes_a_square_tube_by_one_side(capsys):
+    for name in (["SHS 40x3"], ["SHS", "40x40x3"], ["shs40x3"]):
+        code, out, _ = _run(capsys, ["sections", "get", *name, "--json"])
+        assert code == cli.EXIT_OK and json.loads(out)["name"] == "SHS 40x40x3"
+    code, _, err = _run(capsys, ["sections", "get", "40x40x3"])
+    assert code == cli.EXIT_INPUT and "SHS 40x40x3" in err
+    code, _, err = _run(capsys, ["sections", "get", "SHS 40x3.2"])
+    assert code == cli.EXIT_INPUT and "SHS 40x40x3" in err
+    _, _, err = _run(capsys, ["sections", "get", "HEA 201"])
+    assert "Closest: HEA200." in err
+    _, _, err = _run(capsys, ["sections", "get", "IPE9999"])
+    assert "Series: IPE, HEA" in err
+
+
 def test_report_renders_html_from_a_solved_document(tmp_path, capsys):
     path = tmp_path / "check.json"
     check_beam(6.0, "IPE300", material="S235", support="simply_supported", udl=10000.0).save_to_json(
