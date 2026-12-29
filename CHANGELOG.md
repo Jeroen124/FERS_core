@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **`fers sections list 40x40` searches the section names**, as `--contains` does, and `fers sections` alone lists the
+  series. Both were refused. Spacing does not matter in a search, and a size starts where the text does: `6x4` does not
+  find HSS16X4.
+- **`SHS 40x3` is read as `SHS 40x40x3`**, and a name that is not in the library names the closest ones.
+
 ## 0.2.111
 
 - **Pins engine 0.2.179** (results change):

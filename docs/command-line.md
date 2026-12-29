@@ -11,7 +11,7 @@ fers solve model.json --out results.json # the engine streams the results to the
 fers check model.json                    # solve, print each unity check's utilization and a verdict
 fers report results.json --out report.html
 fers schema                              # the schema's definitions; `fers schema Member` prints one
-fers sections get IPE200                 # catalogue properties in SI; `sections list` names the series
+fers sections get IPE200                 # catalogue properties in SI; `sections list 40x40` searches
 fers materials list
 fers examples list                       # the numbered examples; `examples show 001`, `examples run 001`
 fers skill --install .                   # the skill for coding agents, into .claude/skills
