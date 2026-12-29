@@ -5,7 +5,7 @@ steel to Eurocode 3 and AISC 360-22, reinforced concrete to Eurocode 2 and
 ACI 318-19, and timber to Eurocode 5. This repository is its Python package and
 the `fers` command. The solver is a compiled engine, `fers_calculations`, that
 the package installs; it runs on your machine with no account and no network
-call, free for non-commercial use up to 100 members.
+call, free for non-commercial use up to 100 members and 100 plate elements.
 
 It computes linear and second-order (P-Delta) static analysis, natural
 frequencies, elastic buckling load factors (α_cr), seismic analysis by response
@@ -56,6 +56,8 @@ That suite includes:
   torsion of a Z-section (LE5), a skew plate (LE6) and a membrane with a hot
   spot (T1)
   ([tests/nafems](https://github.com/Jeroen124/FERS_core/tree/main/tests/nafems)).
+  FVP, LE1, LE6 and T1 have more than 100 plate elements: here they run with the
+  `FERS_API_KEY` of a Pro account, on the page below without one.
   Each one's target, result and error is on
   [ferscloud.com/nafems](https://ferscloud.com/nafems), solved live in your
   browser.
