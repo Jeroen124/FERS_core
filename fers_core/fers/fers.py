@@ -478,13 +478,13 @@ class FERS:
         The solver returns results beside its errors, so a script that never reads
         ``errors_and_warnings`` would report them. The words are the CLI's.
         """
-        from ..cli import _assess, _do_not_use_detail, _untrustworthy
+        from ..cli import _assess, _do_not_use_detail, _not_to_use, _untrustworthy
 
         found = _assess(self.resultsbundle)
         reasons = _untrustworthy(found)
         if not reasons:
             return
-        message = f"Do not use these results ({'; '.join(reasons)}){_do_not_use_detail(found)}"
+        message = f"Do not use {_not_to_use(found)} ({'; '.join(reasons)}){_do_not_use_detail(found)}"
         plane = self._plane()
         if plane and {"singular_model", "second_order_instability"} & set(found["error_codes"]):
             loose = self._free_out_of_plane(plane)
