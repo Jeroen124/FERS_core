@@ -50,8 +50,9 @@ divides is an assumption, so write it in that list. For a uniform load q on equa
 - A `SurfaceLoad` on members divides by the first row. With `continuous=True` it divides as a
   plate in one piece does, for any bays and overhangs: the plate ends where the load's polygon
   ends. Its `distribution_direction` is the direction of the members that take the load.
-- Beside a bay much wider than its own, a member under such a plate can be pulled up. The
-  warning `surface_load_pulls_on_members` names it: true only if the plate is fixed to it.
+- That plate lies loose: beside a bay much wider than its own it comes off a member, and the
+  warning `surface_load_plate_comes_off` names it. A plate that is fixed there loads the next
+  member more: model it.
 - Where the answer hangs on it, model the plate: a grid of `Plate`s that share their nodes with
   the members (`reference/api.md`, the supported slab). Otherwise calculate each division that
   could be true and report the worst.

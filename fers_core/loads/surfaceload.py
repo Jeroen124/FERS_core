@@ -40,7 +40,7 @@ class SurfaceLoad:
             distribution_direction: the direction of the members that take the load.
             continuous: how members share it. ``False``: each takes the load half-way to the
                 next one, as under boards that end on every member. ``True``: as under a plate in
-                one piece that is fixed to them and ends where the polygon ends (0.375, 1.25,
+                one piece that lies loose on them and ends where the polygon ends (0.375, 1.25,
                 0.375 of a bay on three members).
         """
         self.id = id or SurfaceLoad._surface_load_counter
