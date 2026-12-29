@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.113
+
+- **The skill says how a worktop's load divides over the rails under it** (`reference/3d-builds.md`): in one piece over
+  three rails, 5/8 goes to the middle one. An agent that took half read a workbench a fifth too low.
+
 ## 0.2.112
 
 - **`fers sections list 40x40` searches the section names**, as `--contains` does, and `fers sections` alone lists the

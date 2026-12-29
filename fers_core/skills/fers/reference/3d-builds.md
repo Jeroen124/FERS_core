@@ -23,6 +23,10 @@ timber, and for a design with few bars.
   nineteen times too heavy and nineteen times too stiff.
 - A shelf or worktop is a load on the bars under it, unless it is itself what bends: then it
   is a member of its own, a flat rectangle.
+- A spread load divides over the rails as the board carries it. In one piece over three rails
+  at equal distances, the middle rail takes 5/8 and each end rail 3/16, not 1/2 and 1/4: those
+  are for a board cut over the middle rail. Where the board can also rest on the long rails,
+  calculate that way too and report the worse of the two.
 
 **By STEP file.** With `import_step`, if the tool is there: export the design as STEP and pass
 the file. Straight bars of one section come in as members. Then read the answer before you
