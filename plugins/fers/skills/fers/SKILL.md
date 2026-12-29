@@ -119,7 +119,8 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   `run_analysis`, `fers check` and `fers validate` refuse that model.
 - A plate, slab, deck or board divides its load over the members under it by its own
   stiffness: in one piece over three beams the middle one takes 1.25 bays, not 1. A
-  `SurfaceLoad` on members gives 1. `reference/routine.md`, step 3, has the division.
+  `SurfaceLoad` on members gives 1, and 1.25 with `continuous=True` (`continuous` in the
+  model). `reference/routine.md`, step 3, has the division.
 - A temperature load gives force only where the structure is held back; one that can grow
   freely reads zero, and that is right. Every material it reaches needs `thermal_expansion`
   (steel 0.000012 per °C; the library materials have it). `generate_asce7_combinations`
