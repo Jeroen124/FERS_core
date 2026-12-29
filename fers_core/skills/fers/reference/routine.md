@@ -51,8 +51,8 @@ divides is an assumption, so write it in that list. For a uniform load q on equa
   plate in one piece does, for any bays and overhangs: the plate ends where the load's polygon
   ends. Its `distribution_direction` is the direction of the members that take the load.
 - That plate lies loose: beside a bay much wider than its own it comes off a member, and the
-  warning `surface_load_plate_comes_off` names it. A plate that is fixed there loads the next
-  member more: model it.
+  warning `surface_load_plate_comes_off` names it. A plate that is fixed there, as every one
+  under suction is, loads the members near it more: model it.
 - Where the answer hangs on it, model the plate: a grid of `Plate`s that share their nodes with
   the members (`reference/api.md`, the supported slab). Otherwise calculate each division that
   could be true and report the worst.
