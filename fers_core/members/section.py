@@ -3,7 +3,7 @@ import math
 from .._optional import lazy
 from typing import Any, Dict, Optional
 from ..members.material import Material, is_steel_like
-from ..members.reinforcement import SectionReinforcement
+from ..members.reinforcement import SectionReinforcement, tee_centroid
 from ..members.shapepath import ShapePath
 from . import _mesh_table
 from .ec3_section import section_ec3
@@ -67,6 +67,8 @@ _SYMMETRY_ZEROS = {
     "circular_hollow_section": _ALL_OFFSETS,
     "channel_section": ("y_s", "centroid_y"),
     "cee_section": ("y_s", "centroid_y"),
+    # create_t_section shifts its centroid to the origin.
+    "tee_section": ("z_s", "centroid_y", "centroid_z"),
 }
 
 # sectionproperties reads a mesh size as the largest element AREA, so b/1000 in model
@@ -988,6 +990,105 @@ class Section:
             ec3=ec3,
             profile=profile,
             reinforcement=reinforcement,
+        )
+
+    @staticmethod
+    def create_circular_section(
+        name: str,
+        material: Material,
+        d: float,
+        reinforcement: Optional[SectionReinforcement] = None,
+    ) -> "Section":
+        """A solid circle: a round concrete column or pile, a timber pole, a steel bar.
+
+        Closed-form properties, no mesh. The EC3 block (buckling curves c/c/d,
+        "solid") and the ``profile`` the AISC 360 check needs are added only for a
+        steel material.
+
+        Parameters:
+            name: Name of the section (e.g., "D400").
+            material: Material used for the section.
+            d: Diameter (m).
+            reinforcement: Bars and hoops of a concrete section, which
+                ``unity_checks.ec2_concrete_check`` reads
+                (``SectionReinforcement.circular(d, ...)`` places them).
+        """
+        if not d > 0:
+            raise ValueError("a circle needs a positive diameter d.")
+        area = math.pi * d**2 / 4.0
+        inertia = math.pi * d**4 / 64.0
+        ec3 = profile = None
+        if is_steel_like(material):
+            ec3, _ = section_ec3("solid", material.yield_stress_pa, area, h=d, b=d)
+            profile = _profile("SolidRound")
+        return Section(
+            name=name,
+            material=material,
+            h=d,
+            b=d,
+            area=area,
+            i_z=inertia,
+            i_y=inertia,
+            j=2.0 * inertia,
+            wel_z=2.0 * inertia / d,
+            wel_y=2.0 * inertia / d,
+            wpl_z=d**3 / 6.0,
+            wpl_y=d**3 / 6.0,
+            # Timoshenko's 0.9 for a circle.
+            a_sy=0.9 * area,
+            a_sz=0.9 * area,
+            y_s=0.0,
+            z_s=0.0,
+            centroid_y=0.0,
+            centroid_z=0.0,
+            shape_path=ShapePath(name=name, shape_commands=ShapePath.create_circle_profile(d)),
+            ec3=ec3,
+            profile=profile,
+            reinforcement=reinforcement,
+        )
+
+    @staticmethod
+    def create_t_section(
+        name: str,
+        material: Material,
+        h: float,
+        b: float,
+        h_f: float,
+        b_w: float,
+        reinforcement: Optional[SectionReinforcement] = None,
+    ) -> "Section":
+        """A concrete T: a floor beam with the strip of slab that works with it.
+
+        The flange is at the +y side, the top of a member along global X with no
+        roll. The checks count all of ``b``: give the effective width of EN 1992-1-1
+        §5.3.2.1, which depends on the span.
+
+        Parameters:
+            name: Name of the section (e.g., "T 1200x500").
+            material: Material used for the section.
+            h: Depth over the flange and the web (m).
+            b: Width of the flange (m).
+            h_f: Thickness of the flange (m).
+            b_w: Width of the web (m).
+            reinforcement: Bars and links, which ``unity_checks.ec2_concrete_check``
+                reads (``SectionReinforcement.tee(h, b, h_f, b_w, ...)`` places them).
+        """
+        if not (0 < h_f < h and 0 < b_w < b):
+            raise ValueError("a T needs 0 < h_f < h and 0 < b_w < b.")
+        meshed = Section._meshed(
+            "tee_section",
+            {"d": h, "b": b, "t_f": h_f, "t_w": b_w, "r": 0.0, "n_r": 1},
+            (-b / 2.0, -tee_centroid(h, b, h_f, b_w)),
+            max(h, b),
+        )
+        return Section(
+            name=name,
+            material=material,
+            h=h,
+            b=b,
+            shape_path=ShapePath(name=name, shape_commands=ShapePath.create_t_profile(h, b, h_f, b_w)),
+            reinforcement=reinforcement,
+            **meshed,
         )
 
     @staticmethod
