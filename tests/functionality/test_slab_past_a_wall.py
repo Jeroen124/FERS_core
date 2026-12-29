@@ -68,7 +68,7 @@ def _beside_a_door(size, along):
     return read
 
 
-def test_the_moment_past_a_walls_end_hardly_changes_with_the_mesh():
+def test_the_moment_past_a_walls_end_hardly_changes_with_the_mesh(pro):
     # Before engine 0.2.177 elements of 1 m read 15 kN·m/m, and 8 in the ACI 318 check.
     strong = (0.016, 0.15)
     fine = _beside_a_door(0.25, strong)["ec2"][0]

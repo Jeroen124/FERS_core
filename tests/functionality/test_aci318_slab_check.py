@@ -42,7 +42,7 @@ def _slab(reinforcement, psf=100.0, **check):
         theory="Mindlin",
         local_x_direction=(1.0, 0.0, 0.0),
         mesh=PlateMeshSettings(
-            element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(12, 12)
+            element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(10, 10)
         ),
         reinforcement=reinforcement,
     )
@@ -70,7 +70,7 @@ def test_slab_on_four_supports():
     bars = PlateReinforcement.from_cover(0.75, z_negative=BARS, z_positive=BARS)
     model, check = _slab(bars, punching_support_width=16.0)
     plates, nodes = _of(check, "PlateElement"), _of(check, "Node")
-    assert (len(plates), len(nodes)) == (144, 4)
+    assert (len(plates), len(nodes)) == (100, 4)
 
     # Two-way shear at a corner: the support's 16 in square stands on the slab's corner, so a
     # quarter of it carries the slab and the critical section is two sides of 8 + d/2. The load
@@ -87,18 +87,18 @@ def test_slab_on_four_supports():
     assert shear["capacity"] == pytest.approx(0.75 * 4.0 * sqrt(4000.0) / 1000.0, rel=1e-6)
     assert shear["demand"] >= v_u / (b_o * d)
 
-    # Flexure along x: by statics the twelve elements beside midspan carry w·L²/8 on average. Each
+    # Flexure along x: by statics the ten elements beside midspan carry w·L²/8 on average. Each
     # reads its largest moment, which is the one at midspan, with the twisting moment added (Wood
     # and Armer).
     label = "Bending along x, −z face (22.3)"
     results = model.resultsbundle.loadcombinations["U"].plate_results
-    middle = [e for e in plates if e["entity"]["plate_element_id"] % 12 == 6]
-    assert len(middle) == 12
+    middle = [e for e in plates if e["entity"]["plate_element_id"] % 10 == 5]
+    assert len(middle) == 10
     m_x = [
         _rows(e)[label]["demand"] - abs(results[str(e["entity"]["plate_element_id"])].resultants.mxy)
         for e in middle
     ]
-    assert sum(m_x) / 12.0 == pytest.approx(1.4 * 100.0 / 144_000.0 * SPAN**2 / 8.0, rel=1e-3)
+    assert sum(m_x) / 10.0 == pytest.approx(1.4 * 100.0 / 144_000.0 * SPAN**2 / 8.0, rel=1e-3)
     a_s, d_x = pi * FIVE**2 / 4.0 / 10.0, H - 0.75 - 0.5 * FIVE
     a = a_s * 60.0 / (0.85 * 4.0)
     capacity = 0.9 * a_s * 60.0 * (d_x - a / 2.0)

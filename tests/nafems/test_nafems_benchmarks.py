@@ -103,7 +103,7 @@ def test_FV5_deep_timoshenko_beam():
     assert H.rel_err_pct(nearest(284.55), 284.55) < 5.0  # flexural 3
 
 
-def test_FVP_plate_free_vibration():
+def test_FVP_plate_free_vibration(pro):
     """FVP: simply-supported square plate - exercises plate modal mass (engine >= 0.2.43;
     before this, plate DOFs were massless and had no modes). The fundamental f11 matches
     the Navier closed form, converging from above, within 2% at a 20x20 mesh."""
@@ -123,7 +123,7 @@ def _stress_le1(Nth, Ns):
     return s
 
 
-def test_LE1_elliptic_membrane_converges():
+def test_LE1_elliptic_membrane_converges(pro):
     """LE1: membrane stress at D converges toward 92.7 MPa; fine mesh within 4%."""
     coarse = _stress_le1(24, 4)
     fine = _stress_le1(72, 8)
@@ -150,7 +150,7 @@ def _stress_le6(N):
     return s
 
 
-def test_LE6_skew_plate_converges():
+def test_LE6_skew_plate_converges(pro):
     """LE6: principal stress at centre converges toward 0.802 MPa; 32x32 within 10%."""
     s16, s24, s32 = _stress_le6(16), _stress_le6(24), _stress_le6(32)
     assert s16 < s24 < s32, "LE6 must converge monotonically from below"
@@ -158,7 +158,7 @@ def test_LE6_skew_plate_converges():
     assert e32 < 10.0, f"LE6 32x32 sigma_1(E) error {e32:.2f}% >= 10%"
 
 
-def test_T1_membrane_with_hot_spot_converges():
+def test_T1_membrane_with_hot_spot_converges(pro):
     """T1: the hoop stress beside the spot converges toward 50 MPa; the spot itself is at -50 MPa."""
 
     def results(sectors):
