@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.112
 
 - **`fers sections list 40x40` searches the section names**, as `--contains` does, and `fers sections` alone lists the
   series. Both were refused. Spacing does not matter in a search, and a size starts where the text does: `6x4` does not
