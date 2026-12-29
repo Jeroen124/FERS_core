@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.111
+
+- **Pins engine 0.2.179** (results change):
+  - **The EN 1992-1-1 check reads concrete sections of any shape**: a T-beam, a round column, a box, an I. They read
+    `NotChecked`. Two moments at once are held against the resistance in their own direction, and the shear, the minimum
+    steel, the stresses, the cracks and the deflections are those of the shape. A flange counts as wide as it is drawn,
+    and an L or a Z still reads `NotChecked`. Rectangles keep their numbers.
+  - **The bars of a mirrored concrete member are mirrored too**: with `Member(mirror=True)` and other bars at −y than at
+    +y, both concrete checks read them at the wrong side.
+- **New:** `Section.create_t_section` and `Section.create_circular_section`, and `SectionReinforcement.tee` and
+  `.circular` for their bars. `ec2_concrete_check(interaction_surface=True)` checks a rectangle as the other shapes are, and
+  `fers_calculations.concrete_section_resistance` gives the resistance of one section without a model.
+
 ## 0.2.110
 
 - **Pins engine 0.2.178** (results change):

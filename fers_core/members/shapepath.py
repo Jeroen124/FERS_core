@@ -1,6 +1,7 @@
 from .._optional import lazy, require
 from typing import List, Optional
 
+from ..members.reinforcement import tee_centroid
 from ..members.shapecommand import ShapeCommand
 
 import numpy as np
@@ -462,6 +463,34 @@ class ShapePath:
             ShapeCommand("lineTo", z=+half_b, y=+half_h),
             ShapeCommand("lineTo", z=+half_b, y=-half_h),
             ShapeCommand("lineTo", z=-half_b, y=-half_h),
+            ShapeCommand("closePath"),
+        ]
+
+    @staticmethod
+    def create_circle_profile(d: float) -> List[ShapeCommand]:
+        """Solid circle, centred on the origin."""
+        return [
+            *ShapePath.arc_center_angles(0.0, 0.0, d / 2.0, 0.0, 2.0 * math.pi, move_to_start=True),
+            ShapeCommand("closePath"),
+        ]
+
+    @staticmethod
+    def create_t_profile(h: float, b: float, h_f: float, b_w: float) -> List[ShapeCommand]:
+        """T with its flange at the +y side, the centroid on the origin."""
+        foot = -tee_centroid(h, b, h_f, b_w)
+        top, under = foot + h, foot + h - h_f
+        corners = [
+            (-b / 2.0, top),
+            (b / 2.0, top),
+            (b / 2.0, under),
+            (b_w / 2.0, under),
+            (b_w / 2.0, foot),
+            (-b_w / 2.0, foot),
+            (-b_w / 2.0, under),
+            (-b / 2.0, under),
+        ]
+        return [
+            *(ShapeCommand("lineTo" if i else "moveTo", z=z, y=y) for i, (z, y) in enumerate(corners)),
             ShapeCommand("closePath"),
         ]
 
