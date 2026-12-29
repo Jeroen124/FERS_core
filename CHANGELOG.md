@@ -10,6 +10,15 @@
   tension (EN 1992-4).
 - **Pins engine 0.2.184.** No existing check changes with it.
 
+## 0.2.116
+
+- **Plate elements are capped like members** (engine 0.2.182): 100 without a key, 10,000 with a Pro key and 1,000,000 with
+  an Enterprise one, counted apart from the members. A `PlateSurface` counts as the elements it is meshed into. A larger
+  model is not solved: "Number of plate elements (144) exceeds allowed maximum of 100". Results within the caps do not
+  change.
+- The slab examples of the skill have meshes of at most 100 elements.
+- The NAFEMS tests FVP, LE1, LE6 and T1 and two slab tests have more, and run with `FERS_API_KEY` only.
+
 ## 0.2.115
 
 - **An area load can lie on a plate in one piece:** `SurfaceLoad(..., continuous=True)` (engine 0.2.181). Each line of
