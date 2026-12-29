@@ -103,7 +103,7 @@ def _slab(reinforcement):
         theory="Mindlin",
         local_x_direction=(1.0, 0.0, 0.0),
         mesh=PlateMeshSettings(
-            element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(12, 12)
+            element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(10, 10)
         ),
         reinforcement=reinforcement,
     )
@@ -135,9 +135,9 @@ def _rows(entity):
 def test_slab_on_four_supports():
     model, check = _slab(PlateReinforcement.from_cover(0.03, z_negative=BOTTOM, z_positive=TOP))
     plates, nodes = _of(check, "PlateElement"), _of(check, "Node")
-    assert (len(plates), len(nodes)) == (144, 4)
+    assert (len(plates), len(nodes)) == (100, 4)
     # The plates first, then the nodes that carry them.
-    assert check["per_entity"][144:] == nodes
+    assert check["per_entity"][100:] == nodes
 
     # Punching at a corner. The support pushes up, so the +z layers resist:
     # d_eff = (214 + 202) / 2 mm.
@@ -167,9 +167,13 @@ def test_slab_on_four_supports():
 
     # Bending, at the element with the largest moment along x away from the supports.
     away = [e for e in plates if "carries the slab" not in (e["message"] or "")]
-    assert len(away) == 140
+    assert len(away) == 96
     label = "Bending along x, −z face (6.1)"
-    plate = max(away, key=lambda e: _rows(e)[label]["demand"])
+    # On elements of 0.6 m four near the corners get no verdict: the moment is too steep for them.
+    read = [e for e in away if label in _rows(e)]
+    assert len(read) == 92
+    assert all("give the slab elements no wider than" in e["message"] for e in away if e not in read)
+    plate = max(read, key=lambda e: _rows(e)[label]["demand"])
     forces = (
         model.resultsbundle.loadcombinations["ULS"]
         .plate_results[str(plate["entity"]["plate_element_id"])]
@@ -216,7 +220,7 @@ def test_a_slab_without_bars_reads_what_it_needs():
     # Near the supports the shear force is over v_Rd,c with the steel bending asks
     # for, and that is a verdict.
     failing = [e for e in plates if e["status"].value == "Red"]
-    assert (len(unchecked), len(failing)) == (132, 12)
+    assert (len(unchecked), len(failing)) == (96, 4)
     assert all(_rows(e)["Governing"]["formula"] == "Shear (6.2.2)" for e in failing)
     assert all("a row fails with the steel this combination asks for" in e["message"] for e in failing)
     # Every stretched layer is sized, at the default 45 mm from its face, and never
@@ -269,13 +273,13 @@ def _floor(n, size, thickness, q, bar, cover=0.025, forces=()):
 
 def test_an_ordinary_floor_passes_in_shear():
     # 6 x 6 m and 200 mm thick on four held edges: 0.338·q·a by thin-plate theory, 0.29 of v_Rd,c.
-    n, q, bar = 12, 12_600.0, (0.010, 0.15)
+    n, q, bar = 10, 12_600.0, (0.010, 0.15)
     check, shear = _floor(n, 6.0, 0.2, q, bar)
     assert check["status"].value == "Green"
     assert 0.75 < shear / (0.338 * q * 6.0) < 1.0
 
-    # A partition of 3 kN/m at 1 m from a side adds the shear it brings and no more.
-    partition = [(i, 2, 1500.0) for i in range(1, n)]
+    # A partition of 3 kN/m at 1.2 m from a side adds the shear it brings and no more.
+    partition = [(i, 2, 1800.0) for i in range(1, n)]
     check, with_it = _floor(n, 6.0, 0.2, q, bar, forces=partition)
     assert check["status"].value == "Green"
     assert with_it / shear < 1.15
@@ -344,7 +348,7 @@ def test_the_moment_over_a_wall_counts():
     assert any("give the slab elements no wider than" in m for m in messages)
 
 
-def test_a_slab_and_its_walls_drawn_as_one_mesh_group():
+def test_a_slab_and_its_walls_drawn_as_one_mesh_group(pro):
     # Engines before 0.2.159 put elements of a few millimetres along the edges, or stopped on them.
     c30 = MaterialLibrary.concrete_C30_37()
     model = FERS()

@@ -25,7 +25,7 @@ them by hand: a large mismatch with a textbook formula means a modelling error.
 
 In a chat sandbox, never set `FERS_API_KEY`: the licence check needs ferscloud.com, which
 a sandbox usually cannot reach, so it would wait 30 s and fail. Without a key nothing
-leaves the sandbox. A model over 100 members needs Pro there: with the FERS connector,
+leaves the sandbox. A model over 100 members or 100 plate elements needs Pro there: with the FERS connector,
 `get_usage` with `sandbox_token: true` gives a Pro account a 15-minute token to set as
 `FERS_SOLVE_TOKEN` (checked offline); otherwise have the user solve it in FERS Studio or
 on their own machine.
@@ -35,8 +35,9 @@ before you build the model.
 
 ## Licence
 
-Free for non-commercial use, up to 100 members. Commercial use, at any model size, needs
-a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
+Free for non-commercial use, up to 100 members and 100 plate elements after meshing. On a
+slab of 10 x 10 Mindlin elements the largest moment in the plate results is some 11 % low;
+the slab checks read it by the nodes. Commercial use, at any model size, needs a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
 
 ## The routine
 
