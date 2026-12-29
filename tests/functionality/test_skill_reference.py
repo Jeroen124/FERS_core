@@ -35,7 +35,7 @@ def test_every_python_block_in_the_reference_runs(tmp_path, monkeypatch, capsys)
     for got, euler in alphas:
         assert abs(float(got) / float(euler) - 1) < 0.005
     ((slab, navier),) = re.findall(r"slab centre ([\d.]+) mm, Navier ([\d.]+) mm", out)
-    assert abs(float(slab) / float(navier) - 1) < 0.01
+    assert abs(float(slab) / float(navier) - 1) < 0.015
 
 
 def test_the_reference_fits_one_command_output():

@@ -186,7 +186,7 @@ bars = PlateReinforcement.from_cover(
 )
 slab = PlateSurface(
     corners, c30, 0.25, theory="Mindlin", local_x_direction=(1.0, 0.0, 0.0), reinforcement=bars,
-    mesh=PlateMeshSettings(element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(12, 12)),
+    mesh=PlateMeshSettings(element_shape="Quad", method="Structured", divisions=PlateMeshDivisions(10, 10)),
 )
 model.add_plate_surface(slab)
 g = model.create_load_case("G")
@@ -461,8 +461,8 @@ model.settings.analysis_options.order = AnalysisOrder.LINEAR
 # Material takes no Poisson's ratio: a plate uses nu = E / (2 G) - 1, so set G from it.
 concrete = Material("C30/37", e_mod=33e9, g_mod=33e9 / (2 * (1 + nu)), density=2500, yield_stress=30e6)
 
-# In the XZ plane (Y up), a 24 x 16 grid; the edge nodes are pinned: held, free to rotate.
-nx, nz = 24, 16
+# In the XZ plane (Y up), a 12 x 8 grid; the edge nodes are pinned: held, free to rotate.
+nx, nz = 12, 8
 grid = {}
 for i in range(nx + 1):
     for k in range(nz + 1):
