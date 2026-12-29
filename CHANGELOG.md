@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.115
+
+- **An area load can lie on a plate in one piece:** `SurfaceLoad(..., continuous=True)` (engine 0.2.181). Each line of
+  members then takes its reaction as a stiff support under that plate: 0.375, 1.25 and 0.375 bay on three equal lines, not
+  0.5, 1 and 0.5. Uneven bays, overhangs and slanted lines count. Off by default, and models without it keep their results.
+  - The plate lies loose: it comes off a line that would have to hold it down, and the warning
+    `surface_load_plate_comes_off` names the members. A plate that is fixed to its members, as every one under suction is,
+    loads others near such a line more: model it.
+- The skill's routine says when to use it.
+
 ## 0.2.114
 
 - **Pins engine 0.2.180** (results change):
