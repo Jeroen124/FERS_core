@@ -2282,7 +2282,7 @@ class BucklingAnalysisSettings(BaseModel):
     )
     include_moment_terms: bool | None = Field(
         None,
-        description="Whether `K_g` holds each beam's bending moments and torque beside its\naxial force. Omitted or true: it does, and a beam in bending buckles\nsideways with a twist. false: axial forces only, as before 0.2.138. No\nlateral torsional buckling is found then, the height of a load with an\n`offset` does not count, and a beam in bending whose twist the model\ndoes not hold (`buckling_twist_unheld`) does not give the lowest\nfactor. A section's shear-centre offset counts either way.",
+        description="Whether `K_g` holds each beam's bending moments and torque beside its\naxial force. Omitted or true: it does, and a beam in bending buckles\nsideways with a twist, but for one that can spin about its own axis with\nthe joints at its ends (`buckling_twist_free`): its bending would turn it\nover under any load, so it is left out. false: axial forces only, as\nbefore 0.2.138. No lateral torsional buckling is found then, the height of\na load with an `offset` does not count, and a beam in bending whose twist\nthe model does not hold (`buckling_twist_unheld`) does not give the lowest\nfactor. A section's shear-centre offset counts either way.",
     )
     max_iterations: conint(ge=0) | None = Field(
         None,

@@ -10,6 +10,26 @@
   tension (EN 1992-4).
 - **Pins engine 0.2.184.** No existing check changes with it.
 
+## 0.2.117
+
+- **Pins engine 0.2.183** (results change), for frames whose columns can turn at their tops or on their feet:
+  - **At an angle in plan a hall keeps its beams and braces**, in first order too. Coordinates that are rounded to the
+    millimetre put a joint a hair beside the line of its beam or brace, and what nothing held turned through that hair
+    until the force was gone, without a message. Two bays of 6 m under 2.5 kN/m, at 17.3°: the hinged column in the middle
+    carries 18.75 kN for 15.00, and the beam 11.25 kN·m over it for 0. A bay of 4 m high on ball feet, with braces on
+    gussets and 1 kN sideways, goes 0.171 mm for 97.7. The notes `beams_taken_in_line` and `rods_taken_through_joints` name
+    what was drawn beside its line.
+  - **Halls with beams drawn `Normal` and pinned at both ends between hinged columns solve** in second order, linear
+    buckling, the lateral force method, frequencies and the response spectrum. Whether they were refused hung on the last
+    bits of a number: second order refused 30 of 60 sound halls.
+  - **A `Truss`, tie or strut that passes beside a joint that nothing holds** is an error now, `reactions_miss_load`, with the
+    member, the node and the distance. It braced the frame for nothing: 0.033 mm for 9.83. Frequencies, the spectrum and the
+    time history of such a frame are right, and linear buckling refuses it.
+  - First order takes longer on a large hall at an angle: 0.9 s for 0.1 at 1,045 members.
+- **An error on a seismic result counts.** `fers solve`, `fers check` and `SolveWarning` read the errors of the load cases and
+  combinations only, so lateral forces that the engine itself called unusable came with exit code 0. They end with 4 and
+  "DO NOT USE the seismic results", and `--json` counts them in `seismic_errors`.
+
 ## 0.2.116
 
 - **Plate elements are capped like members** (engine 0.2.182): 100 without a key, 10,000 with a Pro key and 1,000,000 with
