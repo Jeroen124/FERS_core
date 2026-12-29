@@ -164,32 +164,46 @@ def _field(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+def _seismic_errors(results: Any) -> list[Any]:
+    """The errors on the seismic results, each once: what combines the directions repeats theirs."""
+    found: list[Any] = []
+    for method in ("lateral_force", "modal_response_spectrum"):
+        answer = _field(_field(results, "seismic"), method)
+        directions = _field(answer, "per_direction") or []
+        for result_set in [*(_field(d, "combined") for d in directions), _field(answer, "combined")]:
+            errors = _field(_field(result_set, "errors_and_warnings"), "errors") or []
+            found += [message for message in errors if message not in found]
+    return found
+
+
 def _assess(results: Any) -> dict[str, Any]:
     """What a solve produced and whether to trust it, from a results dict or ResultsBundle."""
     loadcases = _field(results, "loadcases") or {}
     loadcombinations = _field(results, "loadcombinations") or {}
     not_converged = 0
-    errors = 0
     error_codes: list[str] = []
     warning_codes: list[str] = []
     first_error = None
     untrustworthy_warning = None
+    error_messages: list[Any] = []
     warning_messages: list[Any] = []
     for result_set in [*loadcases.values(), *loadcombinations.values()]:
         diagnostics = _field(result_set, "solver_diagnostics") or {}
         if _field(diagnostics, "converged") is False:
             not_converged += 1
         messages = _field(result_set, "errors_and_warnings") or {}
-        for message in _field(messages, "errors") or []:
-            errors += 1
-            code = message if isinstance(message, str) else _field(message, "code")
-            if code and code not in error_codes:
-                error_codes.append(code)
-            if first_error is None:
-                first_error = message if isinstance(message, str) else _field(message, "message")
+        error_messages += _field(messages, "errors") or []
         warning_messages += _field(messages, "warnings") or []
+    seismic_errors = _seismic_errors(results)
+    error_messages += seismic_errors
+    for message in error_messages:
+        code = message if isinstance(message, str) else _field(message, "code")
+        if code and code not in error_codes:
+            error_codes.append(code)
+        if first_error is None:
+            first_error = message if isinstance(message, str) else _field(message, "message")
     # These have a list of their own; the engine also puts some of it on the result sets above.
-    said = {_field(message, "message") for message in warning_messages}
+    said = {_field(message, "message") for message in [*error_messages, *warning_messages]}
     for analysis in ("seismic", "time_history"):
         own = _field(_field(results, analysis), "warnings") or []
         warning_messages += [message for message in own if _field(message, "message") not in said]
@@ -213,7 +227,8 @@ def _assess(results: Any) -> dict[str, Any]:
         "solve_failures": len(solve_failures),
         "load_case_failures": len(load_case_failures),
         "not_converged": not_converged,
-        "errors": errors,
+        "errors": len(error_messages),
+        "seismic_errors": len(seismic_errors),
         "warnings": len(warning_messages),
         "error_codes": error_codes,
         "warning_codes": warning_codes,
@@ -238,6 +253,12 @@ def _untrustworthy(summary: dict[str, Any]) -> list[str]:
     if flagged:
         reasons.append(f"warning {', '.join(flagged)}")
     return reasons
+
+
+def _not_to_use(summary: dict[str, Any]) -> str:
+    """The seismic results alone, where every load case and combination is sound."""
+    beside = {**summary, "errors": summary["errors"] - summary["seismic_errors"]}
+    return "these results" if _untrustworthy(beside) else "the seismic results"
 
 
 def _do_not_use_detail(summary: dict[str, Any]) -> str:
@@ -282,7 +303,7 @@ def _summary_line(summary: dict[str, Any], seconds: float) -> str:
     size = _fmt_bytes(summary["bytes"])
     line = f"solved: {', '.join(parts)} in {seconds:.1f} s -> {summary['path']} ({size})"
     if summary.get("verdict") == "untrustworthy":
-        line += f"\nDO NOT USE these results{_do_not_use_detail(summary)}"
+        line += f"\nDO NOT USE {_not_to_use(summary)}{_do_not_use_detail(summary)}"
     return line
 
 
@@ -822,7 +843,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if args.out:
         print(f"-> {args.out}")
     if verdict == "untrustworthy":
-        print(f"DO NOT USE these results{_do_not_use_detail(solve)}")
+        print(f"DO NOT USE {_not_to_use(solve)}{_do_not_use_detail(solve)}")
     elif verdict != "pass":
         print(f"{verdict}: {'; '.join(reasons)}")
     return code

@@ -448,6 +448,70 @@ def test_a_seismic_warning_that_a_result_set_carries_too_counts_once():
     assert cli._untrustworthy(summary) == []
 
 
+def _braced_column_in_an_earthquake(path, brace_ends_above_its_foot):
+    model = FERS()
+    steel = Material(name="S235", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=235e6)
+    column = Section(name="Column", material=steel, i_y=3.9e-6, i_z=3.9e-6, j=8e-8, area=3.1e-3)
+    brace = Section(name="Brace", material=steel, i_y=1e-6, i_z=1e-6, j=5e-8, area=2.4e-3)
+    ball = NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+    foot, top = Node(0, 0, 0, nodal_support=NodalSupport()), Node(0, 4, 0)
+    beside = Node(3, 0, 0, nodal_support=ball)
+    offset = (0, brace_ends_above_its_foot, 0)
+    members = [
+        Member(start_node=foot, end_node=top, section=column),
+        Member(start_node=beside, end_node=top, section=brace, member_type="TRUSS", start_offset=offset),
+    ]
+    model.add_member_set(MemberSet(members=members))
+    weight = model.create_load_case(name="G")
+    NodalLoad(node=top, load_case=weight, magnitude=11_000.0, direction=(0, -1, 0))
+    model.save_to_json(str(path))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["analysis"]["seismic"] = {
+        "method": "LATERAL_FORCE",
+        "directions": ["X"],
+        "num_modes": 3,
+        "mass_sources": [{"load_case_id": weight.id, "psi": 1.0}],
+        "spectrum_x": {"CustomPoints": {"points": [[0.0, 1.0], [10.0, 1.0]]}},
+    }
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+
+def test_an_error_on_a_seismic_result_alone_stops_the_solve_from_being_used(tmp_path, capsys):
+    """The ball foot of the brace turns, so its force along X is none, however sound the load case is."""
+    path, out_path = tmp_path / "braced.json", str(tmp_path / "r.json")
+    _braced_column_in_an_earthquake(path, 0.3)
+    code, out, _ = _run(capsys, ["solve", str(path), "--out", out_path])
+    assert code == cli.EXIT_UNTRUSTWORTHY
+    assert "1 error" in out and "warning" not in out
+    assert "DO NOT USE the seismic results: The reactions do not carry the load" in out
+    assert "'Seismic lateral X'" in out
+    code, out, _ = _run(capsys, ["solve", str(path), "--out", out_path, "--json"])
+    summary = json.loads(out)
+    assert summary["reasons"] == ["1 solver error (reactions_miss_load)"]
+
+    _braced_column_in_an_earthquake(path, 0.0)
+    code, out, _ = _run(capsys, ["solve", str(path), "--out", out_path])
+    assert code == cli.EXIT_OK and "DO NOT USE" not in out
+
+
+def test_errors_on_load_cases_and_on_seismic_results_condemn_them_all():
+    lost = {"code": "reactions_miss_load", "message": "Nothing takes the moment along X."}
+    loose = {"code": "singular_model", "message": "Node 3 moves."}
+    along_x = {"errors_and_warnings": {"errors": [lost]}}
+    results = {
+        "loadcases": {"G": {"errors_and_warnings": {"errors": [loose]}}},
+        "seismic": {
+            "lateral_force": {"per_direction": [{"combined": along_x}], "combined": along_x},
+            "warnings": [lost],
+        },
+    }
+    summary = cli._assess(results)
+    assert (summary["errors"], summary["seismic_errors"], summary["warnings"]) == (2, 1, 0)
+    assert cli._not_to_use(summary) == "these results"
+    del results["loadcases"]
+    assert cli._not_to_use(cli._assess(results)) == "the seismic results"
+
+
 def test_validate_and_check_refuse_self_weight_that_reaches_no_combination(tmp_path, capsys):
     path = tmp_path / "bare.json"
     _self_weight_in_no_combination(path)

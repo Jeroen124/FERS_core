@@ -32,14 +32,15 @@ megabytes costs this process nothing.
 | 1 | the engine refused or failed the solve |
 | 2 | bad input: a missing file, invalid JSON, a model that fails the schema (for `check`, and `validate --strict`, also a key the schema does not know) |
 | 3 | licence: no key where one is needed, a rejected key, a licence timeout |
-| 4 | solved, but **do not use the numbers**: a result set has errors (a mechanism is `singular_model`, a load that the solve lost `reactions_miss_load`), did not converge, or failures were recorded, or the engine ignored an input field it does not know (`ignored_input_fields`). The output says why. |
+| 4 | solved, but **do not use the numbers**: a load case, a combination or a seismic result has errors (a mechanism is `singular_model`, a load that the solve lost `reactions_miss_load`), a result set did not converge, or failures were recorded, or the engine ignored an input field it does not know (`ignored_input_fields`). The output says why. |
 | 5 | `check`: nothing decided: a check is Indeterminate, left combinations unsolved, or the model has no checks |
 | 6 | `check`: a check fails (utilization above 1) |
 
 A `check` that meets several of these exits with the first of 4, 6, 5. With
 `--json`, `solve` and `check` add a `verdict` and its `reasons`. After "DO NOT
 USE these results" comes the reason: the solver's first error, or the error a
-load case or combination recorded when it failed outright. `fers check` names
+load case or combination recorded when it failed outright. It says "the seismic
+results" where every load case and combination is sound. `fers check` names
 what governs each check, `governing member 4 (Column, HEA300) in "ULS 1"
 (combination 2)`, and `--json` carries the same as `governing_entity_label` and
 `governing_combination_name`.
