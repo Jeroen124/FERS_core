@@ -22,7 +22,8 @@ timber, and for a design with few bars.
   `create_section`. Give the material the design names: timber left as steel is about
   nineteen times too heavy and nineteen times too stiff.
 - A shelf or worktop is a load on the bars under it, unless it is itself what bends: then it
-  is a member of its own, a flat rectangle.
+  is a member of its own, a flat rectangle. `reference/routine.md`, step 3, has how its load
+  divides over those bars.
 
 **By STEP file.** With `import_step`, if the tool is there: export the design as STEP and pass
 the file. Straight bars of one section come in as members. Then read the answer before you

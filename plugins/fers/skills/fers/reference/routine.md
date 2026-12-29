@@ -33,6 +33,27 @@ Section names as `list_sections` (or the catalogue in Python) spells them, field
 `get_schema` or `reference/api.md`, never guessed. Every load case that must count sits in a
 load combination, and every combination carries its `limit_state`.
 
+**A plate, slab, deck or board on members** hands its load to them by its own stiffness. How it
+divides is an assumption, so write it in that list. For a uniform load q on equal bays s:
+
+| The plate | Load per metre on the members |
+|---|---|
+| Spans one way, cut or hinged over each member | half a bay from each side: qs inside, qs/2 at the edges |
+| Spans one way, in one piece over 3 members | 0.375, **1.25**, 0.375 times qs |
+| ... over 4 | 0.4, **1.1**, 1.1, 0.4 |
+| ... over 5 | 0.39, **1.14**, 0.93, 1.14, 0.39 |
+| Rests on members along all four edges, sides within 2 : 1 | lines at 45° from the corners: a triangle on each short side, a trapezium on each long one |
+
+- Sheeting and planks span one way. A sheet or a slab spans to every member it rests on.
+- The factors are for members that hardly sag and turn with the plate. One that sags sheds load
+  to the others; members that cannot turn clamp the plate, and the first row holds again.
+- A `SurfaceLoad` on members divides by the first row, with no regard for the plate: the second
+  member under a plate in one piece gets up to a fifth too little. Its
+  `distribution_direction` is the direction of the members that take the load.
+- Where the answer hangs on it, model the plate: a grid of `Plate`s that share their nodes with
+  the members (`reference/api.md`, the supported slab). Otherwise calculate each division that
+  could be true and report the worst.
+
 ## 4. Validate
 
 Fix every error, and every warning about an unknown field: the solver skips a field it does
