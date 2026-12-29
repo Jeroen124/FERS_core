@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.114
+
+- **Pins engine 0.2.180** (results change):
+  - **The EN 1993-1-1 check finds the worst stretch between braces.** With an `ltb_length` shorter than the member set it
+    could pass by the stretch with the lowest M_cr: up to 5 % too high for a line, and by a third or more for a member that
+    carries little. Of eleven equal spans of 5 m in one set, held every 3.75 m, the eighth read 237.5 kN·m and the fourth,
+    which mirrors it, 212.6. Both read 212.6 now. A member reads the stretches that touch it and no others, so for some
+    M_cr goes up.
+  - **A moment on a member between its ends counts as one at a node.** Under the moment of a bracket M_cr read up to 15 %
+    too high. An IPE 300 in S355 of 8 m under 3 kN/m, with 40 kN·m from a bracket at 5.8 m, goes from 197.8 to
+    174.5 kN·m, and its utilization from 0.217 to 0.235.
+  - **The steel check of a hall takes about a tenth of the time:** 0.7 s for 6.1, for 32 members and 74 combinations of
+    wind and snow.
+
 ## 0.2.113
 
 - **The skill says how a plate, slab, deck or board divides its load over the members under it** (`reference/routine.md`):
