@@ -32,7 +32,17 @@ class SurfaceLoad:
         direction: Tuple[float, float, float] = (0.0, -1.0, 0.0),
         distribution_direction: Optional[Tuple[float, float, float]] = None,
         id: Optional[int] = None,
+        continuous: bool = False,
     ) -> None:
+        """A pressure over a flat convex polygon, on the members in its plane or on plates.
+
+        Args:
+            distribution_direction: the direction of the members that take the load.
+            continuous: how members share it. ``False``: each takes the load half-way to the
+                next one, as under boards that end on every member. ``True``: as under a plate in
+                one piece that is fixed to them and ends where the polygon ends (0.375, 1.25,
+                0.375 of a bay on three members).
+        """
         self.id = id or SurfaceLoad._surface_load_counter
         if id is None:
             SurfaceLoad._surface_load_counter += 1
@@ -42,6 +52,7 @@ class SurfaceLoad:
         self.magnitude = magnitude
         self.direction = direction
         self.distribution_direction = distribution_direction
+        self.continuous = continuous
 
         self.load_case.add_surface_load(self)
 
@@ -71,6 +82,8 @@ class SurfaceLoad:
         }
         if self.distribution_direction is not None:
             data["distribution_direction"] = self.distribution_direction
+        if self.continuous:
+            data["continuous"] = True
         return data
 
     @classmethod
@@ -90,6 +103,7 @@ class SurfaceLoad:
             direction=direction,
             distribution_direction=distribution_direction,
             id=load_id,
+            continuous=bool(data.get("continuous", False)),
         )
 
         if load_id is not None and load_id >= cls._surface_load_counter:

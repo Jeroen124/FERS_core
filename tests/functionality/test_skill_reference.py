@@ -57,13 +57,13 @@ def test_the_skill_points_only_at_files_it_ships():
 
 
 def test_a_plate_in_one_piece_loads_the_members_as_the_routine_says():
-    """0.375, 1.25, 0.375 times one bay; a SurfaceLoad on the members gives half a bay a side."""
+    """0.375, 1.25, 0.375 bay; a SurfaceLoad gives that with `continuous`, else half a bay a side."""
     from fers_core import Material, Member, Node, NodalSupport, Plate, Section, SurfaceLoad
 
     def pin():
         return NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
 
-    def shares(with_plate):
+    def shares(with_plate, continuous=False):
         model = fers_core.FERS()
         model.settings.analysis_options.order = fers_core.AnalysisOrder.LINEAR
         stiff = Material("stiff", e_mod=2.1e14, g_mod=8.1e13, density=7850, yield_stress=235e6)
@@ -87,7 +87,8 @@ def test_a_plate_in_one_piece_loads_the_members_as_the_routine_says():
                     model.add_plate(Plate(ring, deck, 0.03, theory="Kirchhoff", local_x_direction=(1, 0, 0)))
         case = model.create_load_case(name="q")
         corners = [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)]
-        SurfaceLoad(case, corners, 1000.0, distribution_direction=None if with_plate else (0, 0, 1))
+        along = None if with_plate else (0, 0, 1)
+        SurfaceLoad(case, corners, 1000.0, distribution_direction=along, continuous=continuous)
         model.run_analysis()
         reactions = model.resultsbundle.loadcases["q"].reaction_nodes
         return [
@@ -96,6 +97,7 @@ def test_a_plate_in_one_piece_loads_the_members_as_the_routine_says():
 
     assert shares(True) == pytest.approx([0.375, 1.25, 0.375], abs=0.01)
     assert shares(False) == pytest.approx([0.5, 1.0, 0.5], abs=0.01)
+    assert shares(False, continuous=True) == pytest.approx([0.375, 1.25, 0.375], abs=0.01)
 
 
 REPO = Path(__file__).resolve().parents[2]
