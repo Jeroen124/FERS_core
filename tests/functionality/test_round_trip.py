@@ -470,6 +470,7 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
         magnitude=2000.0,
         direction=(0.0, -1.0, 0.0),
         distribution_direction=(1.0, 0.0, 0.0),
+        continuous=True,
     )
     PlatePressure(
         load_case=live, magnitude=3000.0, direction=(0.0, -1.0, 0.0), surface_id=slab.id, projected=True
