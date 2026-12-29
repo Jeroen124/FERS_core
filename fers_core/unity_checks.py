@@ -353,7 +353,7 @@ def ec3_joint_check(
     description: Optional[str] = None,
     **design: Any,
 ) -> Dict[str, Any]:
-    """A built-in EN 1993-1-8 check of a bolted steel joint at member ends (engine >= 0.2.183).
+    """A built-in EN 1993-1-8 check of a bolted steel joint at member ends (engine >= 0.2.184).
 
     ``joint`` is "EndPlate" (a moment joint on a column flange, or a splice), "ShearPlate"
     (a fin plate), "AngleCleats", "Gusset" (a brace) or "BasePlate". ``ends`` is what
