@@ -171,20 +171,40 @@ def test_tube_and_angle_use_their_own_table_5_2_sheets():
     assert angle_class(h=0.100, b=0.100, t=0.005, f_y=235.0e6) == 4  # 20.0 > 15
 
 
-def test_buckling_curves_follow_table_6_2():
-    # U / channel: curve c about either axis.
-    assert buckling_curves("channel", "cold_formed", S390)[:2] == ("c", "c")
-    # Hollow: hot-finished a, cold-formed c, a0 for the high-grade row.
-    assert buckling_curves("rhs", "hot_finished", 235.0e6)[:2] == ("a", "a")
-    assert buckling_curves("rhs", "cold_formed", 235.0e6)[:2] == ("c", "c")
-    assert buckling_curves("chs", "hot_finished", 460.0e6)[:2] == ("a0", "a0")
-    # Angle: curve b.
-    assert buckling_curves("angle", "hot_rolled", 235.0e6)[:2] == ("b", "b")
-    # Rolled I, h/b > 1.2 and t_f <= 40: strong axis a, weak axis b. Local z is
-    # the strong axis here, so the pair comes back (weak, strong) = (b, a).
-    assert buckling_curves("i", "hot_rolled", 235.0e6, h=0.300, b=0.150, t_f=0.0107)[:2] == ("b", "a")
-    # Thick-flanged stocky I drops to d/d.
-    assert buckling_curves("i", "hot_rolled", 235.0e6, h=0.300, b=0.300, t_f=0.120)[:2] == ("d", "d")
+# Table 6.2 as (weak, strong): local z is the strong axis here, the table's y-y.
+TABLE_6_2 = [
+    # kind, make, h, b, t_f, S235 to S420, S460
+    ("i", "hot_rolled", 0.500, 0.300, 0.040, ("b", "a"), ("a0", "a0")),
+    ("i", "hot_rolled", 0.500, 0.300, 0.041, ("c", "b"), ("a", "a")),
+    ("i", "hot_rolled", 0.350, 0.300, 0.100, ("c", "b"), ("a", "a")),
+    ("i", "hot_rolled", 0.350, 0.300, 0.101, ("d", "d"), ("c", "c")),
+    ("i", "welded", 0.500, 0.300, 0.040, ("c", "b"), ("c", "b")),
+    ("i", "welded", 0.500, 0.300, 0.041, ("d", "c"), ("d", "c")),
+    ("rhs", "hot_finished", 0.200, 0.100, None, ("a", "a"), ("a0", "a0")),
+    ("rhs", "cold_formed", 0.200, 0.100, None, ("c", "c"), ("c", "c")),
+    ("rhs", "welded", 0.200, 0.100, None, ("b", "b"), ("b", "b")),
+    ("chs", "hot_finished", 0.200, 0.200, None, ("a", "a"), ("a0", "a0")),
+    ("chs", "cold_formed", 0.200, 0.200, None, ("c", "c"), ("c", "c")),
+    ("channel", "hot_rolled", 0.200, 0.075, 0.0115, ("c", "c"), ("c", "c")),
+    ("t", "welded", 0.200, 0.200, 0.010, ("c", "c"), ("c", "c")),
+    ("solid", "hot_rolled", 0.100, 0.050, None, ("c", "c"), ("c", "c")),
+    ("angle", "hot_rolled", 0.100, 0.100, None, ("b", "b"), ("b", "b")),
+]
+
+
+@pytest.mark.parametrize("kind, make, h, b, t_f, up_to_s420, s460", TABLE_6_2)
+def test_buckling_curves_follow_table_6_2(kind, make, h, b, t_f, up_to_s420, s460):
+    def curves(f_y):
+        return buckling_curves(kind, make, f_y, h=h, b=b, t_f=t_f)[:2]
+
+    # S450 (440 MPa) is in neither column.
+    assert {curves(f_y) for f_y in (235.0e6, 355.0e6, 420.0e6, 440.0e6)} == {up_to_s420}
+    assert curves(460.0e6) == s460
+
+
+def test_an_unknown_make_is_refused():
+    with pytest.raises(ValueError, match="cold_formed"):
+        buckling_curves("rhs", "cold-formed", 235.0e6)
 
 
 def test_lt_curve_follows_table_6_4():
@@ -197,5 +217,14 @@ def test_lt_curve_follows_table_6_4():
     # Welded I: c up to h/b = 2, d beyond.
     assert buckling_curves("i", "welded", 235.0e6, h=0.300, b=0.300, t_f=0.019)[2] == "c"
     assert buckling_curves("i", "welded", 235.0e6, h=0.900, b=0.300, t_f=0.019)[2] == "d"
-    # Channels are "other cross-sections".
+    # Channels, angles and tubes are "other cross-sections".
     assert buckling_curves("channel", "hot_rolled", 235.0e6)[2] == "d"
+    assert buckling_curves("angle", "hot_rolled", 235.0e6)[2] == "d"
+    for make in ("hot_finished", "cold_formed", "welded"):
+        assert buckling_curves("rhs", make, 235.0e6, h=0.200, b=0.100)[2] == "d"
+
+
+def test_a_square_tube_keeps_its_column_curve_sideways():
+    # §6.3.2.1(2): it does not buckle sideways, but the solver works the row out.
+    for make, curve in (("hot_finished", "a"), ("cold_formed", "c"), ("welded", "b")):
+        assert buckling_curves("rhs", make, 235.0e6, h=0.200, b=0.200)[2] == curve

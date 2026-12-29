@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.119
+
+- **Buckling curves to EN 1993-1-1 Tables 6.2 and 6.4** (results change: these checks read too low):
+  - **S420 takes the curves of S235 to S420**, not those of S460: an HEA200 column of 4 m in S420 under 1,200 kN reads
+    1.15 for 0.94.
+  - **A rectangular tube and an angle buckle sideways on curve d**, those of the library too: an RHS 400x200x10 in S355,
+    16 m and free between its ends, under 120 kN at mid-span reads 1.03 for 0.95, and an L200x100x10 of 4 m under 20 kN
+    0.80 for 0.64.
+  - **`create_rhs(..., fabrication="welded")` is a box of plates**: curve b, not a, and its class counts the whole width
+    between the plates. A column of 300x300x10 in S355, 8 m under 2,500 kN, reads 0.90 for 0.82.
+  - A pipe with `fabrication="welded"` takes curve c, and a word that is not known is an error. Both passed for
+    hot-finished.
+- A saved model keeps the curves its sections were saved with. Make a section again to get these.
+
 ## 0.2.118
 
 - **New: `ec3_joint_check` checks a bolted steel joint to EN 1993-1-8**: a fin plate, angle cleats, the gusset of a brace,
