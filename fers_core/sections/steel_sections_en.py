@@ -524,6 +524,7 @@ _EN_TABLES: dict[str, dict] = {
 
 _WHITESPACE = re.compile(r"[\s_]+")
 _SERIAL_FIRST = re.compile(r"^(\d+X\d+X[\d.]+)(UKB|UKC|UKPFC|UB|UC|PFC)$")
+_SQUARE_SHORT = re.compile(r"^SHS([\d.]+)X([\d.]+)$")
 _UK_ALIAS = {"UKB": "UB", "UKC": "UC", "UKPFC": "PFC"}
 
 
@@ -539,7 +540,11 @@ def _norm(name: str) -> str:
 
 
 def _alias(key: str) -> str:
-    """Map UKB/UKC/UKPFC and serial-first spellings ("457x191x67 UB") to UB/UC/PFC keys."""
+    """Map UKB/UKC/UKPFC and serial-first spellings ("457x191x67 UB") to UB/UC/PFC keys,
+    and a square tube by one side ("SHS 40x3") to its full name."""
+    m = _SQUARE_SHORT.match(key)
+    if m:
+        return f"SHS{m.group(1)}X{m.group(1)}X{m.group(2)}"
     m = _SERIAL_FIRST.match(key)
     if m:
         key = m.group(2) + m.group(1)
@@ -584,9 +589,39 @@ def _lookup(name: str) -> tuple[str, str, dict]:
     key = _norm(name)
     hit = idx.get(key) or idx.get(_alias(key))
     if hit is None:
-        available = ", ".join(sorted(display for _, display, _ in idx.values())[:20]) + " …"
-        raise ValueError(f"Section '{name}' not found in library. Available (first 20): {available}")
+        near = _closest(name)
+        hint = f"Closest: {', '.join(near)}." if near else f"Series: {', '.join(section_series())}."
+        raise ValueError(f"Section '{name}' not found in library. {hint}")
     return hit
+
+
+def _closest(name: str) -> list[str]:
+    """Up to five names that contain ``name``, or that share the longest start with it."""
+    names = list_sections()
+    found = matching_sections(name, names)
+    start = _alias(_norm(name))
+    while not found and any(c.isdigit() for c in start):
+        found = [n for n in names if _norm(n).startswith(start)]
+        start = start[:-1]
+    return sorted(found, key=len)[:5]
+
+
+def matching_sections(text: str, names: list[str]) -> list[str]:
+    """The names that contain ``text``, spelled as freely as :func:`resolve_section` takes them.
+
+    A size starts where the text does: "40x40" does not find 140x40.
+    """
+    key = _norm(text)
+    if not key:
+        return []
+    # "SHS 40x40" is a size without its wall here, not 40 thick: the alias comes second.
+    for wanted in (key, _alias(key)):
+        start = r"(?<![\d./])" if wanted[0].isdigit() else ""
+        pattern = re.compile(start + re.escape(wanted))
+        found = [n for n in names if pattern.search(_norm(n))]
+        if found:
+            return found
+    return []
 
 
 def section_catalogue(name: str) -> str:
@@ -703,8 +738,8 @@ def resolve_section(name: str, material: Material) -> Section:
         ``"L 100x100x10"``, ``"CHS 168.3x5"``, ``"UPE200"``,
         ``"UB 457x191x67"``, ``"UC 305x305x97"``, ``"PFC 300x100x46"``,
         ``"W10X22"``, ``"HP12X53"``, ``"HSS6X4X1/4"``, ``"HSS6.000X0.250"``,
-        ``"Pipe6STD"``. Case and spacing do not matter, and UKB / UKC / UKPFC
-        are accepted for UB / UC / PFC.
+        ``"Pipe6STD"``. Case and spacing do not matter, UKB / UKC / UKPFC
+        are accepted for UB / UC / PFC, and ``"SHS 40x3"`` for ``"SHS 40x40x3"``.
     material : Material
         The material object to assign to the section.
 

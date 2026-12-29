@@ -556,9 +556,14 @@ def cmd_schema(args: argparse.Namespace) -> int:
 def cmd_sections(args: argparse.Namespace) -> int:
     """List the section catalogues, or print one section's properties in SI units."""
     from fers_core import MaterialLibrary, list_sections, resolve_section
-    from fers_core.sections.steel_sections_en import section_catalogue, section_series
+    from fers_core.sections.steel_sections_en import (
+        matching_sections,
+        section_catalogue,
+        section_series,
+    )
 
-    if args.sections_command == "list" and not (args.series or args.contains or args.all):
+    searches = [t for t in (" ".join(args.text or []), args.contains) if t]
+    if args.sections_command == "list" and not (args.series or searches or args.all):
         series = section_series()
         if args.json:
             print(json.dumps({"count": sum(series.values()), "series": series}, indent=2))
@@ -566,30 +571,36 @@ def cmd_sections(args: argparse.Namespace) -> int:
             print(f"{sum(series.values())} sections in {len(series)} series:")
             for name, count in series.items():
                 print(f"  {name:<5} {count:>4}")
-            print("`--series NAME` lists one series, `--contains TEXT` searches, `--all` lists every name.")
+            print(
+                "`sections list 40x40` searches, `--series NAME` lists one series, `--all` lists every name."
+            )
         return EXIT_OK
     if args.sections_command == "list":
         try:
             names = list_sections(args.series)
         except (KeyError, ValueError) as exc:
             return _fail(EXIT_INPUT, str(exc), args.json)
-        if args.contains:
-            needle = args.contains.lower()
-            names = [n for n in names if needle in n.lower()]
+        for text in searches:
+            names = matching_sections(text, names)
         if args.json:
             print(json.dumps({"count": len(names), "sections": names}, indent=2))
+        elif not names:
+            print(
+                "no section name contains that text; `fers sections list` names the series", file=sys.stderr
+            )
         else:
             print("\n".join(names))
         return EXIT_OK
     try:
         material = MaterialLibrary.get(args.material)
-        section = resolve_section(args.name, material)
+        name = " ".join(args.name)
+        section = resolve_section(name, material)
     except (KeyError, ValueError) as exc:
         return _fail(EXIT_INPUT, str(exc), args.json)
     properties = section.to_dict()
     for key in ("id", "material", "shape_path"):
         properties.pop(key, None)
-    properties["catalogue"] = section_catalogue(args.name)
+    properties["catalogue"] = section_catalogue(name)
     properties["units"] = "m, m2, m4, m6"
     if args.json:
         print(json.dumps(properties, indent=2))
@@ -1077,27 +1088,39 @@ def build_parser() -> argparse.ArgumentParser:
 
     sections = commands.add_parser("sections", help="section catalogues (EN, British Steel, AISC)")
     sections_commands = sections.add_subparsers(dest="sections_command", metavar="SUBCOMMAND")
-    sections_commands.required = True
     sections_list = sections_commands.add_parser(
         "list", help="the series and their sizes, or section names with a filter or --all"
     )
     sections_list.add_argument(
         "--series", help="IPE, HEA, HEB, HEM, UPE, CHS, RHS, SHS, L, UB, UC, PFC, W, HP, HSS, HSSR, PIPE"
     )
-    sections_list.add_argument("--contains", help="keep names containing this text")
+    # "*" would take nothing when an option comes first, and then refuse the text after it.
+    sections_text = sections_list.add_argument(
+        "text", nargs="+", help='optional: keep names containing this text, e.g. 40x40 or "SHS 40"'
+    )
+    sections_text.required = False
+    sections_list.add_argument("--contains", help="the same filter as an option")
     sections_list.add_argument("--all", action="store_true", help="every section name")
     _add_json(sections_list)
     sections_get = sections_commands.add_parser(
         "get", aliases=["show"], help="one section's properties in SI units"
     )
     sections_get.add_argument(
-        "name", help='designation, e.g. IPE200, "RHS 200x100x8", "UB 457x191x67", W10X22'
+        "name", nargs="+", help='designation, e.g. IPE200, "RHS 200x100x8", "UB 457x191x67", W10X22'
     )
     sections_get.add_argument(
         "--material", default="S235", help="material preset for the section (default S235)"
     )
     _add_json(sections_get)
-    sections.set_defaults(func=cmd_sections)
+    sections.set_defaults(
+        func=cmd_sections,
+        sections_command="list",
+        text=None,
+        series=None,
+        contains=None,
+        all=False,
+        json=False,
+    )
 
     materials = commands.add_parser("materials", help="material presets")
     materials_commands = materials.add_subparsers(dest="materials_command", metavar="SUBCOMMAND")
