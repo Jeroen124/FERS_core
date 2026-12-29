@@ -71,6 +71,17 @@ def test_surface_load_round_trips_through_fers_dict():
     ]
 
 
+def test_continuous_is_written_only_when_set_and_read_back():
+    model = build_surface_model()
+    load = model.load_cases[0].surface_loads[0]
+    assert "continuous" not in load.to_dict()
+
+    load.continuous = True
+    assert load.to_dict()["continuous"] is True
+    rebuilt = FERS.from_dict(model.to_dict(include_results=False))
+    assert rebuilt.load_cases[0].surface_loads[0].continuous is True
+
+
 def test_a_surface_load_keeps_its_load_on_members_cut_into_pieces():
     """Two cantilevers of 4 m, 1 m apart, the second in four pieces: 5 N/m² on 4 m² is 20 N."""
     section = build_ipe180(build_steel_s235())

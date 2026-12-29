@@ -47,9 +47,12 @@ divides is an assumption, so write it in that list. For a uniform load q on equa
 - Sheeting and planks span one way. A sheet or a slab spans to every member it rests on.
 - The factors are for members that hardly sag and turn with the plate. One that sags sheds load
   to the others; members that cannot turn clamp the plate, and the first row holds again.
-- A `SurfaceLoad` on members divides by the first row, with no regard for the plate: the second
-  member under a plate in one piece gets up to a fifth too little. Its
-  `distribution_direction` is the direction of the members that take the load.
+- A `SurfaceLoad` on members divides by the first row. With `continuous=True` it divides as a
+  plate in one piece does, for any bays and overhangs: the plate ends where the load's polygon
+  ends. Its `distribution_direction` is the direction of the members that take the load.
+- That plate lies loose: beside a bay much wider than its own it comes off a member, and the
+  warning `surface_load_plate_comes_off` names it. A plate that is fixed there, as every one
+  under suction is, loads the members near it more: model it.
 - Where the answer hangs on it, model the plate: a grid of `Plate`s that share their nodes with
   the members (`reference/api.md`, the supported slab). Otherwise calculate each division that
   could be true and report the worst.
