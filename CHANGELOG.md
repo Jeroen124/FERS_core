@@ -2,8 +2,8 @@
 
 ## 0.2.113
 
-- **The skill says how a worktop's load divides over the rails under it** (`reference/3d-builds.md`): in one piece over
-  three rails, 5/8 goes to the middle one. An agent that took half read a workbench a fifth too low.
+- **The skill says how a plate, slab, deck or board divides its load over the members under it** (`reference/routine.md`):
+  cut over each member, in one piece over several, or resting on all four edges, and when to model the plate itself.
 
 ## 0.2.112
 
