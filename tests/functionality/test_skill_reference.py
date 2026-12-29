@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 import fers_core
 
 SKILL = Path(fers_core.__file__).parent / "skills" / "fers"
@@ -52,6 +54,48 @@ def test_the_skill_points_only_at_files_it_ships():
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     for path in re.findall(r"`(reference/[\w./-]+)`", text):
         assert (SKILL / path).is_file(), path
+
+
+def test_a_plate_in_one_piece_loads_the_members_as_the_routine_says():
+    """0.375, 1.25, 0.375 times one bay; a SurfaceLoad on the members gives half a bay a side."""
+    from fers_core import Material, Member, Node, NodalSupport, Plate, Section, SurfaceLoad
+
+    def pin():
+        return NodalSupport(rotation_conditions={"X": "Free", "Y": "Free", "Z": "Free"})
+
+    def shares(with_plate):
+        model = fers_core.FERS()
+        model.settings.analysis_options.order = fers_core.AnalysisOrder.LINEAR
+        stiff = Material("stiff", e_mod=2.1e14, g_mod=8.1e13, density=7850, yield_stress=235e6)
+        deck = Material("deck", e_mod=1.1e10, g_mod=5.5e9, density=500, yield_stress=2e7)
+        section = Section.from_name("IPE200", stiff)
+        nodes = {
+            (i, k): Node(i / 6, 0, k / 4, nodal_support=pin() if i % 6 == 0 and k in (0, 8) else None)
+            for i in range(13)
+            for k in range(9)
+            if with_plate or i % 6 == 0
+        }
+        for i in (0, 6, 12):
+            members = [
+                Member(start_node=nodes[i, k], end_node=nodes[i, k + 1], section=section) for k in range(8)
+            ]
+            model.add_member_set(fers_core.MemberSet(members=members))
+        if with_plate:
+            for i in range(12):
+                for k in range(8):
+                    ring = [nodes[i, k], nodes[i + 1, k], nodes[i + 1, k + 1], nodes[i, k + 1]]
+                    model.add_plate(Plate(ring, deck, 0.03, theory="Kirchhoff", local_x_direction=(1, 0, 0)))
+        case = model.create_load_case(name="q")
+        corners = [(0, 0, 0), (2, 0, 0), (2, 0, 2), (0, 0, 2)]
+        SurfaceLoad(case, corners, 1000.0, distribution_direction=None if with_plate else (0, 0, 1))
+        model.run_analysis()
+        reactions = model.resultsbundle.loadcases["q"].reaction_nodes
+        return [
+            sum(reactions[str(nodes[i, k].id)].nodal_forces.fy for k in (0, 8)) / 2000.0 for i in (0, 6, 12)
+        ]
+
+    assert shares(True) == pytest.approx([0.375, 1.25, 0.375], abs=0.01)
+    assert shares(False) == pytest.approx([0.5, 1.0, 0.5], abs=0.01)
 
 
 REPO = Path(__file__).resolve().parents[2]

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.113
+
+- **The skill says how a plate, slab, deck or board divides its load over the members under it** (`reference/routine.md`):
+  cut over each member, in one piece over several, or resting on all four edges, and when to model the plate itself.
+
 ## 0.2.112
 
 - **`fers sections list 40x40` searches the section names**, as `--contains` does, and `fers sections` alone lists the
