@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from fers_core import check_beam
+from fers_core import Material, check_beam
 
 
 def _governing_rows(beam):
@@ -91,6 +91,7 @@ def test_loads_in_kN_match_loads_in_N():
 
 
 def test_the_cloud_spelling_of_a_grade_is_read():
+    Material.reset_counter()  # the first model of a process numbers on from the library's materials
     assert (
         check_beam(5.0, "IPE300", material="steel_S355", udl=1.0).to_dict()
         == check_beam(5.0, "IPE300", material="S355", udl=1.0).to_dict()
@@ -256,3 +257,14 @@ def test_ltb_length_does_not_depend_on_the_mesh():
     one = _ltb_of_a_beam_in_pieces(1)
     assert _ltb_of_a_beam_in_pieces(2) == pytest.approx(one, rel=1e-6)
     assert _ltb_of_a_beam_in_pieces(3) == pytest.approx(one, rel=1e-6)
+
+
+def test_a_rectangular_tube_buckles_sideways_on_curve_d():
+    # RHS 400x200x10 in S355, 16 m, I_y 8,080 cm4, I_t 19,300 cm4, W_pl 1,480 cm3:
+    # M_cr = 1.35 pi/L sqrt(E I_y G I_t) = 4,317 kNm, slenderness 0.349, chi_LT 0.887,
+    # M_b,Rd = 466 kNm under P L / 4 = 480 kNm.
+    row = _ltb_row(
+        check_beam(16.0, "RHS 400x200x10", material="S355", point_load=120e3, uls_factor=1.0, c1=1.35)
+    )
+    assert getattr(row["ltb"]["curve"], "value", row["ltb"]["curve"]) == "D"
+    assert row["value"] == pytest.approx(1.029, rel=2e-3)

@@ -692,6 +692,8 @@ class Section:
             diameter (float): Outside diameter of the CHS (same units you use elsewhere).
             thickness (float): Wall thickness of the CHS (same units).
             n (int): Number of points used to discretize the circle (for drawing & meshing).
+            fabrication (str): "hot_finished" (EN 10210, buckling curve a) or "cold_formed" (EN 10219,
+                curve c). The sizes do not tell which.
 
         Returns:
             Section: A Section object representing the CHS profile.
@@ -851,6 +853,8 @@ class Section:
             b: Total width.
             t: Wall thickness.
             r_out: Outer corner radius (0 for sharp corners).
+            fabrication: "hot_finished" (EN 10210, buckling curve a), "cold_formed" (EN 10219,
+                curve c) or "welded" from plates (curve b). The sizes do not tell which.
             r_in: Inner corner radius. None gives r_out - t, the concentric corner of a
                 cold-formed tube; a hot-finished one (EN 10210-2) is 1.5t outside, 1.0t inside.
 
@@ -893,7 +897,7 @@ class Section:
             b=b,
             shape_path=shape_path,
             ec3=_ec3,
-            profile=_profile("RectHollow", t_w=t, r=r_out or None),
+            profile=_profile("RectHollow", t_w=t, r=r_out or None, welded=fabrication == "welded"),
             **meshed,
         )._classified(material, classify_for)
 
@@ -917,6 +921,7 @@ class Section:
             b: Side length.
             t: Wall thickness.
             r_out: Outer corner radius.
+            fabrication: As in :meth:`create_rhs`.
             r_in: Inner corner radius; None gives r_out - t.
 
         Returns:

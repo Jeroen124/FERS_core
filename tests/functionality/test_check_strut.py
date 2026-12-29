@@ -212,3 +212,34 @@ def test_a_support_halfway_up_halves_the_buckling_lengths():
     u_held, _, _ = _rows(held)
     u_short, _, _ = _rows(short)
     assert _f(u_held, "max_utilization") == pytest.approx(_f(u_short, "max_utilization"), rel=1e-6)
+
+
+S355 = Material(name="S355", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=355e6)
+S420 = Material(name="S420", e_mod=210e9, g_mod=81e9, density=7850, yield_stress=420e6)
+
+
+def _box_of_plates(side):
+    return Section.create_rhs("Box", S355, h=side, b=side, t=0.010, fabrication="welded")
+
+
+@pytest.mark.parametrize(
+    "section, material, length, load, utilization, section_class",
+    [
+        # A 5,383 mm2, I_y 1,336 cm4: N_cr 1,731 kN, slenderness 1.143, chi 0.462 on curve c.
+        ("HEA200", S420, 4.0, 1200e3, 1.149, "Class 3"),
+        # A 11,600 mm2, I 16,274 cm4: N_cr 5,272 kN, slenderness 0.884, chi 0.672 on curve b.
+        (_box_of_plates(0.300), S355, 8.0, 2500e3, 0.904, "Class 2"),
+        # The plates are 346 mm between the welds: c/t 34.6 > 34.2, rho 0.943, A_eff 13,454 mm2,
+        # slenderness 0.263, chi 0.978 on curve b.
+        (_box_of_plates(0.366), S355, 3.0, 3000e3, 0.642, "Class 4"),
+    ],
+    ids=["HEA200 in S420", "box 300", "box 366"],
+)
+def test_a_column_takes_the_curve_of_its_steel_and_make(
+    section, material, length, load, utilization, section_class
+):
+    strut = check_strut(length, section, material=material, axial_load=load)
+    strut.run_analysis()
+    u, gov, _ = _rows(strut)
+    assert _f(u, "max_utilization") == pytest.approx(utilization, rel=2e-3)
+    assert _f(gov, "message").startswith(section_class)

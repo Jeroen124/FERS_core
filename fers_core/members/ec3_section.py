@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Literal, Optional, Sequence, Tuple
+from typing import List, Literal, Optional, Sequence, Tuple, get_args
 
 from ..settings.units_settings import LENGTH_TO_M
 
@@ -548,7 +548,9 @@ def buckling_curves(
     `curve_lt` is Table 6.4, the §6.3.2.2 general case, because that is the χ_LT
     formula the solver evaluates. Rolled I is a / b either side of h/b = 2; it
     used to be d, which is the welded-deep and "other cross-sections" row and
-    cost a rolled beam 20-30 % of χ_LT at λ̄_LT = 1.
+    cost a rolled beam 20-30 % of χ_LT at λ̄_LT = 1. A tube and an angle are "other
+    cross-sections", d. A round or a square tube does not buckle sideways
+    (§6.3.2.1(2)), but the solver can still work the row out: it keeps its column curve.
 
     Cold-formed members are EN 1993-1-3 §6.2.2, whose Table 6.3 sends anything
     that is not a lipped channel or a hollow section to curve c; the entries
@@ -556,22 +558,30 @@ def buckling_curves(
     """
     if length_unit not in LENGTH_TO_M:
         raise ValueError(f"Unknown length_unit '{length_unit}'. Known: {', '.join(LENGTH_TO_M)}.")
+    if fabrication not in get_args(Fabrication):
+        raise ValueError(f"Unknown fabrication '{fabrication}'. Known: {', '.join(get_args(Fabrication))}.")
     if t_f is not None:
         t_f *= LENGTH_TO_M[length_unit]
-    high_grade = f_y >= 420.0e6  # S460 row
+    # S460's column. S450 (440 MPa) is in neither, and S460 over 40 mm thick (430 MPa) looks
+    # like it: they take the one of S235 to S420, the safe side.
+    high_grade = f_y > 450.0e6
 
     if kind in ("chs", "rhs", "shs", "hollow"):
-        if fabrication == "cold_formed":
-            return ("c", "c", "c")
-        curve = "a0" if high_grade else "a"
-        return (curve, curve, curve)
+        if fabrication == "cold_formed" or (kind == "chs" and fabrication == "welded"):
+            curve = "c"
+        elif fabrication == "welded":
+            curve = "b"  # a box of plates; thick welds on stocky plates make it c
+        else:
+            curve = "a0" if high_grade else "a"
+        even = kind in ("chs", "shs") or bool(h and b and abs(h - b) < 0.01 * h)
+        return (curve, curve, curve if even else "d")
 
     if kind in ("channel", "u", "t", "solid"):
         # "U, T and solid sections" - curve c about any axis.
         return ("c", "c", "d")
 
     if kind in ("angle", "l"):
-        return ("b", "b", "b")
+        return ("b", "b", "d")
 
     if kind in ("i", "h", "ipe", "hea", "heb", "hem"):
         deep = bool(h and b and h / b > 2.0)  # Table 6.4 splits at h/b = 2

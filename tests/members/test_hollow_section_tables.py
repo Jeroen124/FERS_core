@@ -25,6 +25,10 @@ def _radii(standard, t):
     return k, k - 1.0
 
 
+def _curves(section):
+    return tuple(section.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt"))
+
+
 def _dimensions(name):
     match = re.fullmatch(r"[RS]HS ([\d.]+)x([\d.]+)x([\d.]+)", name)
     return tuple(float(v) / 1000 for v in match.groups())
@@ -60,7 +64,7 @@ def test_a_tube_has_its_printed_properties(name):
     assert (s.i_z * 1e8, s.i_y * 1e8) == pytest.approx(inertia, rel=rel)
     assert (s.wel_z * 1e6, s.wel_y * 1e6) == pytest.approx(w_el, rel=rel)
     assert (s.wpl_z * 1e6, s.wpl_y * 1e6) == pytest.approx(w_pl, rel=rel)
-    assert {s.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt")} == {curve}
+    assert _curves(s) == (curve, curve, curve if s.h == s.b else "D")
 
 
 # Cold-formed sizes added from the same Blue Book (BS EN 10219-2): A in cm², then (strong, weak)
@@ -82,7 +86,7 @@ def test_an_added_cold_formed_tube_has_its_printed_properties(name):
     assert s.area * 1e4 == pytest.approx(area, rel=6e-3)
     assert (max(s.i_y, s.i_z) * 1e8, min(s.i_y, s.i_z) * 1e8) == pytest.approx(inertia, rel=6e-3)
     assert s.j * 1e8 == pytest.approx(torsion, rel=6e-3)
-    assert {s.ec3[f"buckling_curve_{axis}"] for axis in ("y", "z", "lt")} == {"C"}
+    assert _curves(s) == ("C", "C", "D" if name.startswith("RHS") else "C")
 
 
 def test_only_an_en_hollow_section_has_a_standard():
