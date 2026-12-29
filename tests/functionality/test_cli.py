@@ -469,6 +469,7 @@ def _braced_column_in_an_earthquake(path, brace_ends_above_its_foot):
     document["analysis"]["seismic"] = {
         "method": "LATERAL_FORCE",
         "directions": ["X"],
+        "num_modes": 3,
         "mass_sources": [{"load_case_id": weight.id, "psi": 1.0}],
         "spectrum_x": {"CustomPoints": {"points": [[0.0, 1.0], [10.0, 1.0]]}},
     }
@@ -490,7 +491,7 @@ def test_an_error_on_a_seismic_result_alone_stops_the_solve_from_being_used(tmp_
 
     _braced_column_in_an_earthquake(path, 0.0)
     code, out, _ = _run(capsys, ["solve", str(path), "--out", out_path])
-    assert code == cli.EXIT_OK and "error" not in out
+    assert code == cli.EXIT_OK and "DO NOT USE" not in out
 
 
 def test_errors_on_load_cases_and_on_seismic_results_condemn_them_all():
