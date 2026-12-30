@@ -72,14 +72,18 @@ def test_the_moment_past_a_walls_end_hardly_changes_with_the_mesh(pro):
     # Before engine 0.2.177 elements of 1 m read 15 kN·m/m, and 8 in the ACI 318 check.
     strong = (0.016, 0.15)
     fine = _beside_a_door(0.25, strong)["ec2"][0]
-    assert fine == pytest.approx(41.7, rel=0.02)
-    for size in (0.5, 1.0):
-        for moment, _ in _beside_a_door(size, strong).values():
-            assert moment == pytest.approx(fine, rel=0.1)
+    assert fine == pytest.approx(41.0, rel=0.02)
+    for moment, _ in _beside_a_door(0.5, strong).values():
+        assert moment == pytest.approx(fine, rel=0.05)
+    # Elements of 1 m read 17 % less, and say that it can be 28 %.
+    for moment, there in _beside_a_door(1.0, strong).values():
+        assert moment == pytest.approx(0.83 * fine, rel=0.02)
+        assert all("can read up to 28 % low" in e["message"] for e in there)
 
 
-def test_long_elements_past_a_walls_end_do_not_pass():
-    # 8 mm at 150 mm hold 29 of the 42 kN·m/m.
-    _, there = _beside_a_door(1.0, (0.008, 0.15))["ec2"]
-    assert [e["status"].value for e in there] == ["NotChecked"] * 2
+@pytest.mark.parametrize("spacing, status", [(0.15, "Red"), (0.12, "NotChecked")])
+def test_long_elements_past_a_walls_end_do_not_pass(spacing, status):
+    # Of 41 kN·m/m they read 34. Bars of 8 mm hold 29 at 150 mm and 36 at 120 mm.
+    _, there = _beside_a_door(1.0, (0.008, spacing))["ec2"]
+    assert [e["status"].value for e in there] == [status] * 2
     assert all("at the end of the wall" in e["message"] for e in there)

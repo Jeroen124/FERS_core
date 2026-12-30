@@ -14,15 +14,11 @@ Key gotchas these templates encode
    node, leaving only the in-plane bending DOF free, so spurious out-of-plane
    modes don't crowd the spectrum.
 3. PLATE BENDING: these benchmarks use ``theory="Mindlin"`` (also what
-   ``Auto`` resolves to). As of engine 0.2.44 the Kirchhoff/DKT element is
-   rewritten to the canonical Batoz-Bathe-Ho formulation and validated
-   (constant-curvature patch test exact; SS square plate within 0.31% at
-   16x16), so it is no longer under-stiff - but the benchmarks stay on
-   Mindlin as the general-purpose default. Mindlin converges from the stiff
-   side (coarse-mesh stiff, improving with refinement) toward thin-plate
-   theory.
-4. PLATE STRESS: the solver returns stress RESULTANTS (nx.. [N/m], mx.. [N.m/m]).
-   Recover stress with sigma_membrane = N/t and sigma_bending = 6M/t^2.
+   ``Auto`` resolves to). ``Kirchhoff`` leaves the shear deformation out; a
+   thin plate sags the same with both.
+4. PLATE STRESS: the solver returns stress RESULTANTS (nx.. [N/m], mx.. [N.m/m]),
+   in the middle of each element and at its corners, by node id. Read a peak at
+   the corners. Recover stress with sigma_membrane = N/t and sigma_bending = 6M/t^2.
 5. PLATE MODAL: supported since engine 0.2.43 (plate/shell elements
    contribute mass to the modal mass matrix, so plate free-vibration works).
    Before 0.2.43 plate DOFs were massless and plate FV was impossible.

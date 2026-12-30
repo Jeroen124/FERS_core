@@ -85,6 +85,11 @@ def static_results(calc) -> dict:
 # utilities
 
 
+def at_node(plates, node) -> list[dict]:
+    """The resultants at a node, one for each of the given plate results that has it as a corner."""
+    return [p["nodal_resultants"][str(node.id)] for p in plates if str(node.id) in p["nodal_resultants"]]
+
+
 def rel_err_pct(fers: float, target: float) -> float:
     denom = abs(target) if target != 0 else 1.0
     return 100.0 * abs(fers - target) / denom

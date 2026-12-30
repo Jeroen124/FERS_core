@@ -220,17 +220,16 @@ the steel each layer needs in m²/m. The four layers are `z_negative_x`, `z_nega
 `z_positive_x`, `z_positive_y`: a positive `mx` stretches the −z face along local x. The bars of both
 directions are principal ones (9.1N) unless the slab is given as spanning one way,
 `PlateReinforcement(..., one_way_span="x")`: the bars across that span are then secondary, a fifth
-of the principal bars at least. The check does not guess the span from the moments. Not covered,
-and said in the result: slab deflection, walls and shells (membrane compression past 0.1·f_cd·t
-reads `NotChecked`; a membrane tension goes to the bars), punching reinforcement. The shear of an
+of the principal bars at least. Not covered, and said in the result: slab deflection, walls and
+shells (membrane compression past 0.1·f_cd·t reads `NotChecked`; a membrane tension goes to the
+bars), punching reinforcement. The shear of an
 element at a point support is the mesh's peak there, not a mean over the support. Its moment is the
 mean over the column strip, a quarter of the shorter span to each side of the column, read at the
 column's face. Past the end of a wall, as beside a door, it is the mean over such a strip too. In
 the span a moment is read by the element's nodes, and beside a wall, a beam or a fixed edge along
-that line. Give a slab at least eight elements from support to support, and twelve where the engine
-makes the mesh. An element too coarse to tell reads `NotChecked`, with the width
-that settles it. A check that holds a result without a verdict reads `NotChecked` as a whole, unless
-it fails.
+that line. Give a slab at least eight elements from support to support, and twelve from column to
+column: eight there read up to 8 % low. An element too coarse to tell reads `NotChecked` with the
+width that settles it; so does the check, unless it fails.
 
 ## A concrete beam with the ACI 318-19 check
 
@@ -472,7 +471,7 @@ for i in range(nx + 1):
 for i in range(nx):
     for k in range(nz):
         ring = [grid[i, k], grid[i + 1, k], grid[i + 1, k + 1], grid[i, k + 1]]
-        # Kirchhoff for a thin slab (span/thickness 4 / 0.18 = 22, over 20).
+        # Kirchhoff: Navier's series has no shear deformation.
         model.add_plate(Plate(ring, concrete, t, theory="Kirchhoff", local_x_direction=(1, 0, 0)))
 
 load = model.create_load_case(name="q")
@@ -490,9 +489,11 @@ print(f"slab centre {w * 1000:.3f} mm, Navier {navier * 1000:.3f} mm")
 ```
 
 A `Plate` takes 3 or 4 nodes in order around it; the order sets its normal and the sign of
-mx, my and mxy. Kirchhoff suits span/thickness 20 and over; Mindlin, which the solver takes
-when no theory is given, locks on a coarse mesh of a thin plate and reads it too stiff. A
-`PlateSurface` is meshed by the solver and held only at its boundary nodes, so a slab with
+mx, my and mxy. Mindlin, the default, suits thin and thick plates; Kirchhoff has no shear
+deformation and gives no shear forces. In `plate_results` an element has `resultants` in its
+middle and `nodal_resultants` at its corners, by node id: the peaks. Take the mean at a node.
+
+A `PlateSurface` is meshed by the solver and held only at its boundary nodes, so a slab with
 supported edges is written as a grid of plates, as above. One `SurfaceLoad` loads every
 plate whose centroid lies in its polygon, along `direction`.
 

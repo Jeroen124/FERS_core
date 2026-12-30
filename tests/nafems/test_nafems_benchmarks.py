@@ -106,32 +106,29 @@ def test_FV5_deep_timoshenko_beam():
 def test_FVP_plate_free_vibration(pro):
     """FVP: simply-supported square plate - exercises plate modal mass (engine >= 0.2.43;
     before this, plate DOFs were massless and had no modes). The fundamental f11 matches
-    the Navier closed form, converging from above, within 2% at a 20x20 mesh."""
+    the Navier closed form within 0.5% at a 20x20 mesh."""
     freqs, _ = H.modal_frequencies(FVP_build.build(20), num_modes=6)
     elastic = [f for f in freqs if f > 1.0]
     assert elastic, "FVP must return plate bending modes (plate modal mass)"
     f11 = FVP_build.f_mn(1, 1)
     live = min(elastic)
     err = H.rel_err_pct(live, f11)
-    assert err < 2.0, f"FVP f11 {live:.3f} Hz vs closed form {f11:.3f} Hz ({err:.2f}%)"
-    assert live >= f11, "FVP fundamental must converge to the closed form from above"
+    assert err < 0.5, f"FVP f11 {live:.3f} Hz vs closed form {f11:.3f} Hz ({err:.2f}%)"
 
 
 def _stress_le1(Nth, Ns):
     c, nd = LE1_build.build(Nth, Ns)
-    s, _ = LE1_build.sigma_yy_at_D(H.static_results(c), nd, Nth)
-    return s
+    return LE1_build.sigma_yy_at_D(H.static_results(c), nd)
 
 
 def test_LE1_elliptic_membrane_converges(pro):
-    """LE1: membrane stress at D converges toward 92.7 MPa; fine mesh within 4%."""
+    """LE1: membrane stress at D converges toward 92.7 MPa; fine mesh within 2%."""
     coarse = _stress_le1(24, 4)
     fine = _stress_le1(72, 8)
     e_coarse = H.rel_err_pct(coarse, LE1_build.TARGET)
     e_fine = H.rel_err_pct(fine, LE1_build.TARGET)
-    assert fine > coarse, "LE1 must converge from below (stress increasing with refinement)"
-    assert e_fine < e_coarse, "LE1 error must decrease with refinement"
-    assert e_fine < 4.0, f"LE1 fine-mesh sigma_yy(D) error {e_fine:.2f}% >= 4%"
+    assert e_coarse < 6.0, f"LE1 coarse-mesh sigma_yy(D) error {e_coarse:.2f}% >= 6%"
+    assert e_fine < 2.0, f"LE1 fine-mesh sigma_yy(D) error {e_fine:.2f}% >= 2%"
 
 
 def test_LE5_zsection_warping_beam():
@@ -146,29 +143,30 @@ def test_LE5_zsection_warping_beam():
 
 
 def _stress_le6(N):
-    s, _ = LE6_build.principal_sigma1_at_centre(H.static_results(LE6_build.build(N)))
-    return s
+    c, centre = LE6_build.build(N)
+    return LE6_build.principal_sigma1_at_centre(H.static_results(c), centre)
 
 
 def test_LE6_skew_plate_converges(pro):
-    """LE6: principal stress at centre converges toward 0.802 MPa; 32x32 within 10%."""
+    """LE6: principal stress at centre converges toward 0.802 MPa; 32x32 within 3%."""
     s16, s24, s32 = _stress_le6(16), _stress_le6(24), _stress_le6(32)
-    assert s16 < s24 < s32, "LE6 must converge monotonically from below"
+    assert s16 > s24 > s32, "LE6 must converge monotonically from above"
     e32 = H.rel_err_pct(s32, LE6_build.TARGET)
-    assert e32 < 10.0, f"LE6 32x32 sigma_1(E) error {e32:.2f}% >= 10%"
+    assert e32 < 3.0, f"LE6 32x32 sigma_1(E) error {e32:.2f}% >= 3%"
 
 
 def test_T1_membrane_with_hot_spot_converges(pro):
     """T1: the hoop stress beside the spot converges toward 50 MPa; the spot itself is at -50 MPa."""
 
-    def results(sectors):
-        return H.static_results(T1_build.build(sectors))
+    def stress(sectors):
+        c, node = T1_build.build(sectors)
+        res = H.static_results(c)
+        return T1_build.sigma_yy_at_D(res, node), res
 
-    coarse, _ = T1_build.sigma_yy_at_D(results(16))
-    res = results(32)
-    fine, _ = T1_build.sigma_yy_at_D(res)
-    assert coarse < fine < T1_build.TARGET
-    assert H.rel_err_pct(fine, T1_build.TARGET) < 4.0
+    coarse, _ = stress(16)
+    fine, res = stress(32)
+    assert T1_build.TARGET < fine < coarse
+    assert H.rel_err_pct(fine, T1_build.TARGET) < 2.0
     middle = res["loadcases"]["Hot spot"]["plate_results"]["1"]["resultants"]
     for n in (middle["nx"], middle["ny"]):
         assert H.rel_err_pct(H.membrane_stress(n, T1_build.T), -T1_build.TARGET) < 1.0

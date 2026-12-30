@@ -54,6 +54,41 @@ class PlateResultants:
         return instance
 
 
+class PlateNodalResultants:
+    """The forces in the plane and the moments of one element at one of its corners, per unit width.
+
+    The element that shares the corner has values of its own there. Their mean is the plate's."""
+
+    _NAMES = ("nx", "ny", "nxy", "mx", "my", "mxy")
+
+    def __init__(
+        self,
+        nx: float = 0.0,
+        ny: float = 0.0,
+        nxy: float = 0.0,
+        mx: float = 0.0,
+        my: float = 0.0,
+        mxy: float = 0.0,
+    ) -> None:
+        self.nx = nx
+        self.ny = ny
+        self.nxy = nxy
+        self.mx = mx
+        self.my = my
+        self.mxy = mxy
+
+    @classmethod
+    def from_pydantic(cls, pyd_object: Any) -> "PlateNodalResultants":
+        return cls(*(float(getattr(pyd_object, name, 0.0)) for name in cls._NAMES))
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "PlateNodalResultants":
+        return cls(*(float(data.get(name, 0.0)) for name in cls._NAMES))
+
+    def to_dict(self) -> Dict[str, float]:
+        return {name: getattr(self, name) for name in self._NAMES}
+
+
 class PlateResult:
     plate_id: int = 0
     centroid: NodeLocation
@@ -61,6 +96,8 @@ class PlateResult:
     centroid_displacement_local: NodeDisplacement
     resultants: PlateResultants
     nodal_forces_global: Dict[str, NodeForces]
+    # By node id. Empty in results of an engine before 0.2.185.
+    nodal_resultants: Dict[str, PlateNodalResultants]
 
     # Real defaults: as ReactionNodeResult, these were `field(default_factory=...)`
     # on a class that is not a dataclass, so they read back `dataclasses.Field`.
@@ -72,6 +109,7 @@ class PlateResult:
         centroid_displacement_local: Optional[NodeDisplacement] = None,
         resultants: Optional[PlateResultants] = None,
         nodal_forces_global: Optional[Dict[str, NodeForces]] = None,
+        nodal_resultants: Optional[Dict[str, PlateNodalResultants]] = None,
     ) -> None:
         self.plate_id = plate_id
         self.centroid = centroid if centroid is not None else NodeLocation()
@@ -83,6 +121,7 @@ class PlateResult:
         )
         self.resultants = resultants if resultants is not None else PlateResultants()
         self.nodal_forces_global = nodal_forces_global if nodal_forces_global is not None else {}
+        self.nodal_resultants = nodal_resultants if nodal_resultants is not None else {}
 
     @classmethod
     def from_pydantic(cls, pyd_object: Any) -> "PlateResult":
@@ -100,6 +139,10 @@ class PlateResult:
             str(key): NodeForces.from_pydantic(value)
             for key, value in (getattr(pyd_object, "nodal_forces_global", {}) or {}).items()
         }
+        instance.nodal_resultants = {
+            str(key): PlateNodalResultants.from_pydantic(value)
+            for key, value in (getattr(pyd_object, "nodal_resultants", {}) or {}).items()
+        }
         return instance
 
     def to_dict(self) -> Dict[str, Any]:
@@ -110,6 +153,7 @@ class PlateResult:
             "centroid_displacement_local": self.centroid_displacement_local.to_dict(),
             "resultants": self.resultants.to_dict(),
             "nodal_forces_global": {key: value.to_dict() for key, value in self.nodal_forces_global.items()},
+            "nodal_resultants": {key: value.to_dict() for key, value in self.nodal_resultants.items()},
         }
 
     @classmethod
@@ -129,5 +173,9 @@ class PlateResult:
         instance.nodal_forces_global = {
             str(key): NodeForces.from_pydantic(type("NodeForcesProxy", (), value)())
             for key, value in (data.get("nodal_forces_global") or {}).items()
+        }
+        instance.nodal_resultants = {
+            str(key): PlateNodalResultants.from_dict(value)
+            for key, value in (data.get("nodal_resultants") or {}).items()
         }
         return instance
