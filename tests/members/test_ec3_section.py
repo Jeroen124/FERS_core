@@ -8,6 +8,7 @@ import math
 
 import pytest
 
+from fers_core import Material, Section
 from fers_core.members.ec3_section import (
     angle_class,
     buckling_curves,
@@ -15,6 +16,7 @@ from fers_core.members.ec3_section import (
     effective_section,
     epsilon,
     i_plates,
+    older_curves,
     plate_class,
     plate_rho,
     rhs_plates,
@@ -228,3 +230,59 @@ def test_a_square_tube_keeps_its_column_curve_sideways():
     # §6.3.2.1(2): it does not buckle sideways, but the solver works the row out.
     for make, curve in (("hot_finished", "a"), ("cold_formed", "c"), ("welded", "b")):
         assert buckling_curves("rhs", make, 235.0e6, h=0.200, b=0.200)[2] == curve
+
+
+# FERS 0.2.118 wrote these: the kind, its size, the grade in MPa, and the three curves.
+SAVED = [
+    ("RectHollow", 0.4, 0.2, 355.0, "AAA", "a/a/d"),
+    ("RectHollow", 0.3, 0.2, 235.0, "CCC", "c/c/d"),
+    ("RectHollow", 0.2, 0.2, 235.0, "AAA", None),
+    ("RectHollow", 0.2, 0.2, 420.0, ("A0", "A0", "A0"), "a/a/a"),
+    ("RectHollow", 0.3, 0.2, 460.0, ("A0", "A0", "A0"), "a0/a0/d"),
+    ("RoundHollow", 0.2, 0.2, 355.0, "AAA", None),
+    ("IShape", 0.19, 0.2, 420.0, "AAA", "c/b/a"),
+    ("IShape", 0.19, 0.2, 460.0, "AAA", None),
+    ("IShape", 0.19, 0.2, 355.0, "CBA", None),
+    (None, 0.1, 0.075, 235.0, "BBB", "b/b/d"),
+]
+
+
+@pytest.mark.parametrize("kind, h, b, grade, curves, right", SAVED)
+@pytest.mark.parametrize("units", ["m", "mm"])
+def test_a_saved_model_says_which_curves_are_of_an_older_version(kind, h, b, grade, curves, right, units):
+    per_m, per_mpa = (1.0, 1.0e6) if units == "m" else (1000.0, 1.0)
+    section = {
+        "name": "saved",
+        "material": 1,
+        "h": h * per_m,
+        "b": b * per_m,
+        "i_yz": None if kind else -6.6e-7 * per_m**4,
+        "ec3": {f"buckling_curve_{axis}": curve for axis, curve in zip(("y", "z", "lt"), curves)},
+        "profile": {"kind": kind, "t_f": 0.01 * per_m} if kind else None,
+    }
+    note = older_curves(
+        {
+            "settings": {
+                "unit_settings": {"lengthUnit": units, "pressureUnit": "Pa" if units == "m" else "MPa"}
+            },
+            "model": {"materials": [{"id": 1, "yield_stress": grade * per_mpa}], "sections": [section]},
+        }
+    )
+    assert note is None if right is None else f"saved ({'/'.join(curves).lower()}, right is {right})" in note
+
+
+def test_a_model_of_this_version_has_no_older_curves():
+    steel = Material("S420", 210e9, 81e9, 7850, 420e6)
+    made = [
+        Section.from_name(name, steel)
+        for name in ("RHS 400x200x10", "L 100x75x10", "HEA200", "SHS 200x200x8")
+    ]
+    made += [
+        Section.create_rhs("box", steel, 0.3, 0.2, 0.01, fabrication=make)
+        for make in ("welded", "cold_formed")
+    ]
+    sections = [{**s.to_dict(), "material": 1} for s in made]
+    assert (
+        older_curves({"model": {"materials": [{"id": 1, "yield_stress": 420e6}], "sections": sections}})
+        is None
+    )

@@ -548,6 +548,20 @@ def test_validate_names_keys_the_engine_would_ignore(beam_file, tmp_path, capsys
     assert code == cli.EXIT_OK and "unknown" not in out
 
 
+def test_a_model_with_older_buckling_curves_says_so_once(tmp_path, capsys):
+    # What FERS 0.2.118 saved: a tube on curve a in lateral-torsional buckling, not d.
+    document = check_beam(4.0, "RHS 400x200x10", material="S355", udl=10000.0).to_dict()
+    document["model"]["sections"][0]["ec3"]["buckling_curve_lt"] = "A"
+    path = tmp_path / "saved.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    note = "RHS 400x200x10 (a/a/a, right is a/a/d)"
+    for command in ("solve", "check", "validate"):
+        code, out, err = _run(capsys, [command, str(path), "--json"])
+        assert code == cli.EXIT_OK and err.count(note) == 1 and json.loads(out)["ok"]
+    with pytest.warns(UserWarning, match="Saved with buckling curves of FERS before 0.2.119"):
+        FERS.from_json(str(path))
+
+
 def test_check_refuses_a_key_the_engine_would_ignore(tmp_path, capsys):
     document = check_beam(6.0, "IPE300", material="S235", udl=10000.0).to_dict()
     document["analysis"]["options"]["ordre"] = "NONLINEAR"

@@ -107,8 +107,8 @@ def create_beam(
         material: A :class:`Material`, or a steel grade - ``"S235"``, ``"S275"``,
             ``"S355"`` or ``"S460"`` - or a :class:`MaterialLibrary` name such as
             ``"C24"`` or ``"GL24h"`` (timber: mean stiffness; ``ec5_timber_check`` adds creep).
-        support: ``"simply_supported"`` (pin + roller), ``"cantilever"`` (fixed at
-            the start), or ``"fixed"`` (fixed–fixed).
+        support: ``"simply_supported"`` (pin + roller, both held against twist),
+            ``"cantilever"`` (fixed at the start), or ``"fixed"`` (fixed–fixed).
         udl: Uniformly distributed load in N/m, downward (−Y), over the whole span.
         point_load: Point load in N, downward (−Y).
         point_position: Fraction along the span (0..1) for the point load; snapped
@@ -119,6 +119,11 @@ def create_beam(
 
     Returns:
         A :class:`FERS` model - call ``.run_analysis()`` and read ``.resultsbundle``.
+
+    Note:
+        Nothing holds the beam sideways between its supports, so the lowest buckling and
+        vibration modes are often sideways ones. For a beam that a deck holds in its plane, set
+        ``settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL``.
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")
@@ -131,9 +136,8 @@ def create_beam(
     sec = _resolve_section(section, mat)
 
     calc = FERS()
-    # First-order 2D analysis → predictable, textbook results. In 2D the
-    # out-of-plane DOFs are restrained, and the supports below leave them fixed.
-    calc.settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL
+    # First order, as a textbook has it, but not in 2D: a beam on two supports
+    # buckles and vibrates sideways first, and an angle sags sideways too.
     calc.settings.analysis_options.order = AnalysisOrder.LINEAR
 
     nodes = [Node(span * i / n, 0.0, 0.0) for i in range(n + 1)]
@@ -143,11 +147,11 @@ def create_beam(
         nodes[0].nodal_support = NodalSupport()
         if support == "fixed":
             nodes[-1].nodal_support = NodalSupport()
-    else:  # simply_supported: pin (free RZ) + roller (free RZ and axial X)
-        nodes[0].nodal_support = NodalSupport(rotation_conditions={"Z": "Free"})
+    else:  # simply_supported: pin + roller (free axial X), both held against twist (RX)
+        nodes[0].nodal_support = NodalSupport(rotation_conditions={"Y": "Free", "Z": "Free"})
         nodes[-1].nodal_support = NodalSupport(
             displacement_conditions={"X": "Free"},
-            rotation_conditions={"Z": "Free"},
+            rotation_conditions={"Y": "Free", "Z": "Free"},
         )
 
     members = [
@@ -219,7 +223,7 @@ def check_beam(
         point_load_kN: ``point_load`` in kN. Give one of the two.
         restrained: ``True`` when the compression flange is continuously restrained
             laterally (decking, a slab): the lateral-torsional buckling check (6.3.2) is
-            left out.
+            left out, and the model is solved in 2D, in the plane of the beam.
         c1: Moment-gradient factor C1 for the critical moment of 6.3.2 (1.0 for a
             uniform moment, 1.13 for a uniform load on a simple span). Omitted, the
             solver takes the critical moment from the beam's own moment diagram. Under
@@ -273,7 +277,9 @@ def check_beam(
     sec = _resolve_section(section, mat)
 
     calc = FERS()
-    calc.settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL
+    if restrained:
+        # What holds the flange along its length keeps the beam in its plane.
+        calc.settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL
     calc.settings.analysis_options.order = AnalysisOrder.LINEAR
 
     n1 = Node(0.0, 0.0, 0.0)
@@ -283,10 +289,10 @@ def check_beam(
         if support == "fixed":
             n2.nodal_support = NodalSupport()
     else:
-        n1.nodal_support = NodalSupport(rotation_conditions={"Z": "Free"})
+        n1.nodal_support = NodalSupport(rotation_conditions={"Y": "Free", "Z": "Free"})
         n2.nodal_support = NodalSupport(
             displacement_conditions={"X": "Free"},
-            rotation_conditions={"Z": "Free"},
+            rotation_conditions={"Y": "Free", "Z": "Free"},
         )
 
     member = Member(start_node=n1, end_node=n2, section=sec, classification="Beam")

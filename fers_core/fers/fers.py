@@ -50,6 +50,7 @@ from ..plates.components import PlateOpening
 from ..geometry.workaxis import WorkAxis
 from ..geometry.workplane import WorkPlane
 from ..entities.entitygroup import EntityGroup
+from ..members.ec3_section import older_curves
 from ..members.material import Material
 from ..members.member import Member
 from ..members.section import Section
@@ -821,6 +822,8 @@ class FERS:
 
     @classmethod
     def _from_model_dict(cls, data: dict[str, Any]) -> "FERS":
+        if note := older_curves(data):
+            warnings.warn(note, stacklevel=2)
         # Unwrap the nested {settings, model{…, workspace}, analysis, results}
         # document into the flat lookup this builder consumes. `analysis.options`
         # is folded back under settings (in-memory Settings still owns it).

@@ -124,10 +124,18 @@ def _count(n: int, noun: str) -> str:
 
 
 def _read_model_text(path: Path) -> str:
+    from fers_core.members.ec3_section import older_curves
+
     if not path.is_file():
         raise FileNotFoundError(f"no such file: {path}")
     text = path.read_text(encoding="utf-8-sig")
-    json.loads(text)
+    document = json.loads(text)
+    try:
+        note = older_curves(document)
+    except (AttributeError, TypeError, ValueError):
+        note = None  # not a model: the engine says what is wrong with it
+    if note:
+        print(f"note: {note}", file=sys.stderr)
     return text
 
 
@@ -800,7 +808,10 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"error: {message}", file=sys.stderr)
         return EXIT_INPUT
     try:
-        model = FERS.from_json(str(path))
+        with warnings.catch_warnings():
+            # Said above, by _read_model_text.
+            warnings.filterwarnings("ignore", message="Saved with buckling curves")
+            model = FERS.from_json(str(path))
     except Exception as exc:
         return _fail(EXIT_INPUT, f"could not read {path}: {exc}", args.json)
     try:
