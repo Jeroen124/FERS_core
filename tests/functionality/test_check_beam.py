@@ -259,6 +259,33 @@ def test_ltb_length_does_not_depend_on_the_mesh():
     assert _ltb_of_a_beam_in_pieces(3) == pytest.approx(one, rel=1e-6)
 
 
+def test_an_angle_bends_about_both_principal_axes():
+    # L 100x75x10 in S235, 3 m under 5 kN/m: M = 5.625 kNm acts at 28.6 degrees to the strong
+    # principal axis, so M_u = 4.94 and M_v = 2.69 kNm. With W_pl 50.21 and 22.69 cm3 and
+    # chi_LT 0.647: 4.94 / (0.647 * 11.80) + 0.95 * 2.69 / 5.33 = 1.127.
+    beam = check_beam(3.0, "L 100x75x10", udl=5000.0, uls_factor=1.0)
+    _u, rows = _governing_rows(beam)
+    assert rows["Bending y (6.2.5)"] == pytest.approx(4.94 / 11.80, rel=2e-3)
+    assert rows["Bending z (6.2.5)"] == pytest.approx(2.69 / 5.33, rel=2e-3)
+    assert rows["Governing"] == pytest.approx(1.127, rel=2e-3)
+
+
+def test_a_channel_says_that_its_torsion_is_not_checked():
+    for load in ({"udl": 5_000.0}, {"point_load": 10_000.0}):
+        beam = check_beam(6.0, "UPE200", **load)
+        beam.run_analysis()
+        message = beam.unity_check_results()[0]["governing"]["message"]
+        assert "Torsion (EN 1993-1-1 §6.2.7) is not checked" in message
+
+
+def test_a_restrained_beam_is_held_in_its_plane():
+    beam = check_beam(6.0, "IPE300", udl=10000.0, restrained=True)
+    beam.add_modal_analysis(num_modes=1)
+    beam.run_analysis()
+    # One element: up and down 28.1 Hz by hand; sideways 7.6 Hz would come first.
+    assert beam.resultsbundle.modal["modes"][0]["natural_frequency"] > 25.0
+
+
 def test_a_rectangular_tube_buckles_sideways_on_curve_d():
     # RHS 400x200x10 in S355, 16 m, I_y 8,080 cm4, I_t 19,300 cm4, W_pl 1,480 cm3:
     # M_cr = 1.35 pi/L sqrt(E I_y G I_t) = 4,317 kNm, slenderness 0.349, chi_LT 0.887,

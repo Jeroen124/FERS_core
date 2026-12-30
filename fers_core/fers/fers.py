@@ -52,6 +52,7 @@ from ..geometry.workplane import WorkPlane
 from ..entities.entitygroup import EntityGroup
 from ..members.material import Material
 from ..members.member import Member
+from ..members.older_curves import older_curves
 from ..members.section import Section
 from ..members.memberhinge import MemberHinge
 from ..members.memberset import MemberSet
@@ -386,11 +387,16 @@ class FERS:
         except Exception as e:
             raise RuntimeError(f"Failed to run calculation: {e}")
 
-        # Parse and validate the results
+        # Parse and validate the results; the model before them is the file's.
         try:
-            self.resultsbundle = results_from_engine_output(result_string)
+            note, bundle = read_document(JsonStream(result_string), older_curves)
+            if bundle is None:
+                raise ValueError("No 'results' field found in the calculation output")
+            self.resultsbundle = bundle
         except Exception as e:
             raise ValueError(f"Failed to parse or validate results: {e}")
+        if note:
+            warnings.warn(f"{file_path}: {note}", stacklevel=2)
         self._warn_if_untrustworthy()
 
     def run_analysis(
@@ -490,8 +496,9 @@ class FERS:
             loose = self._free_out_of_plane(plane)
             if loose and self._flagged_out_of_plane(plane):
                 message += (
-                    f" This model lies in the {plane} plane and {len(loose)} of its nodes can leave it:"
-                    " for a plane frame, call hold_out_of_plane() on the model before run_analysis()."
+                    f" This model lies in the {plane} plane and {len(loose)} of its nodes can leave it."
+                    " Where a deck or bracing keeps them in it, call hold_out_of_plane() on the model"
+                    " before run_analysis(); where nothing does, it gives way sideways."
                 )
         warnings.warn(message, SolveWarning, stacklevel=3)
 
@@ -802,7 +809,12 @@ class FERS:
     @classmethod
     def _from_json_file(cls, file_path: str, encoding: str) -> "FERS":
         with open(file_path, "r", encoding=encoding, newline="") as json_file:
-            fers, bundle = read_document(JsonStream(json_file), cls._from_model_dict)
+            # The note first: it makes library sections, and the model starts the id counters again.
+            (note, fers), bundle = read_document(
+                JsonStream(json_file), lambda data: (older_curves(data), cls._from_model_dict(data))
+            )
+        if note:
+            warnings.warn(f"{file_path}: {note}", stacklevel=3)
         if bundle is not None:
             fers.resultsbundle = bundle
         return fers
@@ -813,7 +825,10 @@ class FERS:
         :meth:`to_dict`'s output; ids and unused entries are kept as
         :meth:`from_json` keeps them. :meth:`from_json` reads a file in less
         memory."""
+        note = older_curves(data)
         fers = cls._from_model_dict(data)
+        if note:
+            warnings.warn(note, stacklevel=2)
         res_data = data.get("results") or data.get("resultsbundle")
         if res_data:
             fers.resultsbundle = bundle_from_mapping(res_data)

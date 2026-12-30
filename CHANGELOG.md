@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.120
+
+- **A beam from `create_beam` or `check_beam` is free to move sideways** (results change). Its two supports turn both ways and
+  the model is solved in 3D. The ends turned up and down only, in a 2D model:
+  - **An angle or a Z bends sideways too, and sags more.** In `check_beam` an L 100x75x10 in S235 of 3 m under 5 kN/m reads 1.13
+    in the EC3 check for 0.99, and sags 23.1 mm for 16.9.
+  - **Buckling and vibration find the sideways modes.** An IPE300 of 6 m with 100 kN along it: α_cr 3.5 for 47, and a first
+    frequency of 7.6 Hz for 28. In second order a load past such a mode is refused (`second_order_instability`).
+  - **A point load twists a channel in `check_beam`**, and so does any load on a cantilever: they act beside its shear centre.
+    A UPE200 of 6 m under 10 kN sags 16.5 mm for 11.4, and the check says that the torsion is not checked. In `create_beam` the
+    loads pass through the shear centre, and a channel answers as before.
+  - First-order forces, sags and checks of I-sections, tubes, timber and concrete do not change.
+  - `check_beam(..., restrained=True)` stays in its plane, held by what holds its flange. For a `create_beam` under a deck set
+    `settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL`.
+- **A model with buckling curves from before 0.2.119 says so** when it is loaded, and in `fers solve`, `check`, `validate` and
+  `report` (`notes` in the JSON): its tubes, angles and S420 sections by name. The file is solved as it is; make those sections
+  again. A pipe or a square box welded from plates cannot be told from a hot-finished one in the file: make those again too.
+- The warning on a plane model that gives way sideways no longer tells you to hold it in its plane where nothing does.
+
 ## 0.2.119
 
 - **Buckling curves to EN 1993-1-1 Tables 6.2 and 6.4** (results change: these checks read too low):

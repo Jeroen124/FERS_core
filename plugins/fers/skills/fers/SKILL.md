@@ -138,10 +138,12 @@ facts sit on each result set: `errors_and_warnings.errors` must be empty and
   each member, up to where another member comes in. A sway frame's columns need
   `effective_length_factor_y`/`_z` on their member set, or the column check is
   unconservative.
-- A planar model built in 3D must still hold its out-of-plane directions at every node:
+- A plane frame built in 3D must still hold its out-of-plane directions at every node:
   `model.hold_out_of_plane()` does that. Left free, a second-order solve refuses the
   frame, which can buckle sideways (`second_order_instability`), and any out-of-plane
-  load makes it a mechanism (`singular_model`); both are exit 4.
+  load makes it a mechanism (`singular_model`); both are exit 4. Not for a beam from
+  `create_beam` or `check_beam`, unless a deck holds it: it bends and buckles sideways,
+  and holding it hides that (an L 100x75x10 reads 0.99 for 1.13).
 
 ## Reading results
 

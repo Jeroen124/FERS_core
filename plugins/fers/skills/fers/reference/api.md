@@ -22,8 +22,8 @@ print(f"M {beam.local_minimums.mz / 1e3:.1f} kNm, sag {dy * 1e3:.1f} mm, EC3 {ec
 
 `support` is `"simply_supported"`, `"cantilever"` or `"fixed"`; `point_load` (N) and
 `point_position` (fraction of the span) add a point load. `create_beam` takes the same
-arguments without the check and splits the span into 8 elements, so nodal results
-exist along it (its load case is `"Load"`).
+arguments without the check, in 8 elements with nodal results (load case `"Load"`).
+Nothing holds it sideways between its supports.
 
 The EN 1993-1-1 check works out the cross-section class from the section's plate sizes,
 for each combination, and `ec3["governing"]["message"]` names it. From the same sizes it checks
