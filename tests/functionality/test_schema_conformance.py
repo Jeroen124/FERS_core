@@ -28,7 +28,7 @@ from fers_core.results.compact import (
 from fers_core.results.resultsbundle import ResultsBundle
 from fers_core.results.singleresults import SingleResults
 from fers_core.results.member import MemberResult
-from fers_core.results.plate import PlateResult
+from fers_core.results.plate import PlateNodalResultants, PlateResult
 from fers_core.results.resultssummary import ResultsSummary
 from fers_core.results.nodes import (
     NodeDisplacement,
@@ -237,6 +237,7 @@ _RESULT_CLASS_PAIRS = [
     (SingleResults, "Results"),
     (MemberResult, "MemberResult"),
     (PlateResult, "PlateResult"),
+    (PlateNodalResultants, "PlateNodalResultants"),
     (ResultsSummary, "ResultsSummary"),
     (NodeDisplacement, "NodeDisplacement"),
     (NodeLocation, "NodeLocation"),

@@ -101,6 +101,22 @@ def test_plate_results_are_available_in_core_after_analysis():
     assert len(first_plate.nodal_forces_global) == 3
 
 
+def test_a_plate_has_its_moments_at_its_corners():
+    model, _ = build_plate_strip_pressure_model()
+    model.run_analysis()
+
+    plates = model.resultsbundle.loadcases["Pressure"].plate_results
+    at_the_clamp = [
+        plates[str(plate.id)].nodal_resultants[str(node.id)].mx
+        for plate in model.plates
+        for node in plate.nodes
+        if node.X == 0.0
+    ]
+    # q·L²/2 of 1 kN/m² on 2 m.
+    mean = sum(at_the_clamp) / len(at_the_clamp)
+    assert_close(actual=abs(mean), expected=2000.0, abs_tol=0.0, rel_tol=0.06, label="moment at the clamp")
+
+
 def test_plate_results_round_trip_through_core_serialization():
     model, _ = build_plate_strip_pressure_model()
     model.run_analysis()
@@ -110,3 +126,8 @@ def test_plate_results_round_trip_through_core_serialization():
     results = rebuilt.resultsbundle.loadcases["Pressure"]
     assert len(results.plate_results) == len(rebuilt.plates)
     assert results.summary.total_plate_forces == len(rebuilt.plates)
+    solved = model.resultsbundle.loadcases["Pressure"].plate_results
+    assert all(len(plate.nodal_resultants) == 3 for plate in solved.values())
+    assert {k: v.to_dict() for k, v in results.plate_results.items()} == {
+        k: v.to_dict() for k, v in solved.items()
+    }

@@ -9,8 +9,8 @@ SS square plate: side a = 1 m, thickness t = 0.01 m (a/t = 100, thin), E = 210 G
 nu = 0.3, rho = 7850. Transverse bending modes only (in-plane + drilling DOFs
 fixed), so the spectrum is the classical
     f_mn = (pi/2) * (m^2 + n^2) * sqrt(D / (rho*t)) / a^2,  D = E t^3 / (12(1-nu^2)).
-Fundamental f11 = (pi/a^2) * sqrt(D/(rho*t)) ~ 49.17 Hz. The low-order Mindlin/DSG3
-element converges to it from above under mesh refinement.
+Fundamental f11 = (pi/a^2) * sqrt(D/(rho*t)) ~ 49.17 Hz. FERS converges to it from below
+under mesh refinement.
 
 Emits FVP.json (the wire model, with analysis.modal); the frequencies are computed
 by the 0.2.43 engine (the published 0.2.42 wheel has no plate mass), so this script

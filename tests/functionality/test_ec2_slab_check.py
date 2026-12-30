@@ -169,11 +169,7 @@ def test_slab_on_four_supports():
     away = [e for e in plates if "carries the slab" not in (e["message"] or "")]
     assert len(away) == 96
     label = "Bending along x, −z face (6.1)"
-    # On elements of 0.6 m four near the corners get no verdict: the moment is too steep for them.
-    read = [e for e in away if label in _rows(e)]
-    assert len(read) == 92
-    assert all("give the slab elements no wider than" in e["message"] for e in away if e not in read)
-    plate = max(read, key=lambda e: _rows(e)[label]["demand"])
+    plate = max(away, key=lambda e: _rows(e)[label]["demand"])
     forces = (
         model.resultsbundle.loadcombinations["ULS"]
         .plate_results[str(plate["entity"]["plate_element_id"])]
@@ -182,7 +178,7 @@ def test_slab_on_four_supports():
     bending = _rows(plate)[label]
     # Read by the element's nodes, which have more of the span's moment than its centre.
     in_span = _rows(plate)["Moment in the span along x"]["value"]
-    assert 1.25 < in_span / forces.mx < 1.35
+    assert 1.1 < in_span / forces.mx < 1.25
     # Wood and Armer: the twisting moment goes to both directions.
     m_ed = in_span + abs(forces.mxy)
     assert bending["demand"] == pytest.approx(m_ed, rel=1e-9)
@@ -334,18 +330,14 @@ def _two_spans(n):
 
 def test_the_moment_over_a_wall_counts():
     # By hand q·l²/8 = 39.4 kNm/m over the middle support, where the bars hold 37.4: 1.05. The
-    # centres of the elements beside it read 0.55 on four elements a span.
-    check = _two_spans(4)
-    assert check["status"].value == "Red"
-    worst = max(check["per_entity"], key=lambda e: e["utilization"] or 0.0)
-    assert worst["utilization"] == pytest.approx(1.05, abs=0.01)
-    assert "Moment at the line support" in _rows(worst)
-
-    # Two elements a span are too few to tell, and the message says how wide they may be.
-    coarse = _two_spans(2)
-    assert coarse["status"].value == "NotChecked"
-    messages = [e["message"] or "" for e in coarse["per_entity"]]
-    assert any("give the slab elements no wider than" in m for m in messages)
+    # centres of the elements beside it read 0.55 on four elements a span. Before engine 0.2.185
+    # two elements a span were too few to tell.
+    for n in (2, 4):
+        check = _two_spans(n)
+        assert check["status"].value == "Red"
+        worst = max(check["per_entity"], key=lambda e: e["utilization"] or 0.0)
+        assert worst["utilization"] == pytest.approx(1.05, abs=0.01)
+        assert "Moment at the line support" in _rows(worst)
 
 
 def test_a_slab_and_its_walls_drawn_as_one_mesh_group(pro):

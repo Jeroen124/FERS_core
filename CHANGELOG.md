@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.121
+
+- **Pins engine 0.2.185** (results change in every model with plates). Plates bent far too little on a coarse mesh, in
+  their own plane most of all, and nothing said so. They have new elements:
+  - **A slab of 6 x 6 m, 200 mm thick and clamped along its edges**, sags 1.09 times what it should on 4 x 4 elements,
+    for 0.30, and 1.02 times on 8 x 8, for 0.85.
+  - **A wall of 6 x 0.5 m on two supports** sags 0.95 times what it should on one row of four elements, for 0.08.
+  - **A slab and the walls it is one with** pass their moment on with one element each too, where the joint had none.
+    So does a member that ends on one node of a wall: the wall gives there, and the warning `plate_gives_at_one_node`
+    says by how much where that matters.
+  - **Linear buckling** reads a square plate at 4.00 for 4.00 on 4 x 4 elements, and `theory="Auto"` is `Mindlin` there
+    too.
+  - **The slab checks:** EN 1992 reads a span on eight elements at 0.97 to 1.10 of its moment on a fine mesh, for 0.99
+    to 1.27, and both codes see the peak past the end of a wall on coarse elements. Verdicts can change either way.
+  - Models without plates keep their results.
+- **New: `PlateResult.nodal_resultants`** has `nx`, `ny`, `nxy`, `mx`, `my` and `mxy` at each corner of an element, by
+  node. The largest forces and moments of a plate are there; `resultants` is the middle of the element. The
+  `PlateStress` check takes the largest of both, so it reads more where the largest stress is at an edge.
+- **Refused by name:** a plate of thickness 0 or less, a plate on a node that is not in the model, and an
+  `OrthotropicPlateMaterial` with a `nu_xy` of `sqrt(e_x / e_y)` or more.
+- The NAFEMS tests of plates read the stress at the node: LE1 is 0.8 % off its target (was 2.7), LE6 1.7 % (4.4) and T1
+  1.6 % (3.3).
+- The skill asks for eight elements from support to support and twelve from column to column.
+
 ## 0.2.120
 
 - **A beam from `create_beam` or `check_beam` is free to move sideways** (results change). Its two supports turn both ways and

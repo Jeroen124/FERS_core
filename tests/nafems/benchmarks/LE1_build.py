@@ -4,14 +4,15 @@ Quarter elliptic annulus, 1st quadrant. Inner ellipse (a=2.0, b=1.0), outer (a=3
 thickness t=0.1 m. E=210 GPa, nu=0.3. Uniform OUTWARD normal traction 10 MPa on the outer arc.
 Symmetry: ux=0 on x=0 edge (AB), uy=0 on y=0 edge (CD). Target: sigma_yy = 92.7 MPa at D=(2,0).
 
-Membrane (in-plane) problem: recover sigma_yy = ny / t. Out-of-plane DOFs planarized.
-CST/low-order membrane converges slowly at the stress point D -> mesh-convergence sweep.
+Membrane (in-plane) problem: recover sigma_yy = ny / t at the node D, as the mean of the elements
+that meet there. Out-of-plane DOFs planarized. Mesh-convergence sweep.
 """
 
 import sys
 import os
 import json
 import math
+from statistics import mean
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import nafems_harness as H
@@ -32,7 +33,6 @@ G = E / (2 * (1 + NU))
 AI, BI = 2.0, 1.0  # inner ellipse semi-axes
 AO, BO = 3.25, 2.75  # outer ellipse semi-axes
 P = 10e6  # outward normal traction [Pa]
-D_PT = (2.0, 0.0)
 TARGET = 92.7e6  # Pa (sigma_yy at D)
 
 FX, FR = SupportCondition.fixed(), SupportCondition.free()
@@ -120,18 +120,10 @@ def build(Nth, Ns):
     return c, nd
 
 
-def sigma_yy_at_D(res, nd, Nth):
-    """sigma_yy = ny/t on the plate nearest D=(2,0), i.e. near (it=0, js=0)."""
-    pr = res["loadcases"]["Edge"]["plate_results"]
-    best, bestd = None, 1e9
-    for p in pr.values():
-        cen = p["centroid"]
-        dx = cen["X"] - D_PT[0]
-        dy = cen["Y"] - D_PT[1]
-        d = dx * dx + dy * dy
-        if d < bestd:
-            bestd, best = d, p
-    return H.membrane_stress(best["resultants"]["ny"], T), best
+def sigma_yy_at_D(res, nd):
+    """sigma_yy = ny/t at D=(2,0), which is the node (it=0, js=0)."""
+    there = H.at_node(res["loadcases"]["Edge"]["plate_results"].values(), nd[(0, 0)])
+    return mean(H.membrane_stress(r["ny"], T) for r in there)
 
 
 def main():
@@ -140,7 +132,7 @@ def main():
     for Nth, Ns in [(12, 3), (24, 4), (48, 6), (72, 8)]:
         c, nd = build(Nth, Ns)
         res = H.static_results(c)
-        s, _ = sigma_yy_at_D(res, nd, Nth)
+        s = sigma_yy_at_D(res, nd)
         err = H.rel_err_pct(s, TARGET)
         rows.append((Nth, Ns, s, err))
         print(f"mesh {Nth}x{Ns:2d}  sigma_yy(D) = {s / 1e6:8.4f} MPa  target 92.7  err {err:.2f}%")

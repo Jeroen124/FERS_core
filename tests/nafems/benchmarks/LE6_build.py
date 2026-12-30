@@ -3,7 +3,8 @@
 Parallelogram A=(0,0) B=(1,0) C=(1.8660254,0.5) D=(0.8660254,0.5); side 1.0 m; t=0.01 m.
 E=210 GPa, nu=0.3. Uniform pressure 700 Pa (-Z). Simply supported (w=0) on all 4 edges.
 Target: max principal stress sigma_1 = 0.802 MPa at centre E=(0.9330127,0.25), lower surface.
-Mindlin plate bending; stress from moment resultant: sigma = 6*M/t^2. Mesh-convergence sweep.
+Mindlin plate bending; stress from the moments at the node E: sigma = 6*M/t^2, as the mean of the
+elements that meet there. Mesh-convergence sweep.
 Published FE bracket the target (0.787-0.829), so a converged value lands within a few %.
 """
 
@@ -11,6 +12,7 @@ import sys
 import os
 import json
 import math
+from statistics import mean
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import nafems_harness as H
@@ -34,7 +36,6 @@ Q = 700.0
 A = (0.0, 0.0)
 Bc = (1.0, 0.0)
 D = (0.8660254, 0.5)  # C = Bc + (D-A)
-E_CENTRE = (0.9330127, 0.25)
 TARGET = 0.802e6  # Pa
 
 FX = SupportCondition.fixed()
@@ -103,33 +104,26 @@ def build(N):
         ],
     )
     c.add_load_case(lc)
-    return c
+    return c, nd[(N // 2, N // 2)]
 
 
-def principal_sigma1_at_centre(res):
-    """Find plate whose centroid is nearest E, return sigma_1 (Pa) from its moment resultants."""
-    pr = res["loadcases"]["P"]["plate_results"]
-    best, bestd = None, 1e9
-    for p in pr.values():
-        cen = p["centroid"]
-        dx = cen["X"] - E_CENTRE[0]
-        dy = cen["Y"] - E_CENTRE[1]
-        d = dx * dx + dy * dy
-        if d < bestd:
-            bestd, best = d, p
-    r = best["resultants"]
-    mx, my, mxy = r["mx"], r["my"], r["mxy"]
-    m1 = (mx + my) / 2 + math.sqrt(((mx - my) / 2) ** 2 + mxy**2)
-    return H.bending_stress(m1, T), best
+def principal_sigma1_at_centre(res, centre):
+    """sigma_1 (Pa) at the node E in the middle of the plate, for an even N."""
+
+    def sigma1(r):
+        m1 = (r["mx"] + r["my"]) / 2 + math.hypot((r["mx"] - r["my"]) / 2, r["mxy"])
+        return H.bending_stress(m1, T)
+
+    return mean(map(sigma1, H.at_node(res["loadcases"]["P"]["plate_results"].values(), centre)))
 
 
 def main():
     rows = []
     last = None
     for N in (8, 16, 24, 32, 48):
-        c = build(N)
+        c, centre = build(N)
         res = H.static_results(c)
-        s1, _ = principal_sigma1_at_centre(res)
+        s1 = principal_sigma1_at_centre(res, centre)
         err = H.rel_err_pct(s1, TARGET)
         rows.append((N, s1, err))
         print(f"N={N:2d}  sigma_1(E) = {s1 / 1e6:.4f} MPa   target 0.802   err {err:.2f}%")
@@ -169,9 +163,9 @@ def main():
     # (4608 plates) exceeds the in-browser WASM ceiling. The convergence table below
     # carries the refined offline result.
     N_LIVE = 32
-    c_live = build(N_LIVE)
+    c_live, centre = build(N_LIVE)
     res_live = H.static_results(c_live)
-    s_live, _ = principal_sigma1_at_centre(res_live)
+    s_live = principal_sigma1_at_centre(res_live, centre)
     err_live = H.rel_err_pct(s_live, TARGET)
     d = c_live.to_dict(include_results=False)
     d["results"] = None

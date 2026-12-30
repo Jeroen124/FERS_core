@@ -35,9 +35,9 @@ before you build the model.
 
 ## Licence
 
-Free for non-commercial use, up to 100 members and 100 plate elements after meshing. On a
-slab of 10 x 10 Mindlin elements the largest moment in the plate results is some 11 % low;
-the slab checks read it by the nodes. Commercial use, at any model size, needs a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
+Free for non-commercial use, up to 100 members and 100 plate elements after meshing: a slab
+of 10 x 10. The largest moment or stress of a plate is at a corner of an element, so read
+`nodal_resultants`; `resultants` is the middle of the element. Commercial use, at any model size, needs a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
 
 ## The routine
 

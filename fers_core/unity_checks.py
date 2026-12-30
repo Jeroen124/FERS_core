@@ -464,8 +464,8 @@ def ec2_concrete_check(
     width each layer needs. Moments are read in the span by the elements' nodes,
     along walls, beams and fixed edges, and beside a column or past the end of a
     wall as the mean over a strip, a quarter of the shorter span to each side: give
-    a slab eight elements or more from support to support, twelve where the engine
-    makes the mesh. An element too coarse to tell reads NotChecked, with the width
+    a slab eight elements or more from support to support, twelve from column to
+    column. An element too coarse to tell reads NotChecked, with the width
     that settles it. After the plates comes one result per node where a
     column or a point support carries the slab: punching (6.4), with
     ``punching_beta`` for the moment the column takes (omitted: 1.15 inside, 1.4

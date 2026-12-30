@@ -6,14 +6,14 @@ E*alpha*dT/2 = 50 MPa just outside the circle, -50 MPa all through the inside. A
 modelled, with symmetry on x=0 and y=0. Target: sigma_yy = 50 MPa at D=(1,0). The lengths are
 millimetres in the benchmark and metres here: only their ratios reach the stress.
 
-An element gives the stress at its middle, and outside the spot it falls off as 1/r^2:
-the first row reads low by its own width, which the mesh sweep takes away.
+The stress is read at the node D, as the mean of the elements that meet there outside the spot.
 """
 
 import json
 import math
 import os
 import sys
+from statistics import mean
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import nafems_harness as H
@@ -44,7 +44,8 @@ def _sup(ux, uy):
 
 
 def build(sectors):
-    """``sectors`` in the quarter turn, the rings outside the spot wider towards the edge."""
+    """The model and its node D: ``sectors`` in the quarter turn, the rings outside the spot wider
+    towards the edge."""
     step = math.pi / 2 / sectors
     rings_in, rings_out = sectors // 8, sectors // 2
 
@@ -82,28 +83,27 @@ def build(sectors):
             if k < rings_in:
                 TemperatureLoad(hot, delta_t=HOTTER, plate_element_id=plate.id)
     c.add_load_case(hot)
-    return c
+    return c, spokes[0][rings_in - 1]
 
 
-def sigma_yy_at_D(res):
-    """sigma_yy = ny/t in the element outside the spot that is nearest to D."""
+def sigma_yy_at_D(res, node):
+    """sigma_yy = ny/t at D in the elements outside the spot."""
     outside = [
         p
         for p in res["loadcases"]["Hot spot"]["plate_results"].values()
         if math.hypot(p["centroid"]["X"], p["centroid"]["Y"]) > SPOT
     ]
-    nearest = min(outside, key=lambda p: math.hypot(p["centroid"]["X"] - SPOT, p["centroid"]["Y"]))
-    return H.membrane_stress(nearest["resultants"]["ny"], T), nearest["centroid"]
+    return mean(H.membrane_stress(r["ny"], T) for r in H.at_node(outside, node))
 
 
 def main():
     rows = []
     for sectors in (8, 16, 32, 64):
-        c = build(sectors)
-        s, at = sigma_yy_at_D(H.static_results(c))
+        c, node = build(sectors)
+        s = sigma_yy_at_D(H.static_results(c), node)
         err = H.rel_err_pct(s, TARGET)
         rows.append((sectors, c, s, err))
-        print(f"{sectors:3d} sectors  sigma_yy(D) = {s / 1e6:7.3f} MPa  err {err:.2f}%  read at {at}")
+        print(f"{sectors:3d} sectors  sigma_yy(D) = {s / 1e6:7.3f} MPa  err {err:.2f}%")
     conv = ", ".join(f"{n}:{e:.1f}%" for n, _, _, e in rows)
     sectors, c, s, err = rows[2]
     here = os.path.dirname(__file__)

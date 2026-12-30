@@ -517,3 +517,4 @@ def test_result_classes_have_real_defaults():
     assert isinstance(reaction.location, NodeLocation) and isinstance(reaction.nodal_forces, NodeForces)
     plate = PlateResult()
     assert isinstance(plate.centroid, NodeLocation) and plate.nodal_forces_global == {}
+    assert plate.nodal_resultants == {}
