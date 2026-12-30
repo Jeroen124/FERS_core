@@ -270,6 +270,14 @@ def test_an_angle_bends_about_both_principal_axes():
     assert rows["Governing"] == pytest.approx(1.127, rel=2e-3)
 
 
+def test_a_channel_says_that_its_torsion_is_not_checked():
+    for load in ({"udl": 5_000.0}, {"point_load": 10_000.0}):
+        beam = check_beam(6.0, "UPE200", **load)
+        beam.run_analysis()
+        message = beam.unity_check_results()[0]["governing"]["message"]
+        assert "Torsion (EN 1993-1-1 §6.2.7) is not checked" in message
+
+
 def test_a_restrained_beam_is_held_in_its_plane():
     beam = check_beam(6.0, "IPE300", udl=10000.0, restrained=True)
     beam.add_modal_analysis(num_modes=1)

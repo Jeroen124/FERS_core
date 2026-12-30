@@ -552,14 +552,22 @@ def test_a_model_with_older_buckling_curves_says_so_once(tmp_path, capsys):
     # What FERS 0.2.118 saved: a tube on curve a in lateral-torsional buckling, not d.
     document = check_beam(4.0, "RHS 400x200x10", material="S355", udl=10000.0).to_dict()
     document["model"]["sections"][0]["ec3"]["buckling_curve_lt"] = "A"
-    path = tmp_path / "saved.json"
+    path, solved = tmp_path / "saved.json", tmp_path / "saved_results.json"
     path.write_text(json.dumps(document), encoding="utf-8")
-    note = "RHS 400x200x10 (a/a/a, right is a/a/d)"
-    for command in ("solve", "check", "validate"):
-        code, out, err = _run(capsys, [command, str(path), "--json"])
-        assert code == cli.EXIT_OK and err.count(note) == 1 and json.loads(out)["ok"]
-    with pytest.warns(UserWarning, match="Saved with buckling curves of FERS before 0.2.119"):
-        FERS.from_json(str(path))
+    note = "buckling curves of FERS before 0.2.119: RHS 400x200x10."
+    report = ["report", str(solved), "--out", str(tmp_path / "report.html")]
+    for command in (["solve", str(path)], ["check", str(path)], ["validate", str(path)], report):
+        code, out, err = _run(capsys, [*command, "--json"])
+        assert code == cli.EXIT_OK and err.count(note) == 1
+        assert [note in said for said in json.loads(out)["notes"]] == [True]
+    # A second file with the same section says it too, and the warning is at the caller's line.
+    for name in ("hall_a.json", "hall_b.json"):
+        file = tmp_path / name
+        file.write_text(json.dumps(document), encoding="utf-8")
+        for load in (FERS.from_json, FERS().run_analysis_from_file):
+            with pytest.warns(UserWarning, match=name) as said:
+                load(str(file))
+            assert [w.filename for w in said] == [__file__]
 
 
 def test_check_refuses_a_key_the_engine_would_ignore(tmp_path, capsys):

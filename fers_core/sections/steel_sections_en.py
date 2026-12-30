@@ -595,6 +595,11 @@ def _lookup(name: str) -> tuple[str, str, dict]:
     return hit
 
 
+def in_library(name: str) -> bool:
+    idx, key = _get_index(), _norm(name)
+    return key in idx or _alias(key) in idx
+
+
 def _closest(name: str) -> list[str]:
     """Up to five names that contain ``name``, or that share the longest start with it."""
     names = list_sections()

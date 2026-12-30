@@ -26,12 +26,10 @@ Stresses are in pascals. Lengths are in any one unit; `buckling_curves` needs it
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import dataclass, field
-from typing import Any, List, Literal, Optional, Sequence, Tuple, get_args
+from typing import List, Literal, Optional, Sequence, Tuple, get_args
 
-from ..settings.units_settings import LENGTH_TO_M, PRESSURE_TO_PA, pressure_symbol
-from ..types.list_utils import as_list
+from ..settings.units_settings import LENGTH_TO_M
 
 __all__ = [
     "PlateElement",
@@ -49,7 +47,6 @@ __all__ = [
     "tube_class",
     "angle_class",
     "buckling_curves",
-    "older_curves",
     "ec3_params",
     "code_shear_areas",
     "section_ec3",
@@ -613,49 +610,6 @@ def buckling_curves(
 
     # Unknown family: curve c is the table's catch-all for a plain section.
     return ("c", "c", "d")
-
-
-def older_curves(document: dict[str, Any]) -> Optional[str]:
-    """What to tell the owner of a model file whose sections still have the buckling curves of
-    FERS before 0.2.119, None where none has: S420 and S450 went with S460, and tubes and angles
-    took their column curve in lateral-torsional buckling too. The file is not changed."""
-    model = document.get("model") or {}
-    units = (document.get("settings") or {}).get("unit_settings") or {}
-    to_pa = PRESSURE_TO_PA.get(pressure_symbol(units.get("pressureUnit") or "Pa"), 1.0)
-    length_unit = units.get("lengthUnit") or "m"
-    materials = as_list(model.get("materials"), "materials")
-    grades = {m.get("id"): (m.get("yield_stress") or 0.0) * to_pa for m in materials}
-    found = []
-    for s in as_list(model.get("sections"), "sections"):
-        ec3, profile, name = s.get("ec3") or {}, s.get("profile") or {}, str(s.get("name") or "")
-        saved = tuple(str(ec3.get(f"buckling_curve_{axis}") or "").lower() for axis in ("y", "z", "lt"))
-        kind = {"IShape": "i", "RectHollow": "rhs", "RoundHollow": "chs"}.get(profile.get("kind"))
-        # Tubes have their profile since 0.2.89, angles have none.
-        if kind is None and re.match(r"(RHS|HSS)", name, re.I):
-            kind = "rhs"
-        elif kind is None and (s.get("i_yz") or re.match(r"L\s*\d", name, re.I)):
-            kind = "angle"
-        if kind is None or length_unit not in LENGTH_TO_M:
-            continue
-        if kind == "i":
-            fabrication = "welded" if profile.get("welded") else "hot_rolled"
-        else:
-            fabrication = "cold_formed" if saved[0] == "c" else "hot_finished"
-        f_y = grades.get(s.get("material")) or 0.0
-        size = dict(h=s.get("h"), b=s.get("b"), t_f=profile.get("t_f"), length_unit=length_unit)
-        now = buckling_curves(kind, fabrication, f_y, **size)
-        before = buckling_curves(kind, fabrication, 460.0e6 if f_y >= 420.0e6 else f_y, **size)
-        if kind != "i":
-            before = (before[0],) * 3
-        if saved == before != now:
-            found.append(f"{name} ({'/'.join(saved)}, right is {'/'.join(now)})")
-    if not found:
-        return None
-    return (
-        f"Saved with buckling curves of FERS before 0.2.119, some too favourable: {'; '.join(found)}, "
-        "for y, z and lateral-torsional buckling (EN 1993-1-1 Tables 6.2 and 6.4). Make the section "
-        "again to check it with the right ones."
-    )
 
 
 # EN 1993-1-1 §6.2.6(3) leaves η to EN 1993-1-5 and allows 1.0 as the

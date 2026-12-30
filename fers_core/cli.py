@@ -123,20 +123,26 @@ def _count(n: int, noun: str) -> str:
 # Shared helpers
 
 
-def _read_model_text(path: Path) -> str:
-    from fers_core.members.ec3_section import older_curves
-
+def _read_model(path: Path) -> tuple[str, Any]:
+    """The file's text, and the JSON in it."""
     if not path.is_file():
         raise FileNotFoundError(f"no such file: {path}")
     text = path.read_text(encoding="utf-8-sig")
-    document = json.loads(text)
-    try:
-        note = older_curves(document)
-    except (AttributeError, TypeError, ValueError):
-        note = None  # not a model: the engine says what is wrong with it
-    if note:
+    return text, json.loads(text)
+
+
+def _notes(document: Any) -> list[str]:
+    """What the owner of this model should know of it, said on stderr and for the JSON answer."""
+    from fers_core.members.older_curves import older_curves
+
+    note = older_curves(document)
+    return _say([note] if note else [])
+
+
+def _say(notes: list[str]) -> list[str]:
+    for note in notes:
         print(f"note: {note}", file=sys.stderr)
-    return text
+    return notes
 
 
 def _api_key(args: argparse.Namespace) -> Optional[str]:
@@ -356,9 +362,11 @@ def cmd_solve(args: argparse.Namespace) -> int:
     model = Path(args.model)
     out = Path(args.out) if args.out else model.with_name(f"{model.stem}_results.json")
     try:
-        text = _read_model_text(model)
+        text, document = _read_model(model)
     except (OSError, ValueError) as exc:
         return _fail(EXIT_INPUT, str(exc), args.json)
+    notes = _notes(document)
+    del document  # the engine reads the text
     started = time.perf_counter()
     try:
         fers_calculations.calculate_to_file(text, str(out), **_engine_kwargs(args))
@@ -376,6 +384,7 @@ def cmd_solve(args: argparse.Namespace) -> int:
     summary["reasons"] = reasons
     summary["ok"] = not reasons
     summary["exit_code"] = EXIT_UNTRUSTWORTHY if reasons else EXIT_OK
+    summary["notes"] = notes
     _emit(args.json, summary, _summary_line(summary, seconds))
     return summary["exit_code"]
 
@@ -452,11 +461,12 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
     path = Path(args.model)
     try:
-        raw = json.loads(_read_model_text(path))
+        _, raw = _read_model(path)
     except (OSError, ValueError) as exc:
         return _fail(EXIT_INPUT, str(exc), args.json)
     if not isinstance(raw, dict):
         return _fail(EXIT_INPUT, f"{path} holds a JSON {type(raw).__name__}, not a model object", args.json)
+    notes = _notes(raw)
     try:
         document, parsed, older = _validate_against_schema(raw)
     except ValidationError as exc:
@@ -492,6 +502,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         **counts,
         "unknown_keys": unknown,
         "older_spellings": older_spellings,
+        "notes": notes,
     }
     line = (
         f"valid: {_count(counts['nodes'], 'node')}, {_count(counts['members'], 'member')}, "
@@ -525,7 +536,7 @@ def _keys_the_engine_would_ignore(path: Path) -> list[str]:
     from pydantic import ValidationError
 
     try:
-        raw = json.loads(_read_model_text(path))
+        _, raw = _read_model(path)
         if not isinstance(raw, dict):
             return []
         document, parsed, _ = _validate_against_schema(raw)
@@ -808,12 +819,12 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"error: {message}", file=sys.stderr)
         return EXIT_INPUT
     try:
-        with warnings.catch_warnings():
-            # Said above, by _read_model_text.
-            warnings.filterwarnings("ignore", message="Saved with buckling curves")
+        with warnings.catch_warnings(record=True) as said:
+            warnings.simplefilter("always", UserWarning)
             model = FERS.from_json(str(path))
     except Exception as exc:
         return _fail(EXIT_INPUT, f"could not read {path}: {exc}", args.json)
+    notes = _say([str(warning.message) for warning in said])
     try:
         with warnings.catch_warnings():
             # The verdict below says it, in this command's own format.
@@ -837,6 +848,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             "checks": rows,
             "solve": solve,
             "output": args.out,
+            "notes": notes,
         }
         print(json.dumps(payload, indent=2, default=str))
         return code
@@ -913,9 +925,11 @@ def cmd_report(args: argparse.Namespace) -> int:
     """
     path = Path(args.solved)
     try:
-        text = _read_model_text(path)
+        text, solved = _read_model(path)
     except (OSError, ValueError) as exc:
         return _fail(EXIT_INPUT, str(exc), args.json)
+    notes = _notes(solved)
+    del solved
     try:
         rendered = fers_calculations.render_reports_from_json(text)
     except Exception as exc:
@@ -932,7 +946,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     out.write_text(html, encoding="utf-8")
     _emit(
         args.json,
-        {"ok": True, "exit_code": EXIT_OK, "path": str(out), "bytes": out.stat().st_size},
+        {"ok": True, "exit_code": EXIT_OK, "path": str(out), "bytes": out.stat().st_size, "notes": notes},
         f"wrote {out} ({_fmt_bytes(out.stat().st_size)})",
     )
     return EXIT_OK

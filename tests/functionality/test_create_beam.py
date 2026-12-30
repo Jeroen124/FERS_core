@@ -65,6 +65,15 @@ def test_an_angle_sags_sideways_too():
     assert q * s.i_y == pytest.approx(22.98e-3, rel=1e-3)
 
 
+def test_the_loads_do_not_twist_a_channel():
+    # Through the shear centre, 52 mm from the axis of a UPE200; on that axis they turn it 0.151 rad.
+    beam = create_beam(6.0, "UPE200", udl=5_000.0)
+    beam.run_analysis()
+    case = beam.resultsbundle.loadcases["Load"]
+    assert max(abs(n.rx) for n in case.displacement_nodes.values()) == pytest.approx(0.0, abs=1e-9)
+    assert _max_abs_dy(case) == pytest.approx(5 * 5_000.0 * 6.0**4 / (384 * E * 1.9096e-5), rel=0.02)
+
+
 def test_a_beam_buckles_and_vibrates_sideways_first():
     # IPE300 over 6 m, 100 kN along it: Euler about the weak axis 3.48 (48.1 about the strong one),
     # first frequency 7.56 Hz (28.1 up and down).

@@ -124,6 +124,9 @@ def create_beam(
         Nothing holds the beam sideways between its supports, so the lowest buckling and
         vibration modes are often sideways ones. For a beam that a deck holds in its plane, set
         ``settings.analysis_options.dimensionality = Dimensionality.TWO_DIMENSIONAL``.
+        The loads pass through the shear centre: they do not twist a channel or an angle, unless
+        ``include_shear_center_coupling`` is set to True. A fixed end leaves the section free to
+        warp, the safe side for buckling.
     """
     if span <= 0:
         raise ValueError("span must be a positive length in metres.")
@@ -136,13 +139,14 @@ def create_beam(
     sec = _resolve_section(section, mat)
 
     calc = FERS()
-    # First order, as a textbook has it, but not in 2D: a beam on two supports
-    # buckles and vibrates sideways first, and an angle sags sideways too.
+    # First order and no twist, as a textbook has it, but not in 2D: a beam on two
+    # supports buckles and vibrates sideways first, and an angle sags sideways too.
     calc.settings.analysis_options.order = AnalysisOrder.LINEAR
+    calc.settings.analysis_options.include_shear_center_coupling = False
 
     nodes = [Node(span * i / n, 0.0, 0.0) for i in range(n + 1)]
 
-    # NodalSupport() is fully fixed; free only the DOFs each support type needs.
+    # NodalSupport() holds all six directions, not warping; free only what each support type needs.
     if support in ("cantilever", "fixed"):
         nodes[0].nodal_support = NodalSupport()
         if support == "fixed":
@@ -243,7 +247,9 @@ def check_beam(
     Note:
         Covers cross-section resistance (bending, shear, N+M), shear buckling of a slender
         web (EN 1993-1-5) and lateral-torsional buckling (6.3.2), on the actual strong
-        (major) axis - verified against hand calculations. Requires
+        (major) axis - verified against hand calculations. The loads act on the beam's axis,
+        beside the shear centre of a channel or an angle: they twist it, which adds to its sag,
+        and the check's message says that this torsion is not checked. Requires
         ``fers_calculations >= 0.2.42`` (the major-axis LTB fix); an older solver reports
         the LTB row as 0.
     """
