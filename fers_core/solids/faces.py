@@ -13,12 +13,15 @@ Point = Tuple[float, float, float]
 # as much, and it lies this near to a circle, over its radius.
 _FLAT = np.cos(np.radians(0.5))
 _ROUND = 0.01
+# Many a STEP file has a hole as two halves; a wall that goes less far round is a rounded inner corner.
+_HALF = np.radians(175.0)
 
 
 @dataclass(frozen=True)
 class SolidFace:
     """One face of a :class:`SolidBody`. ``normal`` points out of the body and is that of a flat
-    face; ``radius``, ``axis`` and ``hole`` (the body is around it) are those of a round one."""
+    face; ``radius``, ``axis`` and ``hole`` (the wall of a hole, or at least half of it) are those
+    of a round one."""
 
     number: int
     kind: str
@@ -70,6 +73,8 @@ def _bent(number, area, centre, points, middles, normals, size) -> SolidFace:
         if radius > 0.0 and np.abs(np.hypot(x - a, y - b) - radius).max() < _ROUND * radius:
             on_axis = a * u + b * v + (centre @ axis) * axis
             outwards = np.sum(normals * (middles - on_axis), axis=1) @ size
+            around = np.sort(np.arctan2(y - b, x - a))
+            turn = 2.0 * np.pi - np.diff(np.append(around, around[0] + 2.0 * np.pi)).max()
             axis = axis * np.sign(axis[np.argmax(np.abs(axis))])
             return SolidFace(
                 number,
@@ -78,6 +83,6 @@ def _bent(number, area, centre, points, middles, normals, size) -> SolidFace:
                 _point(on_axis),
                 radius=radius,
                 axis=_point(axis),
-                hole=bool(outwards < 0.0),
+                hole=bool(outwards < 0.0 and turn > _HALF),
             )
     return SolidFace(number, "bent", area, _point(centre))

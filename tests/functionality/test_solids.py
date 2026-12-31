@@ -96,7 +96,7 @@ def test_the_faces_go_around_the_outline_and_then_around_the_holes():
     normals = [faces[n].normal for n in (3, 4, 5, 7, 8, 9)]
     assert normals == [(0, -1, 0), (1, 0, 0), (0, 1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0)]
     bend, hole = faces[6], faces[10]
-    assert (bend.hole, hole.hole) == (True, True)
+    assert (bend.hole, hole.hole) == (False, True)
     assert (bend.radius, hole.radius) == (pytest.approx(6), pytest.approx(2))
     assert bend.centre == pytest.approx((16, 16, 20))
     assert hole.centre == pytest.approx((60, 5, 20))
