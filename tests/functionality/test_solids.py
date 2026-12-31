@@ -210,7 +210,7 @@ def test_a_pulled_bar_has_force_over_area_and_grows_by_hand():
 def test_every_kind_of_load_comes_back_in_the_supports():
     outline = [(0, 0), (LENGTH, 0), (LENGTH, 0.03), (0, 0.03)]
     model = FERS()
-    lug = SolidBody.from_outline(outline, THICK, _steel(), holes=[(0.08, 0.015, 0.012)])
+    lug = SolidBody.from_outline(outline, THICK, _steel(), holes=[(0.08, 0.015, 0.012)], mesh_size=0.013)
     lug.add_support(SolidSupport.fixed([6]))
     model.add_solid_body(lug)
     SolidLoad.pressure(model.create_load_case("Pressure"), lug, [2], 1e6)
