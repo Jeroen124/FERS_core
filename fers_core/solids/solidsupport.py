@@ -92,12 +92,10 @@ class SolidSupport:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "SolidSupport":
         hold = dict(data["hold"])
-        support = cls(
+        return cls(
             data["faces"],
             hold.pop("kind"),
             shared_edge=data.get("shared_edge", False),
             id=data["id"],
             **hold,
         )
-        cls._solid_support_counter = max(cls._solid_support_counter, support.id + 1)
-        return support

@@ -1,6 +1,6 @@
 ---
 name: fers
-description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses and plates with steel checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22 and concrete checks to Eurocode 2 (EN 1992-1-1) or ACI 318-19. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel or concrete check, to check a frame designed in Claude's 3D Builds, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
+description: Structural analysis with FERS, a finite-element solver for beams, frames, trusses, plates and solid parts with steel checks to Eurocode 3 (EN 1993-1-1) or AISC 360-22 and concrete checks to Eurocode 2 (EN 1992-1-1) or ACI 318-19. Read it before the first FERS tool call or `fers` command of a calculation, also when FERS MCP tools are already connected - it holds the routine (what was read and what was assumed, a stop on a result that may not be used, one independent check, the calculation note) and the conventions that change answers. For deflections, reactions, internal forces, buckling loads, natural frequencies, a steel or concrete check, to check a frame designed in Claude's 3D Builds, or to solve, validate or inspect a FERS model JSON. Works through FERS MCP tools, a terminal, or a chat app's code sandbox.
 ---
 
 # FERS: structural analysis
@@ -25,7 +25,7 @@ them by hand: a large mismatch with a textbook formula means a modelling error.
 
 In a chat sandbox, never set `FERS_API_KEY`: the licence check needs ferscloud.com, which
 a sandbox usually cannot reach, so it would wait 30 s and fail. Without a key nothing
-leaves the sandbox. A model over 100 members or 100 plate elements needs Pro there: with the FERS connector,
+leaves the sandbox. A model over 100 members, 100 plate elements or 1,000 solid elements needs Pro there: with the FERS connector,
 `get_usage` with `sandbox_token: true` gives a Pro account a 15-minute token to set as
 `FERS_SOLVE_TOKEN` (checked offline); otherwise have the user solve it in FERS Studio or
 on their own machine.
@@ -35,7 +35,7 @@ before you build the model.
 
 ## Licence
 
-Free for non-commercial use, up to 100 members and 100 plate elements after meshing: a slab
+Free for non-commercial use, up to 100 members, 1,000 solid elements and 100 plate elements after meshing: a slab
 of 10 x 10. The largest moment or stress of a plate is at a corner of an element, so read
 `nodal_resultants`; `resultants` is the middle of the element. Commercial use, at any model size, needs a FERS Cloud Pro plan; if the user works for a business or a client, tell them so.
 
@@ -54,7 +54,8 @@ calculation note.
    length, support or load nobody gave is not reliable, and you report it as such.
 3. **Model** with the MCP tools, or in Python with `fers_core`: `reference/api.md` has
    steel, timber and concrete beam checks, a strut check, a continuous beam, a hand-built portal
-   frame, alpha_cr and effective lengths, and a supported slab, all running as written, and
+   frame, alpha_cr and effective lengths, and a supported slab, `reference/solids.md` the
+   stresses in a lug, a bracket or a base plate, all running as written, and
    `fers examples list` shows the shipped models. Save with
    `model.save_to_json("model.json")`.
 4. **Validate**: `validate_model`, or `fers validate model.json`. Both name a failing field

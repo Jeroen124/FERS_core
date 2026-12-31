@@ -109,7 +109,7 @@ class SolidLoad:
     @classmethod
     def from_dict(cls, data: Dict[str, Any], *, load_case: LoadCase) -> "SolidLoad":
         load = data["load"]
-        found = cls(
+        return cls(
             load_case,
             data["solid_body_id"],
             data["faces"],
@@ -119,5 +119,3 @@ class SolidLoad:
             at=load.get("at"),
             id=data["id"],
         )
-        cls._solid_load_counter = max(cls._solid_load_counter, found.id + 1)
-        return found

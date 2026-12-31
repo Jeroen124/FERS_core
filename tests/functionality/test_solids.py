@@ -2,6 +2,7 @@
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -131,6 +132,37 @@ def test_an_outline_lies_in_any_plane():
 def test_an_outline_that_is_no_part_is_refused(outline, holes, says):
     with pytest.raises(ValueError, match=says):
         SolidBody.from_outline(outline, 1.0, _steel(), holes=holes)
+
+
+# FERS Cloud draws its outlines against the same file, so that a face has one number in both.
+IN_THE_CLOUD = json.loads(
+    (Path(__file__).resolve().parents[1] / "fixtures" / "solid_outlines.json").read_text(encoding="utf-8")
+)
+
+
+def _drawn(given):
+    options = {key: given[key] for key in ("holes", "origin", "x_axis", "y_axis") if key in given}
+    return SolidBody.from_outline(given["outline"], given["thickness"], _steel(), **options)
+
+
+@pytest.mark.parametrize("given", IN_THE_CLOUD["right"], ids=lambda given: given["name"])
+def test_an_outline_has_the_faces_that_the_cloud_shows(given):
+    body = _drawn(given)
+    assert (len(body.points), len(body.triangles)) == (given["points"], given["triangles"])
+    assert body.volume == pytest.approx(given["volume"])
+    for face, same in zip(body.faces, given["faces"], strict=True):
+        assert (face.number, face.kind, face.hole) == (same["face"], same["kind"], same.get("hole", False))
+        assert (face.area, *face.centre) == pytest.approx((same["area"], *same["centre"]), abs=1e-7)
+        assert (face.normal or ()) == pytest.approx(same.get("normal", ()), abs=1e-7)
+        assert (face.axis or ()) == pytest.approx(same.get("axis", ()), abs=1e-7)
+        assert face.radius == pytest.approx(same.get("radius"))
+
+
+@pytest.mark.parametrize("given", IN_THE_CLOUD["wrong"], ids=lambda given: given["name"])
+def test_an_outline_is_refused_in_the_words_of_the_cloud(given):
+    with pytest.raises(ValueError) as why:
+        _drawn(given)
+    assert str(why.value) == given["error"]
 
 
 LENGTH, WIDTH, THICK = 0.1, 0.02, 0.01

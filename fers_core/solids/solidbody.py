@@ -159,7 +159,7 @@ class SolidBody:
     @classmethod
     def from_dict(cls, data: Dict[str, Any], *, materials_by_id: Dict[int, Material]) -> "SolidBody":
         mesh = data.get("mesh") or {}
-        body = cls(
+        return cls(
             data["points"],
             data["triangles"],
             data["triangle_faces"],
@@ -170,8 +170,6 @@ class SolidBody:
             name=data.get("name"),
             id=data["id"],
         )
-        cls._solid_body_counter = max(cls._solid_body_counter, body.id + 1)
-        return body
 
 
 def _distances(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
