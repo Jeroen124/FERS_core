@@ -9,6 +9,7 @@ from .member import MemberResult
 from .nodes import NodeDisplacement, NodeForces, NodeLocation, ReactionNodeResult, SectionForce
 from .plate import PlateNodalResultants, PlateResult, PlateResultants
 from .resultssummary import ResultsSummary
+from .solid import SolidFacePeaks, SolidMesh, SolidPeak, SolidResult, SolidStressPeaks
 
 __all__ = [
     "MemberResult",
@@ -23,4 +24,9 @@ __all__ = [
     "ResultsBundle",
     "ResultsSummary",
     "SingleResults",
+    "SolidFacePeaks",
+    "SolidMesh",
+    "SolidPeak",
+    "SolidResult",
+    "SolidStressPeaks",
 ]

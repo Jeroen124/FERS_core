@@ -59,7 +59,7 @@ String enums (case-sensitive, matching the solver):
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from pydantic import ValidationError as _ValidationError
 
@@ -135,6 +135,22 @@ def plate_stress(measure: str = "VonMises") -> Dict[str, Any]:
     return {"Quantity": {"PlateStress": {"measure": measure}}}
 
 
+def solid_stress(
+    measure: str = "VonMises", faces: Sequence[int] = (), exclude_singularities: bool = False
+) -> Dict[str, Any]:
+    """The greatest stress of a solid body, or of its ``faces`` alone: ``"VonMises"``,
+    ``"PrincipalMax"``, or ``"PrincipalMin"``, the most compression, below zero.
+
+    ``exclude_singularities`` reads past the places where a finer mesh only makes a stress
+    higher: at a sharp inner edge and where a support ends. Check those by hand."""
+    inner: Dict[str, Any] = {"measure": measure}
+    if faces:
+        inner["faces"] = [int(face) for face in faces]
+    if exclude_singularities:
+        inner["exclude_singularities"] = True
+    return {"Quantity": {"SolidStress": inner}}
+
+
 def constant(value: float) -> Dict[str, Any]:
     return {"Quantity": {"Constant": float(value)}}
 
@@ -197,6 +213,14 @@ def plate_surfaces(ids: List[int]) -> Dict[str, Any]:
 
 def plate_elements(ids: List[int]) -> Dict[str, Any]:
     return {"type": "PlateElements", "ids": list(ids)}
+
+
+def all_solids() -> Dict[str, Any]:
+    return {"type": "AllSolids"}
+
+
+def solid_bodies(ids: List[int]) -> Dict[str, Any]:
+    return {"type": "SolidBodies", "ids": list(ids)}
 
 
 # check definitions

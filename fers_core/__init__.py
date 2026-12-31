@@ -21,6 +21,7 @@ from .loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from .loads.memberpointload import MemberPointLoad
 from .loads.memberpointmoment import MemberPointMoment
 from .loads.platepressure import PlatePressure
+from .loads.solidload import SolidLoad
 from .loads.temperatureload import TemperatureLoad
 from .plates.plate import Plate, PlateElement
 from .plates.platesurface import PlateSurface, PlateVertex
@@ -36,6 +37,7 @@ from .plates.components import (
     PlaneState,
 )
 from .plates.reinforcement import PlateReinforcement
+from .solids import SolidBody, SolidFace, SolidFaceSize, SolidSupport
 from .geometry.workaxis import WorkAxis
 from .geometry.workplane import WorkPlane
 from .entities.entitygroup import EntityGroup
@@ -72,6 +74,7 @@ from .results.resultsbundle import ResultsBundle
 from .results.singleresults import SingleResults
 from .results.member import MemberResult
 from .results.nodes import NodeDisplacement, NodeForces, ReactionNodeResult
+from .results.solid import SolidMesh, SolidResult
 from .cloud import FersCloudClient
 from .sections.steel_sections_en import resolve_section, list_sections, section_catalogue, hollow_standard
 from .builders import create_beam, check_beam, check_strut
@@ -170,6 +173,13 @@ __all__ = [
     "section_catalogue",
     "hollow_standard",
     "ShapePath",
+    "SolidBody",
+    "SolidFace",
+    "SolidFaceSize",
+    "SolidLoad",
+    "SolidMesh",
+    "SolidResult",
+    "SolidSupport",
     "SolveWarning",
     "SingleResults",
     "StiffnessCurveConfig",
