@@ -40,7 +40,7 @@ print(f"{stress.value / 1e6:.0f} MPa, about {stress.mesh_error / 1e6:.0f} off wi
   The corners of a triangle go counterclockwise seen from outside, and a bend goes
   in pieces of at most 5 degrees.
 
-Supports, loads and sizes name faces by number. `plate.faces` says what each one
+Supports, loads and sizes name faces by number, one or a list. `plate.faces` says what each one
 is (flat, round or bent, with its area, centre, normal, radius and axis) and
 `plate.face_at(point)` which one lies at a point. `from_outline` calls the plane
 of the outline 1 and the other side 2, and goes on around the outline from 3.
@@ -68,13 +68,16 @@ from place to place.
 ## Which stress to trust
 
 - **At a sharp inner edge, and where a support ends,** the theory gives a stress
-  without a limit: smaller elements only raise it. Such a peak has
-  `singular=True`. `peaks_elsewhere` holds the greatest stresses away from these
-  places, and is `None` when no peak is at one.
+  without a limit: smaller elements only raise it. A peak at such a place, or right
+  beside it, has `singular=True`. `peaks_elsewhere` holds the greatest stresses away
+  from these places, and is `None` when no peak is at one. Check the places
+  themselves by hand.
 - **Elsewhere `mesh_error` says** about how far a value may be off. Ask for
   smaller elements where it is large, `plate.refine([hole], 0.005)`, and solve
-  again. `mesh_size=` sets the size for the whole part; without it the solver
-  takes one from the shape.
+  again; here that takes more than the 1,000 elements of the Free tier.
+- **`mesh_size=` sets the size** for the whole part. Without it the solver takes one
+  from the shape, for a first look: on four parts with a known stress it was at most
+  4 to 18 % off around that size, and at most 2 to 6 % around half of it.
 - **By face:** `result.face_peaks[number]` has the same peaks for one face.
 - **At a point:** `mesh.nearest(point)` gives the row to read.
 
@@ -86,6 +89,10 @@ print(result.displacements[row], result.stresses[row])    # dx dy dz, and xx yy 
 
 The `Generic` unity check takes a stress of a solid with
 `solid_stress(measure, faces, exclude_singularities)` and `applies_to=all_solids()`.
+Its limit is `constant(355e6)`, in Pa in a model in other units too. Take the yield
+strength for the thickness of the part: in EN 1993-1-1 that of S355 is 355 N/mm² up to
+40 mm and 335 N/mm² up to 80 mm. Where the elements are too large to tell if the part
+passes, the check is `NotChecked` and its message names the faces.
 
 With `pip install "FERS[plot]"` a picture takes four lines:
 
@@ -103,7 +110,7 @@ pv.UnstructuredGrid(cells, kinds, mesh.points).plot(scalars=result.von_mises / 1
 It is elastic and to first order: no yielding, contact, bolts, welds, buckling,
 vibration or fatigue. Bodies that touch are refused, because they would pass no
 force to each other. Without a Pro key a model has at most 1,000 solid elements;
-the error over it names a size that fits.
+the error over it names a size that fits, or says that none does.
 
 `fers_core/examples/161_Solid_Thick_Ring.py` compares a ring under pressure with
 Lamé's formulas.

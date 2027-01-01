@@ -96,6 +96,8 @@ def _circle(circle: Sequence[float]) -> List[List[Point2]]:
 
 
 def _parts(given: Iterable, what: str) -> List[List[Point2]]:
+    if isinstance(given, (int, float, np.number)):
+        raise ValueError(f"{what} is a number: holes is a list of holes, such as [(x, y, diameter)].")
     given = list(given)
     is_circle = len(given) == 3 and all(isinstance(value, (int, float, np.number)) for value in given)
     return _circle(given) if is_circle else _around(given, what)
@@ -129,6 +131,23 @@ def _refuse_crossings(points: np.ndarray, rings: List[List[int]]) -> None:
             raise ValueError(f"The outline crosses or touches itself or a hole near ({x:.6g}, {y:.6g}).")
 
 
+def _refuse_misplaced(points: np.ndarray, rings: List[List[int]]) -> None:
+    """A hole lies in the outline and in no other hole. No two of the rings meet."""
+    a = points[np.concatenate(rings)]
+    b = points[np.concatenate([np.roll(ring, -1) for ring in rings])]
+    of = np.repeat(np.arange(len(rings)), [len(ring) for ring in rings])
+    for i in range(1, len(rings)):
+        x, y = points[rings[i][0]]
+        sides = np.flatnonzero((a[:, 1] > y) != (b[:, 1] > y))
+        share = (y - a[sides, 1]) / (b[sides, 1] - a[sides, 1])
+        right = sides[a[sides, 0] + share * (b[sides, 0] - a[sides, 0]) > x]
+        around = np.bincount(of[right], minlength=len(rings)) % 2 == 1
+        if not around[0]:
+            raise ValueError("A hole lies outside the outline.")
+        if np.delete(around, [0, i]).any():
+            raise ValueError("A hole lies in another one.")
+
+
 def _joined(points: np.ndarray, outer: List[int], holes: List[List[int]]) -> List[int]:
     """One ring, counterclockwise, that runs in and out of every hole."""
     ring = list(outer)
@@ -143,8 +162,6 @@ def _joined(points: np.ndarray, outer: List[int], holes: List[List[int]]) -> Lis
             x = a[:, 0] + share * (b[:, 0] - a[:, 0])
         # The inside is on the left of a side: only one that goes up looks at the hole.
         meets = (a[:, 1] <= m[1]) & (b[:, 1] >= m[1]) & (a[:, 1] < b[:, 1]) & (x >= m[0])
-        if not meets.any():
-            raise ValueError("A hole lies outside the outline.")
         side = int(np.argmin(np.where(meets, x, np.inf)))
         hit = np.array([x[side], m[1]])
         far = side if a[side, 0] > b[side, 0] else (side + 1) % len(ring)
@@ -216,7 +233,7 @@ def _triangles(points: np.ndarray, ring: List[int]) -> List[Tuple[int, int, int]
             if not hides.any():
                 break
         else:
-            raise ValueError("A hole lies in another one.")
+            raise ValueError("The outline has sides that lie too near to each other.")
         found.append(tuple(int(at) for at in left[sides]))
         left, around, inner = (np.delete(of, i, axis=0) for of in (left, around, inner))
         for at in (i - 1, i % (count - 1)):
@@ -259,6 +276,7 @@ def drawn_out(outline, thickness: float, holes=()) -> Tuple[np.ndarray, np.ndarr
         numbers.append(own[::-1] if clockwise != (place > 0) else own)
     points = np.array(flat, dtype=float)
     _refuse_crossings(points, numbers)
+    _refuse_misplaced(points, numbers)
     # Holes go clockwise, the outline the other way.
     for a, b, c in _triangles(points, _joined(points, numbers[0], numbers[1:])):
         triangles += [(2 * a, 2 * c, 2 * b), (2 * a + 1, 2 * b + 1, 2 * c + 1)]

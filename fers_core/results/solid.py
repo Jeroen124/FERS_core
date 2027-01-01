@@ -12,9 +12,9 @@ from fers_core.results.nodes import NodeLocation, ReactionNodeResult
 class SolidPeak:
     """The greatest of something in a solid body, and where.
 
-    ``singular``: it is at a sharp inner edge or where a support ends, where smaller elements only
-    make it higher. ``mesh_error``: about how far ``value`` may be off because the elements there
-    are too large, in the unit of ``value``. ``faces`` is empty inside the body.
+    ``singular``: it is at or right beside a sharp inner edge or the end of a support, where smaller
+    elements only make it higher. ``mesh_error``: about how far ``value`` may be off because the
+    elements there are too large, in the unit of ``value``. ``faces`` is empty inside the body.
     """
 
     value: float = 0.0

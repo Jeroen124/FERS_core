@@ -17,9 +17,13 @@ from fers_core import (
     NodalSupport,
     Node,
     Section,
+    SolidBody,
+    SolidLoad,
+    SolidSupport,
     cli,
 )
 from fers_core.builders import check_beam, create_beam
+from fers_core.unity_checks import all_solids, constant, generic_check, solid_stress, var
 
 
 @pytest.fixture
@@ -382,6 +386,31 @@ def test_check_names_the_governing_member_and_combination(tmp_path, capsys):
     assert isinstance(row["governing_entity"], int)
     assert row["governing_entity_label"] == "Beam, IPE300"
     assert row["governing_combination_name"] == "ULS"
+
+
+def test_validate_and_check_name_a_solid_part(tmp_path, capsys):
+    steel = Material(name="S355", e_mod=210e9, g_mod=210e9 / 2.6, density=7850, yield_stress=355e6)
+    model = FERS()
+    bar = SolidBody.from_outline([(0, 0), (0.1, 0), (0.1, 0.02), (0, 0.02)], 0.01, steel, name="tie")
+    bar.add_support(SolidSupport.fixed([6]))
+    model.add_solid_body(bar)
+    pull = model.create_load_case("Pull")
+    SolidLoad.pressure(pull, bar, [4], -100e6)
+    model.create_load_combination("ULS", {pull: 1.5}, limit_state="ULS")
+    variables = [var("s", solid_stress(exclude_singularities=True)), var("limit", constant(355e6))]
+    model.add_unity_check(
+        generic_check(
+            "stress", "Von Mises", variables=variables, demand="s", capacity="limit", applies_to=all_solids()
+        )
+    )
+    path = tmp_path / "tie.json"
+    model.save_to_json(str(path))
+    code, out, _ = _run(capsys, ["validate", str(path)])
+    assert code == cli.EXIT_OK
+    assert out.startswith("valid: 0 nodes, 0 members, 0 plates, 1 solid, 1 load case, 1 combination")
+    code, out, _ = _run(capsys, ["check", str(path)])
+    assert code == cli.EXIT_OK
+    assert ', governing solid body 1 (tie) in "ULS" (combination 1)' in out
 
 
 def _self_weight_in_no_combination(path):

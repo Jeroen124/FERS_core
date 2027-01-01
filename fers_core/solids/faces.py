@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 import numpy as np
 
@@ -31,6 +31,10 @@ class SolidFace:
     radius: Optional[float] = None
     axis: Optional[Point] = None
     hole: bool = False
+
+
+def face_numbers(faces: Union[int, Iterable[int]]) -> List[int]:
+    return [int(face) for face in ([faces] if isinstance(faces, (int, np.integer)) else faces)]
 
 
 def _point(values: np.ndarray) -> Point:

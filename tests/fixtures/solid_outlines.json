@@ -691,6 +691,20 @@
    "error": "A hole lies outside the outline."
   },
   {
+   "name": "a hole on the left of the outline",
+   "outline": [
+    [0, 0],
+    [4, 0],
+    [4, 4],
+    [0, 4]
+   ],
+   "thickness": 1,
+   "holes": [
+    [-2, 2, 1]
+   ],
+   "error": "A hole lies outside the outline."
+  },
+  {
    "name": "a hole in a hole",
    "outline": [
     [0, 0],

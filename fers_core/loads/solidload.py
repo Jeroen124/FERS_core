@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from fers_core.loads.loadcase import LoadCase
+from fers_core.solids.faces import face_numbers
 
 if TYPE_CHECKING:
     from fers_core.solids.solidbody import SolidBody
@@ -20,7 +21,7 @@ class SolidLoad:
         self,
         load_case: LoadCase,
         body: "SolidBody",
-        faces: Iterable[int],
+        faces: Union[int, Iterable[int]],
         kind: str,
         magnitude: float,
         *,
@@ -41,7 +42,7 @@ class SolidLoad:
             SolidLoad._solid_load_counter += 1
         self.load_case = load_case
         self.solid_body_id = body if isinstance(body, int) else body.id
-        self.faces: List[int] = [int(face) for face in faces]
+        self.faces: List[int] = face_numbers(faces)
         self.kind = kind
         self.magnitude = magnitude
         self.direction: Optional[Vector] = None if direction is None else tuple(float(d) for d in direction)
@@ -54,7 +55,7 @@ class SolidLoad:
 
     @classmethod
     def pressure(
-        cls, load_case: LoadCase, body: "SolidBody", faces: Iterable[int], magnitude: float
+        cls, load_case: LoadCase, body: "SolidBody", faces: Union[int, Iterable[int]], magnitude: float
     ) -> "SolidLoad":
         """Square to the faces everywhere, into the body where it is above zero. Force per area, in
         the model's force and length units."""
@@ -65,7 +66,7 @@ class SolidLoad:
         cls,
         load_case: LoadCase,
         body: "SolidBody",
-        faces: Iterable[int],
+        faces: Union[int, Iterable[int]],
         magnitude: float,
         direction: Sequence[float],
         at: Optional[Sequence[float]] = None,
@@ -78,7 +79,7 @@ class SolidLoad:
         cls,
         load_case: LoadCase,
         body: "SolidBody",
-        faces: Iterable[int],
+        faces: Union[int, Iterable[int]],
         magnitude: float,
         direction: Sequence[float],
     ) -> "SolidLoad":
@@ -90,7 +91,7 @@ class SolidLoad:
         cls,
         load_case: LoadCase,
         body: "SolidBody",
-        faces: Iterable[int],
+        faces: Union[int, Iterable[int]],
         magnitude: float,
         direction: Sequence[float],
     ) -> "SolidLoad":

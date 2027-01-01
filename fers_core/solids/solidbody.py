@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
 from ..members.material import Material
-from .faces import SolidFace, faces_of
+from .faces import SolidFace, face_numbers, faces_of
 from .outline import drawn_out
 from .solidsupport import SolidSupport
 
@@ -55,8 +55,10 @@ class SolidBody:
         id: Optional[int] = None,
     ) -> None:
         """``triangles`` are three places in ``points`` each, counted from 0 and counterclockwise
-        seen from outside; ``triangle_faces`` is the number of the face each is of. A bend goes in
-        pieces of at most 5 degrees."""
+        seen from outside; where all go clockwise, all are turned. ``triangle_faces`` is the number
+        of the face each is of. A bend goes in pieces of at most 5 degrees."""
+        if not isinstance(material, Material):
+            raise TypeError(f"material is a Material, such as MaterialLibrary.S355(), not {material!r}.")
         self.points = np.asarray(points, dtype=float).reshape(-1, 3)
         self.triangles = np.asarray(triangles, dtype=int).reshape(-1, 3)
         self.triangle_faces = np.asarray(triangle_faces, dtype=int).reshape(-1)
@@ -66,6 +68,8 @@ class SolidBody:
             )
         if len(self.triangles) and not 0 <= self.triangles.min() <= self.triangles.max() < len(self.points):
             raise ValueError("SolidBody has a triangle with a point that is not there: they count from 0.")
+        if len(self.triangles) and self.volume < 0.0:
+            self.triangles = self.triangles[:, ::-1]
         self.id = id or SolidBody._solid_body_counter
         if id is None:
             SolidBody._solid_body_counter += 1
@@ -132,9 +136,9 @@ class SolidBody:
     def add_support(self, *supports: SolidSupport) -> None:
         self.supports.extend(supports)
 
-    def refine(self, faces: Iterable[int], size: float) -> None:
+    def refine(self, faces: Union[int, Iterable[int]], size: float) -> None:
         """Elements of ``size`` at these faces."""
-        self.face_sizes.append(SolidFaceSize(list(faces), size))
+        self.face_sizes.append(SolidFaceSize(face_numbers(faces), size))
 
     def to_dict(self) -> Dict[str, Any]:
         data: Dict[str, Any] = {
@@ -159,6 +163,8 @@ class SolidBody:
     @classmethod
     def from_dict(cls, data: Dict[str, Any], *, materials_by_id: Dict[int, Material]) -> "SolidBody":
         mesh = data.get("mesh") or {}
+        if data["material"] not in materials_by_id:
+            raise ValueError(f"Solid body {data['id']} has no material {data['material']} in the model.")
         return cls(
             data["points"],
             data["triangles"],

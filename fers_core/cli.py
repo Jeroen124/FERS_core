@@ -488,6 +488,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         "nodes": len(model.get("nodes") or []),
         "members": len(model.get("members") or []),
         "plates": len(model.get("plate_elements") or []),
+        "solids": len(model.get("solid_bodies") or []),
         "load_cases": len(analysis.get("load_cases") or []),
         "load_combinations": len(analysis.get("load_combinations") or []),
     }
@@ -506,7 +507,9 @@ def cmd_validate(args: argparse.Namespace) -> int:
     }
     line = (
         f"valid: {_count(counts['nodes'], 'node')}, {_count(counts['members'], 'member')}, "
-        f"{_count(counts['plates'], 'plate')}, {_count(counts['load_cases'], 'load case')}, "
+        f"{_count(counts['plates'], 'plate')}, "
+        f"{_count(counts['solids'], 'solid') + ', ' if counts['solids'] else ''}"
+        f"{_count(counts['load_cases'], 'load case')}, "
         f"{_count(counts['load_combinations'], 'combination')}"
     )
     if older_spellings:
@@ -711,11 +714,12 @@ _ENTITY_ID_KEYS = {
     "MemberSet": "memberset_id",
     "PlateElement": "plate_element_id",
     "PlateSurface": "plate_surface_id",
+    "SolidBody": "solid_body_id",
 }
 
 
 def _entity_label(model: Any, kind: Optional[str], entity_id: Any) -> Optional[str]:
-    """How the model names a member or member set: "Column, HEA300"."""
+    """How the model names a member, a member set or a solid body: "Column, HEA300"."""
     if model is None or entity_id is None:
         return None
     if kind == "Member":
@@ -729,6 +733,8 @@ def _entity_label(model: Any, kind: Optional[str], entity_id: Any) -> Optional[s
     if kind == "MemberSet":
         member_set = next((s for s in model.member_sets if s.id == entity_id), None)
         return (member_set.classification or None) if member_set else None
+    if kind == "SolidBody":
+        return next((body.name for body in model.solid_bodies if body.id == entity_id), None) or None
     return None
 
 
@@ -780,6 +786,7 @@ def _governing_text(row: dict[str, Any]) -> str:
         "MemberSet": "member set ",
         "PlateElement": "plate element ",
         "PlateSurface": "plate surface ",
+        "SolidBody": "solid body ",
     }
     text = f"{kind.get(row['governing_entity_type'], '')}{row['governing_entity']}"
     if row["governing_entity_label"]:

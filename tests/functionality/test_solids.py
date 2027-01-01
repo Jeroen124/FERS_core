@@ -127,6 +127,7 @@ def test_an_outline_lies_in_any_plane():
         ([(0, 10), (6, -8), (-9.5, 3), (9.5, 3), (-6, -8)], [], "touches itself"),
         ([(0, 0), (10, 0), (5, 0), (5, 5)], [], "turns back on itself at"),
         ([(0, 0), (10, 0), (10, 10), (0, 10)], [(5, 5, 0)], "x, y, diameter"),
+        ([(0, 0), (10, 0), (10, 10), (0, 10)], (5, 5, 2), "holes is a list of holes"),
     ],
 )
 def test_an_outline_that_is_no_part_is_refused(outline, holes, says):
@@ -163,6 +164,42 @@ def test_an_outline_is_refused_in_the_words_of_the_cloud(given):
     with pytest.raises(ValueError) as why:
         _drawn(given)
     assert str(why.value) == given["error"]
+
+
+def test_a_hole_lies_in_the_outline_wherever_it_is():
+    for x in range(-15, 30, 5):
+        for y in range(-15, 30, 5):
+            if 0 < x < 10 and 0 < y < 10:
+                continue
+            with pytest.raises(ValueError, match="outside the outline|itself or a hole near"):
+                SolidBody.from_outline([(0, 0), (10, 0), (10, 10), (0, 10)], 1.0, _steel(), holes=[(x, y, 2)])
+
+
+def test_a_body_given_inside_out_is_turned():
+    right = SolidBody.from_outline([(0, 0), (3, 0), (3, 2), (0, 2)], 0.5, _steel(), holes=[(1, 1, 0.5)])
+    turned = SolidBody(right.points, right.triangles[:, ::-1], right.triangle_faces, _steel())
+    assert turned.volume == pytest.approx(right.volume) and turned.volume > 0
+    assert turned.faces == right.faces
+
+
+def test_one_face_number_is_as_good_as_a_list():
+    model, bar = _bar()
+    case = model.create_load_case("Pull")
+    assert SolidSupport.fixed(END).faces == SolidSupport.springs([END], 1e9).faces == [END]
+    assert SolidLoad.pressure(case, bar, END, 1.0).faces == [END]
+    assert solid_stress(faces=END) == solid_stress(faces=[END])
+    bar.refine(np.int64(END), 0.002)
+    assert bar.to_dict()["mesh"]["face_sizes"] == [{"faces": [END], "size": 0.002}]
+
+
+def test_what_is_wrong_is_named():
+    _, bar = _bar()
+    with pytest.raises(TypeError, match="material is a Material"):
+        SolidBody(bar.points, bar.triangles, bar.triangle_faces, "S355")
+    with pytest.raises(ValueError, match="Solid body 1 has no material 7 in the model"):
+        SolidBody.from_dict({**bar.to_dict(), "material": 7}, materials_by_id={1: _steel()})
+    with pytest.raises(ValueError, match="Unknown measure 'vonMises'. Known: VonMises"):
+        solid_stress("vonMises")
 
 
 LENGTH, WIDTH, THICK = 0.1, 0.02, 0.01

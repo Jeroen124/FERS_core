@@ -47,7 +47,7 @@ in the wall of its hole.
 
 ## Faces, supports and loads
 
-- Supports, loads, sizes and checks name faces by number. Look them up: `lug.faces` says what each is (flat, round or
+- Supports, loads, sizes and checks name faces by number, one or a list. Look them up: `lug.faces` says what each is (flat, round or
   bent, its size, normal, radius) and `lug.face_at(point)` which one is at a point.
 - `from_outline` draws a flat part: a corner takes a radius, a hole is a circle `(x, y, diameter)` or an outline of its
   own, and `origin`, `x_axis` and `y_axis` put it in space. Any other shape is
@@ -55,21 +55,26 @@ in the wall of its hole.
   bend in pieces of at most 5 degrees.
 - `SolidSupport`: `fixed` (welded to something far stiffer), `sliding` (square to the face alone, as on a smooth plate
   or a pin), `symmetry` (a part drawn by half), `axes(faces, "XZ")` and `springs(faces, normal, tangential)` in N/m³.
-  They push and pull: `solid_support_pulls` warns where a face would lift off.
+  They push and pull; `solid_support_pulls` warns where a `sliding` face or one on `springs` would lift off.
 - `SolidLoad`: `pressure`, `force` (over the faces, or acting at a point `at`), `moment` and `pin` (on the half of a
   hole that it is pushed against). Own weight goes as in any model, and `TemperatureLoad(case, delta_t=60, solid_body=lug)`
   heats a part.
 
 ## Which stress to report
 
-- `singular` is true at a sharp inner edge and where a support ends. There the theory gives a stress without a limit and
-  smaller elements only raise it: do not report it as the stress of the part. `peaks_elsewhere` has the greatest away
-  from such places, `face_peaks` those of each face.
+- `singular` is true at or right beside a sharp inner edge or the end of a support. There the theory gives a stress
+  without a limit and smaller elements only raise it: do not report it as the stress of the part, and say that the place
+  needs a check by hand. `peaks_elsewhere` has the greatest away from such places, `face_peaks` those of each face.
 - `mesh_error` says about how far a value may be off. Where it is large, or `solid_mesh_coarse` warns, take smaller
   elements at that face, `lug.refine([hole], 0.004)`, and solve again. A stress that you report has settled when it
   hardly moves then.
-- FERS chooses the size of the elements itself without `mesh_size`. Without a Pro plan a model has at most 1,000 solid
-  elements, and the error over it names a size that fits.
+- Without `mesh_size` FERS chooses the size of the elements, for a first look: known stresses were up to 4 to 18 % off
+  around that size, and up to 2 to 6 % around half of it.
+- Without a Pro plan a model has at most 1,000 solid elements. The error over it names a size that fits, or says that
+  none does. The smaller elements above may need more: then say how large `mesh_error` is.
+- In a check, `constant` is in Pa whatever the units of the model. Take the yield strength for the thickness of the part:
+  S355 has 355 N/mm² up to 40 mm and 335 up to 80 mm in EN 1993-1-1. `NotChecked` means that the elements are too large
+  to tell if the part passes; the message names the faces.
 
 ## What it does not cover
 
