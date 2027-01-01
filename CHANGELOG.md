@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.122
+## 0.2.123
 
 - **New: solid parts** (engine 0.2.187), for what is no beam and no plate: a lug, a bracket, a thick base plate. A
   `SolidBody` is divided into tetrahedra by the solver and gives the stresses over its whole outside
@@ -26,6 +26,15 @@
 - `fers_core/examples/161_Solid_Thick_Ring.py` compares a ring under pressure with Lamé's formulas.
 - **`fers validate`** counts the solid parts, and **`fers check`** names the one that governs.
 - **The skill** has a page on solid parts, `reference/solids.md`.
+
+## 0.2.122
+
+- **Pins engine 0.2.186: the EN 1993-1-1 check of members held sideways along their whole length is as fast as that of
+  free ones**, with the same utilizations. Purlins under a roof sheet and beams under a floor deck get a short
+  `ltb_length`, such as 0.1 m. A hall of 94 members with 40 such purlins and 60 combinations took 9 s and takes 0.5 s.
+  - The `message` of such a member says that the length is too short to tip, and its trace gives the least `m_cr` and
+    `c1` that the length can have. It gave those of the lowest stretch.
+  - A length that can tip, such as 0.3 m of an IPE 100, takes as long as before.
 
 ## 0.2.121
 
