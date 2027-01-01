@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.122
+
+- **Pins engine 0.2.186: the EN 1993-1-1 check of members held sideways along their whole length is as fast as that of
+  free ones**, with the same utilizations. Purlins under a roof sheet and beams under a floor deck get a short
+  `ltb_length`, such as 0.1 m. A hall of 94 members with 40 such purlins and 60 combinations took 9 s and takes 0.5 s.
+  - The `message` of such a member says that the length is too short to tip, and its trace gives the least `m_cr` and
+    `c1` that the length can have. It gave those of the lowest stretch.
+  - A length that can tip, such as 0.3 m of an IPE 100, takes as long as before.
+
 ## 0.2.121
 
 - **Pins engine 0.2.185** (results change in every model with plates). Plates bent far too little on a coarse mesh, in
