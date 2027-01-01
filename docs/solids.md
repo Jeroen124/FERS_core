@@ -67,11 +67,13 @@ from place to place.
 
 ## Which stress to trust
 
-- **At a sharp inner edge, and where a support ends,** the theory gives a stress
-  without a limit: smaller elements only raise it. A peak at such a place, or right
-  beside it, has `singular=True`. `peaks_elsewhere` holds the greatest stresses away
-  from these places, and is `None` when no peak is at one. Check the places
-  themselves by hand.
+- **At an inner edge without rounding where the surface turns by more than 30
+  degrees, and where a support ends,** the theory gives a stress without a limit:
+  smaller elements only raise it. A peak at such a place, or right beside it, has
+  `singular=True`. `peaks_elsewhere` holds the greatest stresses away from these
+  places, and is `None` when no peak is at one. Check the places themselves by hand.
+- **Where the surface turns by less** the stress rises too, but slowly: it counts,
+  and the warning `solid_peak_at_edge` says how fast it rises.
 - **Elsewhere `mesh_error` says** about how far a value may be off. Ask for
   smaller elements where it is large, `plate.refine([hole], 0.005)`, and solve
   again; here that takes more than the 1,000 elements of the Free tier.

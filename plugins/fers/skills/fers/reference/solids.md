@@ -62,9 +62,12 @@ in the wall of its hole.
 
 ## Which stress to report
 
-- `singular` is true at or right beside a sharp inner edge or the end of a support. There the theory gives a stress
-  without a limit and smaller elements only raise it: do not report it as the stress of the part, and say that the place
-  needs a check by hand. `peaks_elsewhere` has the greatest away from such places, `face_peaks` those of each face.
+- `singular` is true at or right beside the end of a support, or an inner edge without rounding where the surface turns
+  by more than 30 degrees. There the theory gives a stress without a limit and smaller elements only raise it: do not
+  report it as the stress of the part, and say that the place needs a check by hand. `peaks_elsewhere` has the greatest
+  away from such places, `face_peaks` those of each face.
+- Where the surface turns by less the stress rises too, but slowly. It counts, and `solid_peak_at_edge` says how fast it
+  rises: pass that on with the stress.
 - `mesh_error` says about how far a value may be off. Where it is large, or `solid_mesh_coarse` warns, take smaller
   elements at that face, `lug.refine([hole], 0.004)`, and solve again. A stress that you report has settled when it
   hardly moves then.
