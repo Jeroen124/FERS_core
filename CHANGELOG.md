@@ -19,8 +19,9 @@
   - **At most 1,000 solid elements** in a model without a Pro key, and 100,000 with one. The error over it names a size
     of element that fits, or says that none does.
   - **Not beside members or plates**, to first order only, and no check of a joint: no contact, bolts, welds or yielding.
-  - **How exact:** on four parts with a known stress it was at most 4 to 18 % off around the size of element that the
+  - **How exact:** on four parts with a known stress it was at most 5 to 18 % off around the size of element that the
     solver chooses, and at most 2 to 6 % around half of it.
+  - **The same on every computer:** the same script gives a part the same elements, and so the same stresses.
 - **NAFEMS LE10 and LE11** are in the tests, on fewer than 1,000 elements with smaller ones where the stress is read:
   3.3 % and 0.2 % off their targets.
 - `fers_core/examples/161_Solid_Thick_Ring.py` compares a ring under pressure with Lamé's formulas.

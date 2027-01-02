@@ -79,7 +79,8 @@ from place to place.
   again; here that takes more than the 1,000 elements of the Free tier.
 - **`mesh_size=` sets the size** for the whole part. Without it the solver takes one
   from the shape, for a first look: on four parts with a known stress it was at most
-  4 to 18 % off around that size, and at most 2 to 6 % around half of it.
+  5 to 18 % off around that size, and at most 2 to 6 % around half of it. The mesh
+  below has that size in `default_size`.
 - **By face:** `result.face_peaks[number]` has the same peaks for one face.
 - **At a point:** `mesh.nearest(point)` gives the row to read.
 

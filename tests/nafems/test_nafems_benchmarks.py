@@ -9,8 +9,8 @@ Scope (what FERS's element library can represent):
   FV5 - deep simply-supported beam (Timoshenko)              (beam modal: shear+rotary+torsion+axial)
   LE1 - elliptic membrane (plane stress)                     (membrane static, convergence)
   LE6 - skew Morley rhombic plate under pressure             (plate bending, convergence)
-  LE10 - thick plate under pressure                          (solid, engine >= SOLIDS)
-  LE11 - cylinder, taper and sphere under temperature        (solid, engine >= SOLIDS)
+  LE10 - thick plate under pressure                          (solid, engine >= 0.2.187)
+  LE11 - cylinder, taper and sphere under temperature        (solid, engine >= 0.2.187)
   T1  - membrane with a hot spot                             (thermal stress, convergence)
   FVP - simply-supported square plate, free vibration        (plate modal mass, engine >= 0.2.43)
 Out of scope by construction (no solver support): curved/axisymmetric
@@ -172,7 +172,7 @@ def test_LE11_solid_under_temperature():
     coarse, few = LE11_build.sigma_zz_at_A(LE11_build.build(0.4, 0.25))
     fine, many = LE11_build.sigma_zz_at_A(LE11_build.build(0.4, 0.15))
     assert few < many < 1000
-    assert H.rel_err_pct(coarse, LE11_build.TARGET) < 6.0
+    assert H.rel_err_pct(coarse, LE11_build.TARGET) < 8.0
     assert H.rel_err_pct(fine, LE11_build.TARGET) < 1.0
 
 

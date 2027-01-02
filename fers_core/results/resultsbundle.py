@@ -88,7 +88,7 @@ class ResultsBundle:
     # the model's units. The plate_results of a meshed surface name these elements
     # and nodes, which are in no input. None when no surface was meshed.
     plate_mesh: Optional[Dict[str, Any]] = None
-    # The mesh of each solid body by its id as a string (engine >= SOLIDS): the points
+    # The mesh of each solid body by its id as a string (engine >= 0.2.187): the points
     # that the rows of its `solid_results` are at.
     solid_meshes: Dict[str, SolidMesh] = field(default_factory=dict)
 

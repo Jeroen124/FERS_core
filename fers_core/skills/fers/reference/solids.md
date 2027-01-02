@@ -71,8 +71,8 @@ in the wall of its hole.
 - `mesh_error` says about how far a value may be off. Where it is large, or `solid_mesh_coarse` warns, take smaller
   elements at that face, `lug.refine([hole], 0.004)`, and solve again. A stress that you report has settled when it
   hardly moves then.
-- Without `mesh_size` FERS chooses the size of the elements, for a first look: known stresses were up to 4 to 18 % off
-  around that size, and up to 2 to 6 % around half of it.
+- Without `mesh_size` FERS chooses the size of the elements (`default_size` in `solid_meshes`), for a first look: known
+  stresses were up to 5 to 18 % off around that size, and up to 2 to 6 % around half of it.
 - Without a Pro plan a model has at most 1,000 solid elements. The error over it names a size that fits, or says that
   none does. The smaller elements above may need more: then say how large `mesh_error` is.
 - In a check, `constant` is in Pa whatever the units of the model. Take the yield strength for the thickness of the part:

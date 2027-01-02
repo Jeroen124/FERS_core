@@ -159,11 +159,12 @@ class SolidMesh:
     ``points`` are the nodes on its outside, and ``triangles`` the outside in triangles of six of
     them: three corners counterclockwise seen from outside, then the middles of the sides after
     each corner. ``singular_points`` are the places in ``points`` where theory gives a stress
-    without a limit.
+    without a limit. ``default_size`` is the size of element the solver takes by itself.
     """
 
     solid_body_id: int = 0
     size: float = 0.0
+    default_size: float = 0.0
     element_count: int = 0
     node_count: int = 0
     volume: float = 0.0
@@ -185,6 +186,7 @@ class SolidMesh:
         return cls(
             solid_body_id=data["solid_body_id"],
             size=data["size"],
+            default_size=data["default_size"],
             element_count=data["element_count"],
             node_count=data["node_count"],
             volume=data["volume"],
@@ -198,6 +200,7 @@ class SolidMesh:
         data = {
             "solid_body_id": self.solid_body_id,
             "size": self.size,
+            "default_size": self.default_size,
             "element_count": self.element_count,
             "node_count": self.node_count,
             "volume": self.volume,

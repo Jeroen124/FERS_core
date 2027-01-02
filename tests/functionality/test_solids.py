@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 
+import fers_calculations
 import numpy as np
 import pytest
 
@@ -336,6 +337,10 @@ def test_results_come_back_from_a_file(tmp_path):
     assert after.reactions[2].nodal_forces.fx == before.reactions[2].nodal_forces.fx
     mesh, mesh_again = (m.resultsbundle.solid_meshes["1"] for m in (model, again))
     assert mesh_again.to_dict() == mesh.to_dict()
+    # The engine reads a file with results, and writes the same ones again.
+    solved = json.loads(fers_calculations.calculate_from_json(path.read_text()))["results"]
+    assert solved["solid_meshes"] == [mesh.to_dict()]
+    assert solved["loadcases"]["Pull"]["solid_results"]["1"] == before.to_dict()
     assert again.solid_bodies[0].to_dict() == bar.to_dict()
     assert json.loads(path.read_text())["model"]["solid_bodies"][0]["mesh"] == {"size": 0.008}
     # What comes after a loaded model gets ids of its own.
