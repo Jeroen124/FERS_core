@@ -91,3 +91,5 @@ class ResultBlock(Enum):
     LOCAL_DISPLACEMENTS = "local_displacements"
     NODE_DISPLACEMENTS = "node_displacements"
     REACTIONS = "reactions"
+    # The displacements and stresses at every point of a solid body (engine >= 0.2.187).
+    SOLID_FIELDS = "solid_fields"

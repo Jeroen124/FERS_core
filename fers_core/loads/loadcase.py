@@ -27,6 +27,7 @@ class LoadCase:
         psi_2: Optional[float] = None,
         action: Optional[str] = None,
         temperature_loads: Optional[list] = None,
+        solid_loads: Optional[list] = None,
     ):
         """``load_duration`` (one of ``LOAD_DURATIONS``) and ``psi_2``, the EN 1990
         quasi-permanent factor, are what the EN 1995 timber check reads: k_mod and
@@ -67,6 +68,7 @@ class LoadCase:
         self.member_point_moments = member_point_moments if member_point_moments is not None else []
         self.plate_pressures = plate_pressures if plate_pressures is not None else []
         self.temperature_loads = temperature_loads if temperature_loads is not None else []
+        self.solid_loads = solid_loads if solid_loads is not None else []
 
         LoadCase._all_load_cases.append(self)
 
@@ -94,6 +96,9 @@ class LoadCase:
     def add_temperature_load(self, temperature_load):
         self.temperature_loads.append(temperature_load)
 
+    def add_solid_load(self, solid_load):
+        self.solid_loads.append(solid_load)
+
     def has_loads(self) -> bool:
         return any(
             (
@@ -105,6 +110,7 @@ class LoadCase:
                 self.member_point_moments,
                 self.plate_pressures,
                 self.temperature_loads,
+                self.solid_loads,
             )
         )
 
@@ -141,6 +147,8 @@ class LoadCase:
         }
         if self.temperature_loads:
             data["temperature_loads"] = [tl.to_dict() for tl in self.temperature_loads]
+        if self.solid_loads:
+            data["solid_loads"] = [sl.to_dict() for sl in self.solid_loads]
         if self.load_duration is not None:
             data["load_duration"] = self.load_duration
         if self.psi_2 is not None:
@@ -187,6 +195,7 @@ class LoadCase:
         from ..loads.memberpointload import MemberPointLoad
         from ..loads.memberpointmoment import MemberPointMoment
         from ..loads.platepressure import PlatePressure
+        from ..loads.solidload import SolidLoad
         from ..loads.temperatureload import TemperatureLoad
 
         nodes = nodes or {}
@@ -260,6 +269,9 @@ class LoadCase:
             TemperatureLoad.from_dict(
                 tl_data, members=members, member_sets=member_sets or {}, load_case=load_case
             )
+
+        for sl_data in data.get("solid_loads") or []:
+            SolidLoad.from_dict(sl_data, load_case=load_case)
 
         # Imperfections are modeled via ImperfectionCase (analysis.imperfection_cases),
         # not on the load case - see imperfections/imperfectioncase.py.

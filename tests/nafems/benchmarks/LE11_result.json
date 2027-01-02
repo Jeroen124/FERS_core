@@ -1,0 +1,15 @@
+{
+  "id": "LE11",
+  "results": [
+    {
+      "quantity": "sigma_zz at A=(1,0,0)",
+      "target": -105000000.0,
+      "fers": -104774990.0,
+      "error_pct": 0.214,
+      "unit": "Pa",
+      "mesh_or_modes": "552 tetrahedra"
+    }
+  ],
+  "convergence": "114:14.1%, 160:6.8%, 552:0.2%",
+  "matched": true
+}

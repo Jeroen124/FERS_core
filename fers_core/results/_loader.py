@@ -25,12 +25,13 @@ from fers_core.results.nodes import ReactionNodeResult
 from fers_core.results.plate import PlateResult
 from fers_core.results.resultsbundle import ResultsBundle
 from fers_core.results.singleresults import SingleResults
+from fers_core.results.solid import SolidResult
 from fers_core.types.pydantic_models import Results as ResultsSchema
 from fers_core.types.pydantic_models import ResultsBundle as ResultsBundleSchema
 from fers_core.types.pydantic_models import ResultSelection as ResultSelectionSchema
 
 _BATCH = 512
-_ENTRY_MAPS = ("displacement_nodes", "reaction_nodes", "member_results", "plate_results")
+_ENTRY_MAPS = ("displacement_nodes", "reaction_nodes", "member_results", "plate_results", "solid_results")
 _RESULT_SETS = ("loadcases", "loadcombinations")
 # The keys from_dict reads besides the results: once all four are in, the model can be
 # built and its source dict dropped before the results are read.
@@ -78,6 +79,7 @@ class _SingleResultsBuilder:
         self._nodes = NodeDisplacementTableBuilder(keys.nodes)
         self._reactions: Dict[str, ReactionNodeResult] = {}
         self._plates: Dict[str, PlateResult] = {}
+        self._solids: Dict[str, SolidResult] = {}
         self._shell: Dict[str, Any] = {}
 
     def entries(self, name: str, batches: Iterable[Dict[str, Any]]) -> None:
@@ -91,6 +93,8 @@ class _SingleResultsBuilder:
                     self._nodes.add(key, value)
                 elif name == "reaction_nodes":
                     self._reactions[key] = ReactionNodeResult.from_pydantic(value)
+                elif name == "solid_results":
+                    self._solids[key] = SolidResult.from_pydantic(value)
                 else:
                     self._plates[key] = PlateResult.from_pydantic(value)
         self._shell[name] = {}
@@ -100,9 +104,11 @@ class _SingleResultsBuilder:
 
     def finish(self) -> SingleResults:
         validated = _validate(ResultsSchema.model_validate, self._shell, self._loc)
-        return SingleResults._assemble(
+        single = SingleResults._assemble(
             validated, self._members.finish(), self._nodes.finish(), self._reactions, self._plates, self._keys
         )
+        single.solid_results = self._solids
+        return single
 
 
 def _batches(pairs: Iterable[Tuple[str, Any]]) -> Iterator[Dict[str, Any]]:

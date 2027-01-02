@@ -1,10 +1,12 @@
 # API keys, solve tokens and timeouts
 
-Without an API key the solver runs at Free-tier limits (100 members and 100
-plate elements) and makes no network call at all. The free tier is for non-commercial use; commercial use
-needs a Pro key at any model size. Passing `api_key` raises those limits, to
-10,000 of each with a Pro key and 1,000,000 with an Enterprise one (granted by
-agreement). A plate surface counts as the elements it is meshed into:
+Without an API key the solver runs at Free-tier limits (100 members, 100
+plate elements and 1,000 solid elements) and makes no network call at all. The
+free tier is for non-commercial use; commercial use needs a Pro key at any model
+size. Passing `api_key` raises those limits, to 10,000 members, 10,000 plate
+elements and 100,000 solid elements with a Pro key, and to a hundred times that
+with an Enterprise one (granted by agreement). A plate surface and a solid body
+count as the elements they are meshed into:
 
 ```python
 model.run_analysis(api_key=KEY)

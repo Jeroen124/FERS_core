@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.123
+
+- **New: solid parts** (engine 0.2.187), for what is no beam and no plate: a lug, a bracket, a thick base plate. A
+  `SolidBody` is divided into tetrahedra by the solver and gives the stresses over its whole outside
+  ([docs/solids.md](https://github.com/Jeroen124/FERS_core/blob/main/docs/solids.md)).
+  - **`SolidBody.from_outline(...)`** draws one from corners, rounded or not, holes and a thickness.
+    `SolidBody(points, triangles, triangle_faces, material)` takes the closed outside of any shape.
+  - **Supports and loads name its faces by number.** `SolidSupport` holds them `fixed`, `sliding`, by `symmetry`, along
+    `axes` or on `springs`; `SolidLoad` puts a `pressure`, a `force`, a `moment` or a `pin` on them. `part.faces` says
+    what each face is, and `part.face_at(point)` which one lies there.
+  - **Results** are in `solid_results` of a load case or combination: the greatest von Mises and principal stresses of
+    the part and of each face, and where they are. `mesh_error` is about how far a stress may be off, and `singular`
+    marks one that the theory gives no limit. `solid_meshes` has the points that all stresses belong to.
+  - **A `Generic` check** reads `solid_stress(...)` for `all_solids()` or `solid_bodies([1, 2])`. Where the elements are
+    too large to tell if the part passes, it is `NotChecked`.
+  - **`TemperatureLoad`** takes `solid_body=`, and with `delta_t_formula=` a temperature that differs from place to place.
+  - **At most 1,000 solid elements** in a model without a Pro key, and 100,000 with one. The error over it names a size
+    of element that fits, or says that none does.
+  - **Not beside members or plates**, to first order only, and no check of a joint: no contact, bolts, welds or yielding.
+  - **How exact:** on four parts with a known stress it was at most 5 to 18 % off around the size of element that the
+    solver chooses, and at most 2 to 6 % around half of it.
+  - **The same on every computer:** the same script gives a part the same elements, and so the same stresses.
+- **NAFEMS LE10 and LE11** are in the tests, on fewer than 1,000 elements with smaller ones where the stress is read:
+  3.3 % and 0.2 % off their targets.
+- `fers_core/examples/161_Solid_Thick_Ring.py` compares a ring under pressure with Lamé's formulas.
+- **`fers validate`** counts the solid parts, and **`fers check`** names the one that governs.
+- **The skill** has a page on solid parts, `reference/solids.md`.
+
 ## 0.2.122
 
 - **Pins engine 0.2.186: the EN 1993-1-1 check of members held sideways along their whole length is as fast as that of

@@ -54,6 +54,9 @@ from fers_core import (
     Section,
     SeismicAnalysisSettings,
     ShapePath,
+    SolidBody,
+    SolidLoad,
+    SolidSupport,
     StiffnessCurveConfig,
     SupportCondition,
     SurfaceLoad,
@@ -418,6 +421,27 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
     model.add_plate(deck)
     slab.generated_plate_element_ids = [deck.id]
 
+    lug = SolidBody.from_outline(
+        [(0.0, 0.0), (0.2, 0.0), (0.2, 0.1, 0.04), (0.0, 0.1)],
+        0.03,
+        steel,
+        holes=[(0.15, 0.05, 0.02)],
+        origin=(0.0, 0.0, 9.0),
+        name="lug",
+        mesh_size=0.02,
+        supports=[
+            SolidSupport.fixed([7]),
+            SolidSupport.sliding([1]),
+            SolidSupport.symmetry([3]),
+            SolidSupport.axes([4, 5], "xyz", shared_edge=True),
+            SolidSupport.springs([2], normal=1.0e9, tangential=2.0e8),
+        ],
+    )
+    lug.refine([8], 0.005)
+    model.add_solid_body(lug)
+    # The solver takes no second order beside a solid. Here every field has to differ from its default.
+    model.settings.analysis_options.order = AnalysisOrder.NONLINEAR
+
     axis = WorkAxis(1.0, 2.0, 3.0, 0.48, 0.6, 0.64, name="grid A")
     plane = WorkPlane(1.0, 3.0, 2.0, 0.48, 0.6, 0.64, name="level 1")
     model.add_work_axis(axis)
@@ -483,6 +507,11 @@ def kitchen_sink(buckling: str = "references", results: str = "filter") -> FERS:
     TemperatureLoad(warm, delta_t_y=25.0, delta_t_z=-5.0, member=rafter)
     TemperatureLoad(warm, delta_t_z=20.0, surface_id=slab.id)
     TemperatureLoad(warm, delta_t=5.0, plate_element_id=deck.id)
+    TemperatureLoad(warm, solid_body=lug, delta_t=5.0, delta_t_formula="40 * Z / 0.03")
+    SolidLoad.pressure(live, lug, [2], 2.0e6)
+    SolidLoad.force(live, lug, [4], 1000.0, (0.0, 0.0, 1.0), at=(0.2, 0.05, 9.1))
+    SolidLoad.moment(live, lug, [4], 10.0, (1.0, 0.0, 0.0))
+    SolidLoad.pin(live, lug, [8], 5000.0, (1.0, 0.0, 0.0))
 
     uls = LoadCombination(
         name="ULS 1",
@@ -674,6 +703,11 @@ def _dangling_references(document: dict) -> list[str]:
         need("materials", plate["material"], f"plate element {plate['id']}")
         for node_id in plate["node_ids"]:
             need("nodes", node_id, f"plate element {plate['id']}")
+    for body in model.get("solid_bodies") or []:
+        need("materials", body["material"], f"solid body {body['id']}")
+    for case in document["analysis"]["load_cases"]:
+        for load in case.get("solid_loads") or []:
+            need("solid_bodies", load["solid_body_id"], f"solid load {load['id']}")
     return problems
 
 
@@ -724,6 +758,9 @@ EXEMPT = {
     ("EntitySelector7", "ids"): "PlateSurfaces: refused in a result request",
     ("EntitySelector8", "type"): "PlateElements: refused in a result request",
     ("EntitySelector8", "ids"): "PlateElements: refused in a result request",
+    ("EntitySelector9", "type"): "AllSolids: refused in a result request",
+    ("EntitySelector10", "type"): "SolidBodies: refused in a result request",
+    ("EntitySelector10", "ids"): "SolidBodies: refused in a result request",
     ("MemberEndRef", "member_id"): "in MemberEnds: refused in a result request",
     ("MemberEndRef", "end"): "in MemberEnds: refused in a result request",
     ("MemberEndRef", "supporting_member"): "in MemberEnds: refused in a result request",

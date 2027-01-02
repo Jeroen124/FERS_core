@@ -76,8 +76,9 @@ What is free to expand takes no force from a temperature load; what is held back
 `delta_t` is the change from the temperature the structure was built at, negative when it
 cools. `delta_t_y` and `delta_t_z` are the temperature of the face at local +y (+z) minus
 that of the face opposite, over the section's `h` or `b`; a member bows towards its warmer
-face. A load takes one target: `member`, `member_set`, `surface_id`, `plate_element_id` or
-`whole_model=True`. Plates take `delta_t` and `delta_t_z`. Loads on the same member add up.
+face. A load takes one target: `member`, `member_set`, `surface_id`, `plate_element_id`,
+`solid_body` or `whole_model=True`. Plates take `delta_t` and `delta_t_z`, and a
+[solid part](solids.md) `delta_t` and `delta_t_formula`. Loads on the same member add up.
 
 Every material a load reaches needs its `thermal_expansion` per degree, and the solver
 refuses one without. The `MaterialLibrary` presets have it: steel 0.000012 per °C, from

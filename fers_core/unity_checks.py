@@ -59,10 +59,11 @@ String enums (case-sensitive, matching the solver):
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Union
 
 from pydantic import ValidationError as _ValidationError
 
+from .solids.faces import face_numbers
 from .types.pydantic_models import UnityCheckDefinition as _UnityCheckDefinition
 
 
@@ -135,7 +136,30 @@ def plate_stress(measure: str = "VonMises") -> Dict[str, Any]:
     return {"Quantity": {"PlateStress": {"measure": measure}}}
 
 
+SOLID_MEASURES = ("VonMises", "PrincipalMax", "PrincipalMin")
+
+
+def solid_stress(
+    measure: str = "VonMises", faces: Union[int, Iterable[int]] = (), exclude_singularities: bool = False
+) -> Dict[str, Any]:
+    """The greatest stress of a solid body, or of its ``faces`` alone: ``"VonMises"``,
+    ``"PrincipalMax"``, or ``"PrincipalMin"``, the most compression, below zero.
+
+    ``exclude_singularities`` reads past the places where a finer mesh only makes a stress
+    higher: at a sharp inner edge and where a support ends. Check those by hand."""
+    if measure not in SOLID_MEASURES:
+        raise ValueError(f"Unknown measure {measure!r}. Known: {', '.join(SOLID_MEASURES)}.")
+    inner: Dict[str, Any] = {"measure": measure}
+    if numbers := face_numbers(faces):
+        inner["faces"] = numbers
+    if exclude_singularities:
+        inner["exclude_singularities"] = True
+    return {"Quantity": {"SolidStress": inner}}
+
+
 def constant(value: float) -> Dict[str, Any]:
+    """A number beside quantities that the check reads in SI, whatever the units of the model:
+    ``355e6`` for a yield strength of 355 N/mm²."""
     return {"Quantity": {"Constant": float(value)}}
 
 
@@ -197,6 +221,14 @@ def plate_surfaces(ids: List[int]) -> Dict[str, Any]:
 
 def plate_elements(ids: List[int]) -> Dict[str, Any]:
     return {"type": "PlateElements", "ids": list(ids)}
+
+
+def all_solids() -> Dict[str, Any]:
+    return {"type": "AllSolids"}
+
+
+def solid_bodies(ids: List[int]) -> Dict[str, Any]:
+    return {"type": "SolidBodies", "ids": list(ids)}
 
 
 # check definitions

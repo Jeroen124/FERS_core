@@ -43,6 +43,7 @@ from ..loads.surfaceload import SurfaceLoad, SurfaceLoadVertex
 from ..loads.memberpointload import MemberPointLoad
 from ..loads.memberpointmoment import MemberPointMoment
 from ..loads.platepressure import PlatePressure
+from ..loads.solidload import SolidLoad
 from ..loads.temperatureload import TemperatureLoad
 from ..plates.plate import PlateElement
 from ..plates.platesurface import PlateSurface
@@ -60,9 +61,12 @@ from ..members.scissorhinge import ScissorHinge
 from ..members.shapepath import ShapePath
 from ..nodes.node import Node
 from ..nodes.nodalmass import NodalMass
+from ..solids.solidbody import SolidBody
+from ..solids.solidsupport import SolidSupport
 from ..supports.nodalsupport import NodalSupport
 from ..supports.supportcondition import SupportCondition, SupportConditionType
 from ..settings.self_weight import self_weight_outside_combinations
+from ..settings.enums import AnalysisOrder
 from ..settings.settings import Settings
 from ..settings.units_settings import PRESSURE_TO_PA, pressure_symbol
 from ..settings.eigen_analysis import (
@@ -180,6 +184,10 @@ class _ModelView:
     def plates(self):
         return self._f.plates
 
+    @property
+    def solid_bodies(self):
+        return self._f.solid_bodies
+
     def add_member(self, *members):
         return self._f.add_member(*members)
 
@@ -191,6 +199,9 @@ class _ModelView:
 
     def add_plate(self, *plates):
         return self._f.add_plate(*plates)
+
+    def add_solid_body(self, *solid_bodies):
+        return self._f.add_solid_body(*solid_bodies)
 
     def get_all_members(self):
         return self._f.get_all_members()
@@ -343,6 +354,7 @@ class FERS:
         self.member_sets = []
         self.plate_surfaces = []
         self.plates = []
+        self.solid_bodies = []
         self.nodal_masses = []
         self.work_axes = []
         self.work_planes = []
@@ -717,6 +729,8 @@ class FERS:
                 "unity_checks": [c.to_dict() if hasattr(c, "to_dict") else c for c in self.unity_checks],
             },
         }
+        if self.solid_bodies:
+            data["model"]["solid_bodies"] = [body.to_dict() for body in self.solid_bodies]
         # Only a model that uses scissor hinges carries them, and it says so in its
         # schema version: a solver older than 0.2.68 ignores unknown keys, so it would
         # otherwise solve every such connection as rigid without a word.
@@ -972,6 +986,11 @@ class FERS:
             )
             fers.add_plate(plate)
 
+        fers.solid_bodies = [
+            SolidBody.from_dict(body_data, materials_by_id=id_to_material)
+            for body_data in as_list(data.get("solid_bodies"), "solid_bodies")
+        ]
+
         # Work geometry + entity groups (calculation-agnostic).
         for wa_data in as_list(data.get("work_axes"), "work_axes"):
             fers.add_work_axis(WorkAxis.from_dict(wa_data))
@@ -1137,6 +1156,12 @@ class FERS:
     def add_plate(self, *plates):
         for plate in plates:
             self.plates.append(plate)
+
+    def add_solid_body(self, *solid_bodies):
+        """Add one or more :class:`SolidBody`. A model with solid bodies has no members or
+        plates and is solved to first order, so this sets ``analysis_options.order`` to that."""
+        self.solid_bodies.extend(solid_bodies)
+        self.settings.analysis_options.order = AnalysisOrder.LINEAR
 
     def add_nodal_mass(self, *nodal_masses):
         """Attach one or more concentrated nodal masses (see `NodalMass`) for
@@ -1343,6 +1368,9 @@ class FERS:
         PlateSurface.reset_counter()
         PlateElement.reset_counter()
         PlateOpening.reset_counter()
+        SolidBody.reset_counter()
+        SolidSupport.reset_counter()
+        SolidLoad.reset_counter()
         WorkAxis.reset_counter()
         WorkPlane.reset_counter()
         EntityGroup.reset_counter()
@@ -1377,6 +1405,12 @@ class FERS:
             "_plate_opening_counter",
             (opening.id for surface in self.plate_surfaces for opening in surface.openings or []),
         )
+        advance(SolidBody, "_solid_body_counter", (body.id for body in self.solid_bodies))
+        advance(
+            SolidSupport,
+            "_solid_support_counter",
+            (support.id for body in self.solid_bodies for support in body.supports),
+        )
         advance(WorkAxis, "_work_axis_counter", (axis.id for axis in self.work_axes))
         advance(WorkPlane, "_work_plane_counter", (plane.id for plane in self.work_planes))
         advance(EntityGroup, "_entity_group_counter", (group.id for group in self.entity_groups))
@@ -1400,6 +1434,7 @@ class FERS:
             (MemberPointMoment, "_member_point_moment_counter", "member_point_moments"),
             (PlatePressure, "_plate_pressure_counter", "plate_pressures"),
             (TemperatureLoad, "_temperature_load_counter", "temperature_loads"),
+            (SolidLoad, "_solid_load_counter", "solid_loads"),
         ):
             advance(cls, counter, (load.id for case in self.load_cases for load in getattr(case, loads)))
 
@@ -1827,6 +1862,8 @@ class FERS:
             by_id[plate_surface.material.id] = plate_surface.material
         for plate in self.plates:
             by_id[plate.material.id] = plate.material
+        for body in self.solid_bodies:
+            by_id[body.material.id] = body.material
         materials = _defined_then_used(self._materials, by_id.values())
         return [material.id for material in materials] if ids_only else materials
 

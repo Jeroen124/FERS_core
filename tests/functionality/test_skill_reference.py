@@ -46,6 +46,18 @@ def test_the_joint_page_runs_and_its_stiffness_eases_the_corner(capsys):
     assert float(re.search(r"with its stiffness: (\S+)", out).group(1)) < rigid < 1
 
 
+def test_the_solids_page_runs_within_the_free_cap(capsys):
+    (block,) = re.findall(r"```python\n(.*?)```", (REFERENCE.parent / "solids.md").read_text("utf-8"), re.S)
+    exec(compile(block, "solids.md", "exec"), {})
+    out = capsys.readouterr().out
+    assert int(re.search(r"(\d+) elements", out).group(1)) < 1_000
+    # Three times what the section beside the hole gives, as the page says.
+    peak = float(re.search(r"in the hole (\d+) MPa", out).group(1))
+    assert 2.9 < peak / (60e3 / (34 * 20)) < 3.4
+    assert "brought by the foot: -60000 N" in out
+    assert float(re.search(r"utilization (\S+)", out).group(1)) == pytest.approx(peak / 355, abs=0.006)
+
+
 def test_the_reference_fits_one_command_output():
     # Agents read it with one `cat`, which their shell cuts at 30,000 characters.
     assert len(REFERENCE.read_text(encoding="utf-8")) < 28_000

@@ -9,9 +9,11 @@ Scope (what FERS's element library can represent):
   FV5 - deep simply-supported beam (Timoshenko)              (beam modal: shear+rotary+torsion+axial)
   LE1 - elliptic membrane (plane stress)                     (membrane static, convergence)
   LE6 - skew Morley rhombic plate under pressure             (plate bending, convergence)
+  LE10 - thick plate under pressure                          (solid, engine >= 0.2.187)
+  LE11 - cylinder, taper and sphere under temperature        (solid, engine >= 0.2.187)
   T1  - membrane with a hot spot                             (thermal stress, convergence)
   FVP - simply-supported square plate, free vibration        (plate modal mass, engine >= 0.2.43)
-Out of scope by construction (no solver support): 3D solid (LE10/11), curved/axisymmetric
+Out of scope by construction (no solver support): curved/axisymmetric
 shells (LE2/3/4/7/8/9), heat transfer (T2-T4), transient. (Flat thin-plate free vibration and rigid-link
 offset point masses are now supported - see FVP and the offset-mass Rust regression tests.)
 """
@@ -29,6 +31,7 @@ import nafems_harness as H  # noqa: E402
 import FV1_build, FV2_build, FV3_build, FV5_build, FV6_build  # noqa: E402, E401
 import FVP_build  # noqa: E402
 import LE1_build, LE5_build, LE6_build, T1_build  # noqa: E402, E401
+import LE10_build, LE11_build  # noqa: E402, E401
 
 
 def _match_nearest(freqs, targets):
@@ -153,6 +156,24 @@ def test_LE6_skew_plate_converges(pro):
     assert s16 > s24 > s32, "LE6 must converge monotonically from above"
     e32 = H.rel_err_pct(s32, LE6_build.TARGET)
     assert e32 < 3.0, f"LE6 32x32 sigma_1(E) error {e32:.2f}% >= 3%"
+
+
+def test_LE10_thick_plate():
+    """LE10: sigma_yy at D, a corner between two free faces, within 5% on as many elements as Free has."""
+    coarse, few = LE10_build.sigma_yy_at_D(LE10_build.build(0.8, 0.3))
+    fine, many = LE10_build.sigma_yy_at_D(LE10_build.build(0.5, 0.2))
+    assert few < many < 1000
+    assert H.rel_err_pct(coarse, LE10_build.TARGET) < 15.0
+    assert H.rel_err_pct(fine, LE10_build.TARGET) < 5.0
+
+
+def test_LE11_solid_under_temperature():
+    """LE11: sigma_zz at A within 1% on as many elements as Free has."""
+    coarse, few = LE11_build.sigma_zz_at_A(LE11_build.build(0.4, 0.25))
+    fine, many = LE11_build.sigma_zz_at_A(LE11_build.build(0.4, 0.15))
+    assert few < many < 1000
+    assert H.rel_err_pct(coarse, LE11_build.TARGET) < 8.0
+    assert H.rel_err_pct(fine, LE11_build.TARGET) < 1.0
 
 
 def test_T1_membrane_with_hot_spot_converges(pro):

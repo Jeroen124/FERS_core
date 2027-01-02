@@ -15,6 +15,7 @@ from fers_core.results.member import MemberResult
 from fers_core.results.plate import PlateResult
 from fers_core.results.nodes import NodeDisplacement, ReactionNodeResult
 from fers_core.results.resultssummary import ResultsSummary
+from fers_core.results.solid import SolidResult
 
 
 def _to_plain(value: Any) -> Any:
@@ -74,8 +75,8 @@ def jsonable(value: Any) -> Any:
 # every default read back as a `dataclasses.Field` object rather than a dict.
 @dataclass
 class SingleResults:
-    """The results of one load case or combination. The four maps are keyed by
-    node, member or plate id as a string."""
+    """The results of one load case or combination. The five maps are keyed by
+    node, member, plate or solid body id as a string."""
 
     name: str = ""
     # Loaded results hold these two as read-only tables (fers_core.results.compact):
@@ -84,6 +85,7 @@ class SingleResults:
     reaction_nodes: Dict[str, ReactionNodeResult] = field(default_factory=dict)
     member_results: Mapping[str, MemberResult] = field(default_factory=dict)
     plate_results: Dict[str, PlateResult] = field(default_factory=dict)
+    solid_results: Dict[str, SolidResult] = field(default_factory=dict)
     summary: Optional[ResultsSummary] = None
     result_type: Optional[Dict[str, Any]] = None
     unity_checks: Optional[Dict[str, Any]] = None
@@ -120,7 +122,12 @@ class SingleResults:
             str(key): PlateResult.from_pydantic(value)
             for key, value in (getattr(pyd_results, "plate_results", {}) or {}).items()
         }
-        return cls._assemble(pyd_results, members.finish(), nodes.finish(), reactions, plates, keys)
+        single = cls._assemble(pyd_results, members.finish(), nodes.finish(), reactions, plates, keys)
+        single.solid_results = {
+            str(key): SolidResult.from_pydantic(value)
+            for key, value in (getattr(pyd_results, "solid_results", {}) or {}).items()
+        }
+        return single
 
     @classmethod
     def _assemble(
@@ -190,6 +197,9 @@ class SingleResults:
             plate_results={
                 str(k): PlateResult.from_dict(v) for k, v in (raw.get("plate_results") or {}).items()
             },
+            solid_results={
+                str(k): SolidResult.from_dict(v) for k, v in (raw.get("solid_results") or {}).items()
+            },
             summary=ResultsSummary.from_dict(raw["summary"]) if raw.get("summary") else None,
             result_type=raw.get("result_type"),
             unity_checks=raw.get("unity_checks"),
@@ -199,7 +209,7 @@ class SingleResults:
 
     def to_dict(self) -> Dict[str, Any]:
         selected = self._from_selections
-        return {
+        data = {
             "name": self.name,
             "displacement_nodes": {}
             if selected
@@ -213,3 +223,6 @@ class SingleResults:
             "errors_and_warnings": jsonable(self.errors_and_warnings),
             "solver_diagnostics": jsonable(self.solver_diagnostics),
         }
+        if self.solid_results:
+            data["solid_results"] = {k: v.to_dict() for k, v in self.solid_results.items()}
+        return data

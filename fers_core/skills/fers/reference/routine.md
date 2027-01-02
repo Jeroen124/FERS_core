@@ -121,7 +121,8 @@ the solver's output: it should come to the number another way.
 `ec2_concrete_check` or `aci318_concrete_check` and the bars on its section; a slab takes the
 same check and the bars on its plate surface (`PlateReinforcement`). A bolted steel joint takes an `Ec3Joint` check
 (EN 1993-1-8) on the ends of the members it joins: fin plate, angle cleats, gusset, end plate or base plate, from Python
-`ec3_joint_check` (`reference/joints.md`). A member check says nothing of its joints. A check decides only when it reads `pass`
+`ec3_joint_check` (`reference/joints.md`). The stresses in a part of a joint, such as a lug, come from a solid
+(`reference/solids.md`). A member check says nothing of its joints. A check decides only when it reads `pass`
 or `fail`. Undecided means it evaluated nothing, left members out, or a combination did not
 solve: the reasons name which, and the note says the check is open.
 

@@ -5,6 +5,7 @@ from typing import Dict, Any, List, Mapping, Optional
 
 from fers_core.results.compact import KeyIndexCache, normalize_selection, selected_results, selection_to_dict
 from fers_core.results.singleresults import SingleResults, jsonable
+from fers_core.results.solid import SolidMesh
 
 
 def _to_plain(value: Any) -> Any:
@@ -87,6 +88,9 @@ class ResultsBundle:
     # the model's units. The plate_results of a meshed surface name these elements
     # and nodes, which are in no input. None when no surface was meshed.
     plate_mesh: Optional[Dict[str, Any]] = None
+    # The mesh of each solid body by its id as a string (engine >= 0.2.187): the points
+    # that the rows of its `solid_results` are at.
+    solid_meshes: Dict[str, SolidMesh] = field(default_factory=dict)
 
     # Factory from the generated Pydantic ResultsBundle
     @classmethod
@@ -139,6 +143,10 @@ class ResultsBundle:
         instance.plate_mesh = mesh.model_dump(mode="json") if mesh is not None else None
         history = getattr(pyd_bundle, "time_history", None)
         instance.time_history = history.model_dump(mode="json") if history is not None else None
+        solids = getattr(pyd_bundle, "solid_meshes", None) or []
+        instance.solid_meshes = {
+            str(mesh.solid_body_id): SolidMesh.from_dict(mesh.model_dump()) for mesh in solids
+        }
         return instance
 
     # Optional factory from already-parsed dicts (e.g., raw JSON). Not validated:
@@ -167,6 +175,9 @@ class ResultsBundle:
         instance.time_history = raw.get("time_history")
         instance.buckling_runs = raw.get("buckling_runs")
         instance.plate_mesh = raw.get("plate_mesh")
+        instance.solid_meshes = {
+            str(mesh["solid_body_id"]): SolidMesh.from_dict(mesh) for mesh in raw.get("solid_meshes") or []
+        }
         if raw.get("selections") is not None:
             instance.apply_selections([normalize_selection(s) for s in raw["selections"]])
         return instance
@@ -193,4 +204,6 @@ class ResultsBundle:
             data["plate_mesh"] = jsonable(self.plate_mesh)
         if self.time_history is not None:
             data["time_history"] = jsonable(self.time_history)
+        if self.solid_meshes:
+            data["solid_meshes"] = [mesh.to_dict() for mesh in self.solid_meshes.values()]
         return data

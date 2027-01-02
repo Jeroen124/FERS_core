@@ -30,6 +30,7 @@ from fers_core.results.singleresults import SingleResults
 from fers_core.results.member import MemberResult
 from fers_core.results.plate import PlateNodalResultants, PlateResult
 from fers_core.results.resultssummary import ResultsSummary
+from fers_core.results.solid import SolidFacePeaks, SolidMesh, SolidPeak, SolidResult, SolidStressPeaks
 from fers_core.results.nodes import (
     NodeDisplacement,
     NodeLocation,
@@ -243,6 +244,11 @@ _RESULT_CLASS_PAIRS = [
     (NodeLocation, "NodeLocation"),
     (ReactionNodeResult, "ReactionNodeResult"),
     (NodeForces, "NodeForces"),
+    (SolidResult, "SolidResult"),
+    (SolidMesh, "SolidMeshResult"),
+    (SolidPeak, "SolidPeak"),
+    (SolidStressPeaks, "SolidStressPeaks"),
+    (SolidFacePeaks, "SolidFacePeaks"),
 ]
 
 

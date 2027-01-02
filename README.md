@@ -1,11 +1,12 @@
 # FERS: structural analysis in Python
 
-FERS is a finite-element solver for 3D frames, trusses and plates. It checks
-steel to Eurocode 3 and AISC 360-22, reinforced concrete to Eurocode 2 and
-ACI 318-19, and timber to Eurocode 5. This repository is its Python package and
-the `fers` command. The solver is a compiled engine, `fers_calculations`, that
+FERS is a finite-element solver for 3D frames, trusses, plates and solid parts.
+It checks steel to Eurocode 3 and AISC 360-22, reinforced concrete to Eurocode 2
+and ACI 318-19, and timber to Eurocode 5. This repository is its Python package
+and the `fers` command. The solver is a compiled engine, `fers_calculations`, that
 the package installs; it runs on your machine with no account and no network
-call, free for non-commercial use up to 100 members and 100 plate elements.
+call, free for non-commercial use up to 100 members, 100 plate elements and 1,000
+solid elements.
 
 It computes linear and second-order (P-Delta) static analysis, natural
 frequencies, elastic buckling load factors (α_cr), seismic analysis by response
@@ -51,10 +52,11 @@ That suite includes:
 - closed-form beam results: cantilevers, simply supported and fixed-ended beams
   under point, uniform and triangular loads and end moments
   ([tests/beam_equation_checks](https://github.com/Jeroen124/FERS_core/tree/main/tests/beam_equation_checks));
-- ten NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
+- twelve NAFEMS benchmarks: free vibration of frames, a deep beam, a ring and a
   plate (FV1, FV2, FV3, FV5, FV6, FVP), an elliptic membrane (LE1), warping
-  torsion of a Z-section (LE5), a skew plate (LE6) and a membrane with a hot
-  spot (T1)
+  torsion of a Z-section (LE5), a skew plate (LE6), a thick plate and a heated
+  cylinder with a cone and a ball, both in solid elements (LE10, LE11), and a
+  membrane with a hot spot (T1)
   ([tests/nafems](https://github.com/Jeroen124/FERS_core/tree/main/tests/nafems)).
   FVP, LE1, LE6 and T1 have more than 100 plate elements: here they run with the
   `FERS_API_KEY` of a Pro account, on the page below without one.
@@ -119,6 +121,8 @@ Claude Code plugin with the skill, a checker agent and the hosted connector:
   scissor hinges for a continuous beam that turns on what it crosses, and
   member hinges in global or user axes.
 - [Self-weight, temperature, seismic and time-history analysis, and reports](https://github.com/Jeroen124/FERS_core/blob/main/docs/loads-and-analyses.md).
+- [Solid parts](https://github.com/Jeroen124/FERS_core/blob/main/docs/solids.md):
+  the stresses in a lug, a bracket or a base plate.
 - [API keys, solve tokens and timeouts](https://github.com/Jeroen124/FERS_core/blob/main/docs/keys-and-timeouts.md).
 - Plots, section properties meshed from your own dimensions and DXF import are
   extras: `pip install "FERS[plot]"`, `"FERS[sections]"`, `"FERS[dxf]"`, or
