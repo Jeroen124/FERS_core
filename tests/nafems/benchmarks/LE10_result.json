@@ -4,12 +4,12 @@
     {
       "quantity": "sigma_yy at D=(2,0,0.6)",
       "target": -5380000.0,
-      "fers": -5558350.0,
-      "error_pct": 3.315,
+      "fers": -5556443.0,
+      "error_pct": 3.28,
       "unit": "Pa",
       "mesh_or_modes": "805 tetrahedra"
     }
   ],
-  "convergence": "295:10.8%, 656:2.1%, 805:3.3%",
+  "convergence": "323:3.9%, 656:2.1%, 805:3.3%",
   "matched": true
 }
